@@ -1,0 +1,42 @@
+/* Light Mode (Default) */
+:root {
+	--base-white: #ffffff;
+	--base-black: #000000;
+
+	--primary-100: #e6f7fa;
+	--primary-200: #b3e1eb;
+	--primary-300: #80cadd;
+	--primary-400: #4db3cf;
+	--primary-500: #038fa3;
+	--primary-600: #027885;
+	--primary-700: #015f69;
+	--primary-800: #01474d;
+	--primary-900: #002f32;
+
+	--neutral-100: #f8f9fa;
+	--neutral-200: #e9ecef;
+	--neutral-300: #dee2e6;
+	--neutral-400: #ced4da;
+	--neutral-500: #adb5bd;
+	--neutral-600: #868e96;
+	--neutral-700: #495057;
+	--neutral-800: #343a40;
+	--neutral-900: #212529;
+}
+
+.light {
+	--bg-surface: var(--neutral-900);
+
+	--bg-gradient: linear-gradient(180deg, hsl(0, 0%, 100%) 0%, #c2ebf9 100%);
+	--headline-color: var(--primary-900);
+	--body-color: var(--neutral-600);
+}
+
+/* Dark Mode */
+.dark {
+	--bg-surface: var(--neutral-100);
+
+	--bg-gradient: linear-gradient(180deg, #1a3e4a 0%, #04212b 100%);
+	--headline-color: var(--base-white);
+	--body-color: var(--neutral-100);
+}

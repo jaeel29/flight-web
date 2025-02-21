@@ -1,0 +1,39 @@
+/* Typography System */
+:root {
+	/* Font Families */
+	--font-inter: 'Inter', sans-serif;
+	--font-libre: 'Libre Baskerville', serif;
+
+	/* Font Sizes */
+	--fs-xxl: 2.5rem; /* 40px */
+	--fs-xl: 2rem; /* 32px */
+	--fs-lg: 1.75rem; /* 28px */
+	--fs-md: 1.5rem; /* 24px */
+	--fs-base: 1rem; /* 16px */
+	--fs-sm: 0.875rem; /* 14px */
+	--fs-xs: 0.75rem; /* 12px */
+
+	/* Line Heights */
+	--lh-tight: 1.2;
+	--lh-normal: 1.5;
+	--lh-loose: 1.75;
+
+	/* Font Weights */
+	--fw-light: 300;
+	--fw-regular: 400;
+	--fw-medium: 500;
+	--fw-bold: 700;
+}
+
+/* Responsive Typography */
+@media (max-width: 768px) {
+	:root {
+		--fs-xxl: 2rem;
+		--fs-xl: 1.75rem;
+		--fs-lg: 1.5rem;
+		--fs-md: 1.25rem;
+		--fs-base: 0.9375rem; /* 15px */
+		--fs-sm: 0.8125rem; /* 13px */
+		--fs-xs: 0.6875rem; /* 11px */
+	}
+}
