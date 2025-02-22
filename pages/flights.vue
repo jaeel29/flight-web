@@ -1,19 +1,43 @@
 <template>
 	<div class="flights-wrapper container">
 		<div class="header">
-			<div class="left">Left</div>
-			<div class="right">Right</div>
+			<p class="header__search-number">618 of 1895 flights</p>
+			<div class="header__right-actions">
+				<div class="sort">
+					<Icon name="icons:sort" size="18" mode="svg" />
+					<p>Sort by</p>
+				</div>
+
+				<Icon name="icons:down-arrow" size="18" mode="svg" />
+			</div>
 		</div>
 
 		<div class="list-wrapper">
-			<div class="list-filter">Filter</div>
+			<div class="list-filter">
+				<div class="filter-header">
+					<p class="title">Filters</p>
+					<p class="reset">Reset</p>
+				</div>
 
-			<div class="list-flights">Flights</div>
+				<div class="filter-content">
+					<div class="airline">
+						<p>Airline here</p>
+					</div>
+				</div>
+			</div>
+
+			<div class="list-flights">
+				<div v-for="(item, index) in 10" :key="index">
+					<FlightCard />
+				</div>
+			</div>
 		</div>
 	</div>
 </template>
 
 <script lang="ts" setup>
+import FlightCard from '~/components/flightCard.vue';
+
 definePageMeta({
 	layout: 'search',
 });
@@ -44,25 +68,88 @@ definePageMeta({
 .list-filter {
 	max-width: 420px;
 	width: 100%;
-	height: 2000px;
+	height: 100%;
+
+	display: flex;
+	flex-direction: column;
+	/* height: 2000px; */
 
 	border: 1px solid var(--neutral-300);
 	background-color: var(--base-white);
 	border-radius: 16px;
+}
 
+.filter-header {
+	width: 100%;
+	padding: 24px;
 	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	border-bottom: 1.5px solid var(--neutral-200);
+}
+
+.title {
+	font-weight: 600;
+	font-size: 18px;
+	line-height: 22px;
+	color: var(--neutral-900);
+}
+
+.reset {
+	font-weight: 500;
+	font-size: 14px;
+	color: #3279e5;
+	cursor: pointer;
+	transition: all 0.5s ease-out;
+}
+
+.reset:hover {
+	text-decoration: underline;
+}
+
+.filter-content {
 	padding: 24px;
 }
 
 .list-flights {
-	flex: 1;
-	height: 3000px;
-
-	border: 1px solid var(--neutral-300);
-	background-color: var(--base-white);
-	border-radius: 16px;
-
 	display: flex;
-	padding: 24px;
+	flex-direction: column;
+	gap: 12px;
+	/* padding: 24px; */
+	flex: 1;
+	/* height: 3000px; */
+}
+
+.header__search-number {
+	font-weight: 400;
+	font-size: 14px;
+	line-height: 18px;
+
+	color: var(--neutral-600);
+}
+
+.header__right-actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 6px 10px;
+	border-radius: 8px;
+	cursor: pointer;
+}
+
+.header__right-actions:hover {
+	background-color: var(--neutral-200);
+}
+
+.sort {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.sort p {
+	font-weight: 500;
+	font-size: 14px;
+	color: var(--neutral-900);
 }
 </style>

@@ -11,7 +11,7 @@ import HeaderHome from '~/components/headerHome.vue';
 
 <style scoped>
 .wrapper {
-	/* height: 100vh; */
+	min-height: 100vh;
 	width: 100%;
 	background-color: var(--neutral-100);
 }

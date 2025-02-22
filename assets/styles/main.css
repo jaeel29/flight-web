@@ -10,9 +10,9 @@ html {
 	font-feature-settings:
 		'salt' on,
 		'ss01' on,
-		'ss02' on,
 		'ss03' on,
 		'ss04' on;
+	/* 'ss02' on, */
 	font-variant-ligatures: common-ligatures;
 }
 

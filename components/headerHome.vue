@@ -21,7 +21,7 @@ const { theme, toggleTheme } = useTheme();
 
 <style scoped>
 .header {
-	padding: 1rem;
+	/* padding: 1rem; */
 	/* background-color: var(--background); */
 	color: var(--text);
 	height: 80px;
