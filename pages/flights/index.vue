@@ -1,34 +1,38 @@
 <template>
-	<div class="flights-wrapper container">
-		<div class="header">
-			<p class="header__search-number">618 of 1895 flights</p>
-			<div class="header__right-actions">
-				<div class="sort">
-					<Icon name="icons:sort" size="18" mode="svg" />
-					<p>Sort by</p>
-				</div>
+	<div class="flights-wrapper">
+		<div class="flights">
+			<div class="header">
+				<p class="header__search-number">618 of 1895 flights</p>
+				<div class="header__right-actions">
+					<div class="sort">
+						<Icon name="icons:sort" size="18" mode="svg" />
+						<p>Sort by</p>
+					</div>
 
-				<Icon name="icons:down-arrow" size="18" mode="svg" />
+					<Icon name="icons:down-arrow" size="18" mode="svg" />
+				</div>
 			</div>
-		</div>
 
-		<div class="list-wrapper">
-			<div class="list-filter">
-				<div class="filter-header">
-					<p class="title">Filters</p>
-					<p class="reset">Reset</p>
-				</div>
+			<div class="list-wrapper">
+				<div class="list-filter">
+					<div class="filter-header">
+						<p class="title">Filters</p>
+						<p class="reset">Reset</p>
+					</div>
 
-				<div class="filter-content">
-					<div class="airline">
-						<p>Airline here</p>
+					<div class="filter-content">
+						<div class="airline">
+							<p>Airline here</p>
+						</div>
 					</div>
 				</div>
-			</div>
 
-			<div class="list-flights">
-				<div v-for="(item, index) in 10" :key="index">
-					<FlightCard />
+				<!-- <div class="test"></div> -->
+
+				<div class="list-flights">
+					<div v-for="(item, index) in 10" :key="index">
+						<FlightCard />
+					</div>
 				</div>
 			</div>
 		</div>
@@ -36,8 +40,6 @@
 </template>
 
 <script lang="ts" setup>
-import FlightCard from '~/components/flightCard.vue';
-
 definePageMeta({
 	layout: 'search',
 });
@@ -45,8 +47,15 @@ definePageMeta({
 
 <style scoped>
 .flights-wrapper {
-	height: 100%;
-	padding-top: 64px;
+	width: 100%;
+	flex: 1;
+
+	padding-top: 32px;
+}
+
+.flights {
+	max-width: 1200px;
+	margin: 0 auto;
 }
 
 .header {
@@ -151,5 +160,11 @@ definePageMeta({
 	font-weight: 500;
 	font-size: 14px;
 	color: var(--neutral-900);
+}
+
+.test {
+	height: 1500px;
+	background-color: yellow;
+	width: 100%;
 }
 </style>

@@ -30,13 +30,19 @@
 	--bg-gradient: linear-gradient(180deg, hsl(0, 0%, 100%) 0%, #c2ebf9 100%);
 	--headline-color: var(--primary-900);
 	--body-color: var(--neutral-600);
+
+	--surface-bg-flights: var(--neutral-100);
+	--surface-bg-flight-card: var(--base-white);
 }
 
 /* Dark Mode */
 .dark {
 	--bg-surface: var(--neutral-100);
 
-	--bg-gradient: linear-gradient(180deg, #1a3e4a 0%, #04212b 100%);
+	--bg-gradient: linear-gradient(180deg, var(--neutral-900) 0%, var(--neutral-900) 100%);
 	--headline-color: var(--base-white);
 	--body-color: var(--neutral-100);
+
+	--surface-bg-flights: var(--neutral-900);
+	--surface-bg-flight-card: var(--neutral-800);
 }

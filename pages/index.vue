@@ -11,11 +11,9 @@
 					<form class="">
 						<div class="from-to">
 							<From />
-
 							<div class="from-to-icon">
 								<Icon name="icons:from-to" size="30" mode="svg" />
 							</div>
-
 							<From />
 						</div>
 
@@ -141,7 +139,7 @@ onClickOutside(toTarget, (event) => {
 .search-cta {
 	width: 36px;
 	height: 36px;
-	background-color: var(--bg-surface);
+	background-color: var(--neutral-900);
 	border-radius: 8px;
 	display: flex;
 	align-items: center;

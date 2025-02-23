@@ -10,6 +10,11 @@
 	padding: 0;
 }
 
+body::-webkit-scrollbar,
+body::-webkit-scrollbar-button {
+	display: none;
+}
+
 /* Remove default margin */
 body,
 h1,

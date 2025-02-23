@@ -1,14 +1,57 @@
 <template>
-	<div class="flight-card-wrapper">
+	<div class="flight-card-wrapper" @click="flightDetailHandler">
 		<div class="flight-header">
-			<button class="btn-recommended">Recommended</button>
-			<button class="btn-seats">30 seats left</button>
+			<span class="btn-recommended">Recommended</span>
+			<span class="btn-seats">30 seats left</span>
 		</div>
 
-		<div class="flight-content"></div>
+		<div class="flight-content-wrapper">
+			<div class="flight-content">
+				<div class="flight-content-header">
+					<div class="flight-content-header-headline">
+						<h5>Casablanca</h5>
+						<Icon name="icons:arrow-ticket" size="20" mode="svg" />
+						<h5>Berlin Hbf</h5>
+					</div>
+
+					<div class="flight-content-header-subhead">
+						<span>RAM</span>
+						<span>•</span>
+						<span>Business Class</span>
+					</div>
+				</div>
+
+				<div class="flight-content-timeline">
+					<p class="timeline-depart">12:30</p>
+
+					<div class="timeline-line">
+						<!-- <Icon name="icons:timeline" mode="svg" /> -->
+						<!-- <NuxtImage src="/assets/icons/timeline.svg" alt="Dashed Line" width="100%" height="auto" /> -->
+						<img src="assets/icons/timeline.svg" alt="Dashed Line" />
+
+						<div class="timeline-line-estimation">
+							<Icon name="icons:plane" mode="svg" size="24" />
+							<p class="">2h 15m</p>
+						</div>
+					</div>
+
+					<p class="timeline-arrival">14:45</p>
+				</div>
+
+				<div class="flight-content-footer">
+					<Icon name="icons:arrow-ticket-rotate" size="20" mode="svg" />
+
+					<div class="flight-content-footer-inner">
+						<span>CMN</span>
+						<span>•</span>
+						<span>Mohamed V</span>
+					</div>
+				</div>
+			</div>
+		</div>
 
 		<div class="flight-footer">
-			<div class="divider"></div>
+			<!-- <div class="divider"></div> -->
 
 			<div class="amenities">
 				<div class="amenity">
@@ -32,14 +75,21 @@
 	</div>
 </template>
 
-<script lang="ts" setup></script>
+<script lang="ts" setup>
+import { navigateTo } from 'nuxt/app';
+
+const flightDetailHandler = () => {
+	navigateTo('/flights/ckdjsn');
+};
+</script>
 
 <style scoped>
 .flight-card-wrapper {
 	width: 100%;
-	background-color: var(--base-white);
+	background-color: var(--surface-bg-flights);
 	border: 1px solid var(--neutral-300);
 	border-radius: 16px;
+	cursor: pointer;
 }
 
 .flight-header {
@@ -60,9 +110,9 @@
 	align-items: center;
 	gap: 8px;
 	background-color: #2f92ff;
-	border: 1px solid rgba(0, 0, 0, 0.1);
+	/* border: 1px solid rgba(0, 0, 0, 0.1); */
 	border-radius: 8px;
-	cursor: pointer;
+	/* cursor: pointer; */
 
 	color: var(--base-white);
 	font-weight: 400;
@@ -74,13 +124,13 @@
 	color: var(--neutral-900);
 }
 
-.btn-recommended:hover {
+/* .btn-recommended:hover {
 	background-color: #137ae8;
 }
 
 .btn-seats:hover {
 	background-color: #e2e2e2;
-}
+} */
 
 .reset {
 	font-weight: 500;
@@ -94,19 +144,121 @@
 	text-decoration: underline;
 }
 
+.flight-content-wrapper {
+	/* height: 200px; */
+}
+
 .flight-content {
-	height: 200px;
+	padding: 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 32px;
+}
+
+.flight-content h5 {
+	font-weight: 500;
+	font-size: 18px;
+
+	color: var(--neutral-900);
+}
+
+.flight-content-header {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.flight-content-header-headline {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.flight-content-header-subhead {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.flight-content-header-subhead span,
+.flight-content-footer span {
+	font-size: 14px;
+	color: var(--neutral-600);
+}
+
+.flight-content-timeline {
+	/* height: 100px; */
+	/* background-color: var(--neutral-100); */
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	/* padding: 24px; */
+}
+
+.timeline-depart,
+.timeline-arrival {
+	font-weight: 600;
+	font-size: 24px;
+	color: var(--neutral-900);
+}
+
+.timeline-arrival {
+}
+
+.timeline-line {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 24px;
+
+	position: relative;
+	/* border: 1px solid red; */
+}
+
+.timeline-line > * {
+	/* width: 100%; */
+	/* background-color: yellow; */
+}
+
+.timeline-line-estimation {
+	position: absolute;
+	top: 0px;
+
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.timeline-line-estimation p {
+	font-weight: 400;
+	font-size: 14px;
+	color: var(--neutral-700);
+	white-space: nowrap;
+}
+
+.flight-content-footer {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 }
 
 .flight-footer {
 	position: relative;
 	padding: 24px;
-	padding-top: 48px;
+	/* padding-top: 48px; */
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 
 	border-top: 1.5px solid var(--neutral-200);
+}
+
+.flight-content-footer-inner {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 }
 
 .divider {

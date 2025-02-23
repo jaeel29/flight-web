@@ -1,5 +1,5 @@
 <template>
-	<div class="wrapper">
+	<div class="layout-wrapper">
 		<HeaderHome />
 		<slot />
 	</div>
@@ -10,10 +10,12 @@ import HeaderHome from '~/components/headerHome.vue';
 </script>
 
 <style scoped>
-.wrapper {
+.layout-wrapper {
 	min-height: 100vh;
 	width: 100%;
-	overflow: hidden;
+	background-color: var(--surface-bg-flights);
+	display: flex;
+	flex-direction: column;
 	/* background-color: yellow; */
 	background: var(--bg-gradient);
 }

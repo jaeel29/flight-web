@@ -2,45 +2,45 @@ import path from 'path';
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-	compatibilityDate: '2024-11-01',
-	devtools: { enabled: true },
-	modules: ['@nuxt/icon', '@vueuse/nuxt', '@nuxt/image', '@pinia/nuxt'],
+				compatibilityDate: '2024-11-01',
+				devtools: { enabled: false },
+				modules: ['@nuxt/icon', '@vueuse/nuxt', '@nuxt/image', '@pinia/nuxt'],
 
-	app: {
-		head: {
-			link: [
-				{ rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-				{ rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' },
-				{
-					rel: 'stylesheet',
-					href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap',
+				app: {
+								head: {
+												link: [
+																{ rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+																{ rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' },
+																{
+																				rel: 'stylesheet',
+																				href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap',
+																},
+												],
+								},
 				},
-			],
-		},
-	},
 
-	pinia: {
-		autoImports: ['defineStore', 'storeToRefs'], // Optional: Enables auto-imports for Pinia
-	},
-	css: [
-		'~/assets/styles/reset.css',
-		'~/assets/styles/colors.css',
-		'~/assets/styles/main.css',
-		'~/assets/styles/typography.css',
-		'~/assets/styles/layout.css',
-	],
-	icon: {
-		customCollections: [
-			{
-				prefix: 'icons',
-				dir: './assets/icons',
-			},
-			{
-				prefix: 'main',
-				dir: './assets/icons/main',
-			},
-		],
-	},
+				pinia: {
+								autoImports: ['defineStore', 'storeToRefs'], // Optional: Enables auto-imports for Pinia
+				},
+				css: [
+								'~/assets/styles/reset.css',
+								'~/assets/styles/colors.css',
+								'~/assets/styles/main.css',
+								'~/assets/styles/typography.css',
+								'~/assets/styles/layout.css',
+				],
+				icon: {
+								customCollections: [
+												{
+																prefix: 'icons',
+																dir: './assets/icons',
+												},
+												{
+																prefix: 'main',
+																dir: './assets/icons/main',
+												},
+								],
+				},
 });
 
 // plugins: ['~/plugins/theme.client.ts'],
