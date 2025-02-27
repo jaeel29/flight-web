@@ -6,9 +6,7 @@
 	</div>
 </template>
 
-<script lang="ts" setup>
-definePageMeta({});
-</script>
+<script lang="ts" setup></script>
 
 <style scoped>
 .login-wrapper {

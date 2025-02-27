@@ -86,7 +86,8 @@ const flightDetailHandler = () => {
 <style scoped>
 .flight-card-wrapper {
 	width: 100%;
-	background-color: var(--surface-bg-flights);
+	/* background-color: var(--surface-bg-flights); */
+	background-color: var(--base-white);
 	border: 1px solid var(--neutral-300);
 	border-radius: 16px;
 	cursor: pointer;

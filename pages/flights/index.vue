@@ -30,9 +30,9 @@
 				<!-- <div class="test"></div> -->
 
 				<div class="list-flights">
-					<div v-for="(item, index) in 10" :key="index">
+					<template v-for="(item, index) in 10" :key="index">
 						<FlightCard />
-					</div>
+					</template>
 				</div>
 			</div>
 		</div>
@@ -40,6 +40,8 @@
 </template>
 
 <script lang="ts" setup>
+import FlightCard from '~/components/flightCard.vue';
+
 definePageMeta({
 	layout: 'search',
 });

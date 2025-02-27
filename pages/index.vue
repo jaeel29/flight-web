@@ -7,31 +7,33 @@
 					<p>Exclusive deals on top airlines.</p>
 				</div>
 
-				<div class="search-form">
-					<form class="">
+				<div class="search-form-wrapper">
+					<form class="search-form">
 						<div class="from-to">
-							<From />
+							<InputSearch label="From" value="Casablanca" icon="location" />
+
 							<div class="from-to-icon">
 								<Icon name="icons:from-to" size="30" mode="svg" />
 							</div>
-							<From />
+
+							<InputSearch label="To" value="London" icon="location" />
 						</div>
 
-						<div class="divider" />
+						<!-- <div class="divider" /> -->
 
-						<From />
+						<InputSearch label="Dates" value="18 Mar - 23 Mar" icon="calendar-2" />
 
-						<div class="divider" />
+						<!-- <div class="divider" /> -->
 
 						<!-- <div class="passengers-seats"></div> -->
 						<div class="passengers-seats from-group">
-							<From />
+							<InputSearch label="Passengers" icon="location" value="1 Adult, Economy" />
 
-							<From />
+							<!-- <InputSearch label="Seat class" icon="location" /> -->
 						</div>
 
 						<NuxtLink to="flights" class="search-cta">
-							<Icon name="icons:search" size="20" mode="svg" />
+							<Icon name="icons:search" size="22" mode="svg" />
 						</NuxtLink>
 					</form>
 				</div>
@@ -47,6 +49,8 @@
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core';
 import { ref, useTemplateRef } from 'vue';
+import Dropdown from '~/components/dropdown.vue';
+import InputSearch from '~/components/inputSearch.vue';
 
 const toTarget = useTemplateRef<HTMLElement>('toTarget');
 const fromSearchState = ref(false);
@@ -107,27 +111,34 @@ onClickOutside(toTarget, (event) => {
 	text-align: center;
 }
 
-.search-form {
+.search-form-wrapper {
 	padding: 24px;
 	border-radius: 16px;
 	border: 1px solid #f0f0f0;
 	background: #fff;
 	box-shadow: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
+	/* max-width: 800px; */
+	/* overflow: hidden; */
+
+	/* border: 1px solid red; */
 }
 
-.search-form form {
+.search-form {
 	display: flex;
 	align-items: flex-end;
-	gap: 20px;
+	gap: 12px;
+	flex-wrap: wrap;
 }
 
 .from-to,
 .passengers-seats {
-	position: relative;
 	display: flex;
 	align-items: flex-end;
+	gap: 8px;
+}
+
+.passengers-seats {
 	gap: 12px;
-	z-index: 10;
 }
 
 .divider {
@@ -137,10 +148,10 @@ onClickOutside(toTarget, (event) => {
 }
 
 .search-cta {
-	width: 36px;
-	height: 36px;
+	width: 48px;
+	height: 48px;
+	border-radius: 10px;
 	background-color: var(--neutral-900);
-	border-radius: 8px;
 	display: flex;
 	align-items: center;
 	justify-content: center;
