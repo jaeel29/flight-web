@@ -10,7 +10,7 @@
 				<div class="search-form">
 					<form class="search-form-content">
 						<div class="from-to">
-							<InputSearch label="From" icon="location" placeholder="Leaving from" />
+							<InputSearch label="From" value="Casablanca" icon="location" placeholder="Leaving from" />
 
 							<div class="from-to-icon">
 								<Icon name="icons:from-to" size="30" mode="svg" />
