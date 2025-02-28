@@ -86,7 +86,7 @@ onClickOutside(toTarget, (event) => {
 	z-index: 10;
 
 	@media (max-width: 600px) {
-		padding-top: 100px;
+		padding-top: 28px;
 	}
 }
 
