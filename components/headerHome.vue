@@ -34,6 +34,7 @@ const { theme, toggleTheme } = useTheme();
 	position: sticky;
 	top: 0;
 	z-index: 100;
+	padding: 0 24px;
 
 	color: var(--text);
 	height: 80px;

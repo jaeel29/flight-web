@@ -12,7 +12,7 @@ import HeaderHome from '~/components/headerHome.vue';
 <style scoped>
 .layout-wrapper {
 	min-height: 100vh;
-	width: 100%;
+	width: 100vw;
 	background-color: var(--surface-bg-flights);
 	display: flex;
 	flex-direction: column;

@@ -7,10 +7,10 @@
 					<p>Exclusive deals on top airlines.</p>
 				</div>
 
-				<div class="search-form-wrapper">
-					<form class="search-form">
+				<div class="search-form">
+					<form class="search-form-content">
 						<div class="from-to">
-							<InputSearch label="From" value="Casablanca" icon="location" />
+							<InputSearch label="From" icon="location" placeholder="Leaving from" />
 
 							<div class="from-to-icon">
 								<Icon name="icons:from-to" size="30" mode="svg" />
@@ -26,7 +26,7 @@
 						<!-- <div class="divider" /> -->
 
 						<!-- <div class="passengers-seats"></div> -->
-						<div class="passengers-seats from-group">
+						<div class="passengers-seats">
 							<InputSearch label="Passengers" icon="location" value="1 Adult, Economy" />
 
 							<!-- <InputSearch label="Seat class" icon="location" /> -->
@@ -66,10 +66,14 @@ onClickOutside(toTarget, (event) => {
 });
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .wrapper {
 	height: 100%;
 	/* background-color: red; */
+	padding: 24px;
+
+	@media (max-width: 600px) {
+	}
 }
 
 .search-wrapper {
@@ -86,93 +90,121 @@ onClickOutside(toTarget, (event) => {
 	flex-direction: column;
 	align-items: center;
 	gap: 40px;
-}
+	/* width: 100%; */
 
-.search-content {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
+	&-content {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
 
-.search-content h1 {
-	color: var(--headline-color);
-	font-family: var(--font-libre);
-	font-size: 38px;
-	font-style: italic;
-	line-height: normal;
-	text-align: center;
-}
+		h1 {
+			color: var(--headline-color);
+			font-family: var(--font-libre);
+			font-size: 38px;
+			font-style: italic;
+			line-height: normal;
+			text-align: center;
+		}
 
-.search-content p {
-	color: var(--body-color);
-	text-align: center;
-	font-size: 20px;
-	line-height: normal;
-	text-align: center;
-}
+		p {
+			color: var(--body-color);
+			text-align: center;
+			font-size: 20px;
+			line-height: normal;
+		}
+	}
 
-.search-form-wrapper {
-	padding: 24px;
-	border-radius: 16px;
-	border: 1px solid #f0f0f0;
-	background: #fff;
-	box-shadow: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
-	/* max-width: 800px; */
-	/* overflow: hidden; */
+	&-form {
+		width: 100%;
+		padding: 24px;
+		border-radius: 16px;
+		border: 1px solid #f0f0f0;
+		background-color: var(--base-white);
+		box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
 
-	/* border: 1px solid red; */
-}
+		&-content {
+			display: flex;
+			align-items: flex-end;
+			gap: 12px;
+			flex-wrap: wrap;
 
-.search-form {
-	display: flex;
-	align-items: flex-end;
-	gap: 12px;
-	flex-wrap: wrap;
-}
+			.from-to,
+			.passengers-seats {
+				display: flex;
+				align-items: flex-end;
+				gap: 8px;
+			}
 
-.from-to,
-.passengers-seats {
-	display: flex;
-	align-items: flex-end;
-	gap: 8px;
-}
+			.passengers-seats {
+				gap: 12px;
+			}
 
-.passengers-seats {
-	gap: 12px;
-}
+			.search-cta {
+				width: 48px;
+				height: 48px;
+				border-radius: 10px;
+				background-color: var(--neutral-900);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				cursor: pointer;
+				transition: all 0.4s ease-out;
 
-.divider {
-	width: 1px;
-	background-color: var(--neutral-300);
-	align-self: stretch;
-}
+				:deep(svg) {
+					transition: all 0.4s ease-out;
+				}
 
-.search-cta {
-	width: 48px;
-	height: 48px;
-	border-radius: 10px;
-	background-color: var(--neutral-900);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	cursor: pointer;
-	transition: all 0.4s ease-out;
-}
+				&:hover {
+					background-color: var(--neutral-800);
 
-.search-cta :deep(svg) {
-	transition: all 0.4s ease-out;
-}
+					:deep(svg) {
+						transform: scale(1.12);
+					}
+				}
+			}
+		}
+	}
 
-.search-cta:hover {
-	background-color: var(--neutral-800);
-}
+	@media (max-width: 600px) {
+		/* border: 1px solid red; */
+		gap: 16px;
 
-.search-cta:hover :deep(svg) {
-	transform: scale(1.12);
+		&-content {
+			h1 {
+				font-size: 28px;
+			}
+
+			p {
+				font-size: 16px;
+			}
+		}
+
+		&-form {
+			/* background-color: lightcyan; */
+
+			&-content {
+				/* border: 2px solid orange; */
+				flex-direction: column;
+				align-items: stretch;
+
+				.from-to {
+					/* flex-direction: column; */
+				}
+
+				.passengers-seats {
+					align-items: stretch;
+				}
+
+				.search-cta {
+					width: 100%;
+					margin-top: 12px;
+				}
+			}
+		}
+	}
 }
 
 .image-wrapper {
-	/* max-width: 1200px; */
 	width: 100%;
 	margin: 0 auto;
 	overflow: hidden;
@@ -180,14 +212,9 @@ onClickOutside(toTarget, (event) => {
 	bottom: 0;
 	left: 50%;
 	transform: translateX(-50%);
-	/* border: 1px solid red; */
 }
 
 .image {
 	width: 100%;
 }
 </style>
-
-<!-- <h1>Home</h1> -->
-<!-- <p>Volume is $17302.93</p> -->
-<!-- <Icon name="icons:ticket" size="40" mode="svg" /> -->
