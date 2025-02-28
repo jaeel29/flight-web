@@ -71,6 +71,7 @@ onClickOutside(toTarget, (event) => {
 	height: 100%;
 	/* background-color: red; */
 	padding: 24px;
+	transition: all 0.3s ease-out;
 
 	@media (max-width: 600px) {
 	}
@@ -83,6 +84,10 @@ onClickOutside(toTarget, (event) => {
 	padding-top: 180px;
 	position: relative;
 	z-index: 10;
+
+	@media (max-width: 600px) {
+		padding-top: 100px;
+	}
 }
 
 .search {
@@ -167,7 +172,8 @@ onClickOutside(toTarget, (event) => {
 
 	@media (max-width: 600px) {
 		/* border: 1px solid red; */
-		gap: 16px;
+		gap: 40px;
+		width: 100%;
 
 		&-content {
 			h1 {
@@ -188,7 +194,8 @@ onClickOutside(toTarget, (event) => {
 				align-items: stretch;
 
 				.from-to {
-					/* flex-direction: column; */
+					flex-direction: column;
+					align-items: stretch;
 				}
 
 				.passengers-seats {
@@ -198,6 +205,10 @@ onClickOutside(toTarget, (event) => {
 				.search-cta {
 					width: 100%;
 					margin-top: 12px;
+				}
+
+				.from-to-icon {
+					display: none;
 				}
 			}
 		}
