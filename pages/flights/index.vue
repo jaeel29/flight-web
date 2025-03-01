@@ -47,11 +47,11 @@ definePageMeta({
 });
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .flights-wrapper {
 	width: 100%;
 	flex: 1;
-
+	padding: 24px;
 	padding-top: 32px;
 }
 
@@ -88,6 +88,10 @@ definePageMeta({
 	border: 1px solid var(--neutral-300);
 	background-color: var(--base-white);
 	border-radius: 16px;
+
+	@media (max-width: 900px) {
+		display: none;
+	}
 }
 
 .filter-header {

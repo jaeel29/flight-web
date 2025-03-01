@@ -26,11 +26,8 @@
 						<!-- <div class="divider" /> -->
 
 						<!-- <div class="passengers-seats"></div> -->
-						<div class="passengers-seats">
-							<InputSearch label="Passengers" icon="location" value="1 Adult, Economy" />
 
-							<!-- <InputSearch label="Seat class" icon="location" /> -->
-						</div>
+						<InputSearch label="Passengers" icon="location" value="1 Adult, Economy" />
 
 						<NuxtLink to="flights" class="search-cta">
 							<Icon name="icons:search" size="22" mode="svg" />

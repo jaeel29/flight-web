@@ -2,7 +2,7 @@
 :root {
 	/* Font Families */
 	--font-inter: 'Inter', sans-serif;
-	--font-libre: 'Libre Baskerville', serif;
+	--font-libre: 'Libre Baskerville', sans-serif;
 
 	/* Font Sizes */
 	--fs-xxl: 2.5rem; /* 40px */

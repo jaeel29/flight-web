@@ -52,6 +52,8 @@ watch(localValue, (newValue) => {
 watchEffect(() => {
 	if (!dropdownVisible.value) {
 		closeIcon.value = false;
+
+		console.log(closeIcon.value, '😍');
 	}
 });
 
@@ -86,11 +88,9 @@ const clearValue = () => {
 
 const handleSelected = (newMessage: any) => {
 	localValue.value = newMessage; // Update the parent's state
+	dropdownVisible.value = false;
 
-	if (newMessage !== undefined) {
-		closeIcon.value = false;
-		dropdownVisible.value = false;
-	}
+	console.log(closeIcon.value, '😍');
 };
 </script>
 
@@ -101,9 +101,10 @@ const handleSelected = (newMessage: any) => {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	/* z-index: 0; */
 
-	flex: 1;
+	@media (max-width: 600) {
+		flex: 1;
+	}
 
 	.label {
 		font-size: 14px;
