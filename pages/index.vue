@@ -19,13 +19,8 @@
 							<InputSearch label="To" value="London" icon="location" />
 						</div>
 
-						<!-- <div class="divider" /> -->
-
-						<InputSearch label="Dates" value="18 Mar - 23 Mar" icon="calendar-2" />
-
-						<!-- <div class="divider" /> -->
-
-						<!-- <div class="passengers-seats"></div> -->
+						<InputSearch label="Dates" value="18 Mar - 23 Mar" icon="calendar-2" type="datePicker" />
+						<!-- <Datepicker /> -->
 
 						<InputSearch label="Passengers" icon="location" value="1 Adult, Economy" />
 
@@ -46,6 +41,7 @@
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core';
 import { ref, useTemplateRef } from 'vue';
+import Datepicker from '~/components/datepicker.vue';
 import Dropdown from '~/components/dropdown.vue';
 import InputSearch from '~/components/inputSearch.vue';
 

@@ -2,37 +2,96 @@
 	<div ref="toTarget" :class="['input-search', dropdownVisible && 'input-search-active']">
 		<label class="label">{{ label }}</label>
 		<div class="content" @click="openDropdown">
-			<Icon v-show="props.icon" :name="`icons:${props.icon}`" size="20" mode="svg" class="icon" />
-			<input :class="['input', { 'icon-novisible': !props.icon }]" type="text" v-model="localValue" :placeholder="props.placeholder" />
+			<Icon v-if="props.icon && type !== 'datePicker'" :name="`icons:${props.icon}`" size="20" mode="svg" class="icon" />
+			<Icon v-else :name="`icons:${props.icon}`" size="20" mode="svg" class="icon" />
 
-			<Icon v-show="closeIcon" name="icons:close" size="20" mode="svg" class="icon-close" @click="clearValue" />
+			<input
+				v-if="type === 'datePicker'"
+				:class="['input', { 'icon-novisible': !props.icon }]"
+				type="text"
+				v-model="dateRange"
+				:placeholder="props.placeholder"
+			/>
+
+			<input
+				v-else
+				:class="['input', { 'icon-novisible': !props.icon }]"
+				type="text"
+				v-model="localValue"
+				:placeholder="props.placeholder"
+			/>
+
+			<Icon v-show="closeIcon && type !== 'datePicker'" name="icons:close" size="20" mode="svg" class="icon-close" @click="clearValue" />
 		</div>
-		<!-- <div v-show="dropdownVisible" class="from-search"></div> -->
-		<Dropdown :isVisible="dropdownVisible">
+
+		<Dropdown v-if="!isDatePicker" :isVisible="dropdownVisible">
 			<LocationSearchItem title="Casablanca" @updateValue="handleSelected" />
 			<LocationSearchItem :innerLength="3" title="London (LHR - Heathrow)" @updateValue="handleSelected" />
 			<LocationSearchItem :innerLength="2" title="Bayern Munich" @updateValue="handleSelected" />
 		</Dropdown>
+
+		<Datepicker v-else v-model:isVisible="dropdownVisible" @submit="handleSubmit" />
 	</div>
 </template>
 
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core';
-import { ref, useTemplateRef, watch, watchEffect } from 'vue';
+import { computed, onMounted, ref, useTemplateRef, watch, watchEffect } from 'vue';
 import LocationSearchItem from './locationSearchItem.vue';
+
+import VueDatePicker from '@vuepic/vue-datepicker';
+import '@vuepic/vue-datepicker/dist/main.css';
+import dayjs from 'dayjs';
 
 const props = defineProps<{
 	label?: string;
 	value?: string;
 	icon?: string;
 	placeholder?: string;
+	type?: 'datePicker';
 }>();
+
+const isDatePicker = computed(() => props.type === 'datePicker');
 
 const toTarget = useTemplateRef<HTMLElement>('toTarget');
 const dropdownVisible = ref(false);
 
 const localValue = ref(props.value || '');
 const closeIcon = ref(false);
+
+const date = ref();
+
+// In case of a range picker, you'll receive [Date, Date]
+const format = (date) => {
+	const day = date.getDate();
+	const month = date.getMonth() + 1;
+	const year = date.getFullYear();
+
+	return `Selected date is ${day}/${month}/${year}`;
+};
+// onMounted(() => {
+// 	const startDate = new Date();
+// 	const endDate = new Date(new Date().setDate(startDate.getDate() + 7));
+// 	date.value = [startDate, endDate];
+// });
+
+const selectedRange = ref<{ start: string | null; end: string | null }>({ start: null, end: null });
+
+const dateRange = computed(() => {
+	if (!selectedRange.value.start || !selectedRange.value.end) {
+		return 'Select dates'; // Default placeholder
+	}
+
+	const startDate = dayjs(selectedRange.value.start).format('DD MMM');
+	const endDate = dayjs(selectedRange.value.end).format('DD MMM');
+
+	return `${startDate} → ${endDate}`;
+});
+
+const handleSubmit = (range: { start: string | null; end: string | null }) => {
+	selectedRange.value = range;
+	console.log('🔥 Form Submitted:', range);
+};
 
 watch(
 	() => props.value,
@@ -120,11 +179,11 @@ const handleSelected = (newMessage: any) => {
 		.input {
 			width: 100%;
 			position: relative;
+			min-width: 240px;
 			height: 48px;
 			font-size: 14px;
 			padding: 12px 12px 12px 40px;
 			background-color: var(--base-white);
-			/* background-color: yellow; */
 			border: 1px solid var(--neutral-300);
 			box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
 			border-radius: 10px;
@@ -192,6 +251,41 @@ const handleSelected = (newMessage: any) => {
 	background: rgba(7, 12, 17, 0.7);
 	backdrop-filter: blur(18px);
 	border-radius: 12px 12px 0px 0px;
+}
+
+.date-pikcer {
+	width: 100%;
+	flex: 1;
+	min-width: 240px;
+
+	& > * {
+		width: 100%;
+	}
+
+	:deep(.dp__input_wrap) {
+		width: 100%;
+	}
+
+	:deep(.dp__input_wrap input) {
+		width: 100%;
+		position: relative;
+		height: 48px;
+		font-size: 14px;
+		background-color: var(--base-white);
+		border: 1px solid var(--neutral-300);
+		box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
+		border-radius: 10px;
+		outline: 0;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		z-index: 10;
+		padding: 12px;
+	}
+
+	:deep(.dp__input_wrap .dp--clear-btn) {
+		display: none;
+	}
 }
 
 /* .from-search {
