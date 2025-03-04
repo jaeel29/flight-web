@@ -8,25 +8,24 @@
 				</div>
 
 				<div class="search-form">
-					<form class="search-form-content">
+					<form class="search-form-content" @submit.prevent="handleSubmit">
 						<div class="from-to">
-							<InputSearch label="From" value="Casablanca" icon="location" placeholder="Leaving from" />
+							<InputSearch label="From" v-model="formData.depart" icon="location" placeholder="Leaving from" />
 
 							<div class="from-to-icon">
 								<Icon name="icons:from-to" size="30" mode="svg" />
 							</div>
 
-							<InputSearch label="To" value="London" icon="location" />
+							<InputSearch label="To" v-model="formData.arrival" icon="location" placeholder="Leaving to" />
 						</div>
 
-						<InputSearch label="Dates" value="18 Mar - 23 Mar" icon="calendar-2" type="datePicker" />
-						<!-- <Datepicker /> -->
+						<InputSearch label="Dates" icon="calendar-2" v-model="formData.dates" type="datePicker" />
 
-						<InputSearch label="Passengers" icon="location" value="1 Adult, Economy" />
+						<InputSearch label="Passengers" icon="location" />
 
-						<NuxtLink to="flights" class="search-cta">
+						<button class="search-cta">
 							<Icon name="icons:search" size="22" mode="svg" />
-						</NuxtLink>
+						</button>
 					</form>
 				</div>
 			</div>
@@ -40,23 +39,83 @@
 
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core';
-import { ref, useTemplateRef } from 'vue';
-import Datepicker from '~/components/datepicker.vue';
-import Dropdown from '~/components/dropdown.vue';
+import { useState } from 'nuxt/app';
+import { onMounted, ref, useTemplateRef, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import InputSearch from '~/components/inputSearch.vue';
+
+const route = useRouter();
 
 const toTarget = useTemplateRef<HTMLElement>('toTarget');
 const fromSearchState = ref(false);
 
-const fromValue = ref('London');
+const formData = useState('flightSearch', () => ({
+	depart: '',
+	arrival: '',
+	dates: '',
+	passengers: {
+		adults: 1,
+		infantsOnLap: 0,
+		students: 0,
+		children: [{ age: 0 }],
+	},
+}));
 
-const toggleFromSearch = () => {
-	fromSearchState.value = !fromSearchState.value;
-};
+// ✅ Load from localStorage when component mounts
+onMounted(() => {
+	const savedData = localStorage.getItem('flightSearch');
+	if (savedData) {
+		const parsedData = JSON.parse(savedData);
+		formData.value = parsedData; // Restore state
+	}
+});
+
+// ✅ Watch for changes and update localStorage
+watch(
+	formData,
+	(newData) => {
+		localStorage.setItem('flightSearch', JSON.stringify(newData));
+	},
+	{ deep: true }
+);
+
+// const toggleFromSearch = () => {
+// 	fromSearchState.value = !fromSearchState.value;
+// };
 
 onClickOutside(toTarget, (event) => {
 	fromSearchState.value = false;
 });
+
+const handleSubmit = () => {
+	const { depart, arrival, dates, passengers } = formData.value;
+
+	// Extract travel dates
+	const [departureDate, returnDate] = dates.split(' → ');
+
+	// Format passenger details
+	const passengersQuery = {
+		adults: passengers.adults,
+		students: passengers.students,
+		children: passengers.children.length > 0 ? passengers.children.map((child) => child.age).join('-') : undefined,
+	};
+
+	// Generate query parameters
+	const queryParams = {
+		from: depart,
+		to: arrival,
+		departure: departureDate,
+		return: returnDate,
+		...passengersQuery,
+		ucs: '1gs63jp',
+		sort: 'bestflight_a',
+	};
+
+	console.log('Redirecting with query:', queryParams);
+
+	// Navigate to `/flights` with query parameters
+	route.push({ path: '/flights', query: queryParams });
+};
 </script>
 
 <style scoped lang="scss">
@@ -147,6 +206,7 @@ onClickOutside(toTarget, (event) => {
 				justify-content: center;
 				cursor: pointer;
 				transition: all 0.4s ease-out;
+				border: 0;
 
 				:deep(svg) {
 					transition: all 0.4s ease-out;
@@ -216,9 +276,9 @@ onClickOutside(toTarget, (event) => {
 	bottom: 0;
 	left: 50%;
 	transform: translateX(-50%);
-}
 
-.image {
-	width: 100%;
+	.image {
+		width: 100%;
+	}
 }
 </style>

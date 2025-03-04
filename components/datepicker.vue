@@ -2,11 +2,11 @@
 	<div v-show="isVisible" class="multi-calendar" @keydown.enter="handleKeyPress" tabindex="0">
 		<!-- Departure & Return Calendars -->
 		<div class="calendars">
-			<div v-for="(month, index) in months" :key="index" class="calendar">
+			<div v-for="(month, index) in months" :key="Math.random()" class="calendar">
 				<div class="header">
-					<span type="button" @click="prevMonth">←</span>
+					<span type="button" class="nav-arrow" @click="prevMonth">←</span>
 					<span>{{ currentMonth(index) }} {{ currentYear(index) }}</span>
-					<span type="button" @click="nextMonth">→</span>
+					<span type="button" class="nav-arrow" @click="nextMonth">→</span>
 				</div>
 
 				<!-- ✅ Weekday Headers -->
@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import dayjs from 'dayjs';
 
 const props = defineProps<{ isVisible: boolean }>();
@@ -56,7 +56,20 @@ const months = ref([
 	{ currentDate: dayjs().add(1, 'month') }, // Return Calendar starts next month
 ]);
 
-const selectedRange = ref<{ start: string | null; end: string | null }>({ start: null, end: null });
+// ✅ Get today's and tomorrow's dates
+const today = dayjs().format('YYYY-MM-DD');
+const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD');
+
+// ✅ Set default selected range
+const selectedRange = ref<{ start: string | null; end: string | null }>({
+	start: today,
+	end: tomorrow,
+});
+
+// ✅ Ensure when the component loads, today & tomorrow are selected
+onMounted(() => {
+	selectedRange.value = { start: today, end: tomorrow };
+});
 
 // Store hovered date
 const hoveredDate = ref<string | null>(null);
@@ -76,9 +89,6 @@ watch(
 // ✅ Compute Month & Year for each calendar
 const currentMonth = (index: number) => months.value[index].currentDate.format('MMMM');
 const currentYear = (index: number) => months.value[index].currentDate.format('YYYY');
-
-// Get today's date in YYYY-MM-DD format
-const today = dayjs().format('YYYY-MM-DD');
 
 // ✅ Check if a date is disabled (before today)
 const isDisabled = (date: string) => dayjs(date).isBefore(today, 'day');
@@ -220,7 +230,7 @@ const handleKeyPress = (event: KeyboardEvent) => {
 };
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .multi-calendar {
 	display: flex;
 	flex-direction: column;
@@ -233,9 +243,17 @@ const handleKeyPress = (event: KeyboardEvent) => {
 	z-index: 100;
 	padding: 12px;
 
-	background: rgba(7, 12, 17, 0.7);
+	background: rgba(255, 255, 255, 0.7);
 	backdrop-filter: blur(18px);
 	border-radius: 0px 16px 16px 16px;
+
+	box-shadow:
+		0px 65px 45px 0px rgba(0, 0, 0, 0.02),
+		0px 27.155px 18.8px 0px rgba(0, 0, 0, 0.02),
+		0px 14.519px 10.051px 0px rgba(0, 0, 0, 0.03),
+		0px 8.139px 5.635px 0px rgba(0, 0, 0, 0.04),
+		0px 4.323px 2.993px 0px rgba(0, 0, 0, 0.04),
+		0px 1.799px 1.245px 0px rgba(0, 0, 0, 0.06);
 }
 
 .calendars {
@@ -246,9 +264,9 @@ const handleKeyPress = (event: KeyboardEvent) => {
 .calendar {
 	width: 350px;
 	padding: 10px;
-	border-radius: 8px;
+	border-radius: 12px;
 	background: white;
-	box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+	/* box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); */
 }
 .header {
 	display: flex;
@@ -256,6 +274,21 @@ const handleKeyPress = (event: KeyboardEvent) => {
 	align-items: center;
 	font-weight: bold;
 	padding: 10px;
+
+	.nav-arrow {
+		/* border: 1px solid red; */
+		cursor: pointer;
+		width: 32px;
+		height: 32px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 8px;
+
+		&:hover {
+			background-color: var(--neutral-200);
+		}
+	}
 }
 .days-grid {
 	display: grid;
@@ -334,7 +367,7 @@ const handleKeyPress = (event: KeyboardEvent) => {
 .footer button {
 	padding: 8px 16px;
 	font-size: 14px;
-	background: #1b63ff;
+	background: var(--neutral-900);
 	color: white;
 	border: none;
 	border-radius: 8px;
@@ -343,7 +376,7 @@ const handleKeyPress = (event: KeyboardEvent) => {
 }
 
 .footer button:hover {
-	background: #1254e3;
+	background: var(--neutral-800);
 }
 
 .next-month {

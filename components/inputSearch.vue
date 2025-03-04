@@ -6,18 +6,18 @@
 			<Icon v-else :name="`icons:${props.icon}`" size="20" mode="svg" class="icon" />
 
 			<input
-				v-if="type === 'datePicker'"
+				v-if="type !== 'datePicker'"
 				:class="['input', { 'icon-novisible': !props.icon }]"
 				type="text"
-				v-model="dateRange"
+				v-model="inputValue"
 				:placeholder="props.placeholder"
 			/>
 
 			<input
-				v-else
+				v-if="type === 'datePicker'"
 				:class="['input', { 'icon-novisible': !props.icon }]"
 				type="text"
-				v-model="localValue"
+				:value="dateRange"
 				:placeholder="props.placeholder"
 			/>
 
@@ -30,7 +30,7 @@
 			<LocationSearchItem :innerLength="2" title="Bayern Munich" @updateValue="handleSelected" />
 		</Dropdown>
 
-		<Datepicker v-else v-model:isVisible="dropdownVisible" @submit="handleSubmit" />
+		<Datepicker v-else v-model:isVisible="dropdownVisible" @submit="handleDateRange" />
 	</div>
 </template>
 
@@ -38,42 +38,39 @@
 import { onClickOutside } from '@vueuse/core';
 import { computed, onMounted, ref, useTemplateRef, watch, watchEffect } from 'vue';
 import LocationSearchItem from './locationSearchItem.vue';
-
-import VueDatePicker from '@vuepic/vue-datepicker';
-import '@vuepic/vue-datepicker/dist/main.css';
 import dayjs from 'dayjs';
 
 const props = defineProps<{
 	label?: string;
-	value?: string;
+	modelValue?: string;
 	icon?: string;
 	placeholder?: string;
 	type?: 'datePicker';
 }>();
+
+const emit = defineEmits(['update:modelValue']); // Define the emit for v-model
+
+// ✅ Computed property for two-way binding
+const inputValue = computed({
+	get: () => props.modelValue || '', // Get the value from parent
+	set: (newValue) => emit('update:modelValue', newValue), // Update parent state
+});
+
+const handleSelected = (newMessage: string) => {
+	// localValue.value = newMessage; // Update the parent's state
+	emit('update:modelValue', newMessage);
+	dropdownVisible.value = false;
+
+	// console.log(closeIcon.value, '😍');
+};
 
 const isDatePicker = computed(() => props.type === 'datePicker');
 
 const toTarget = useTemplateRef<HTMLElement>('toTarget');
 const dropdownVisible = ref(false);
 
-const localValue = ref(props.value || '');
+// const localValue = ref(props.modelValue || '');
 const closeIcon = ref(false);
-
-const date = ref();
-
-// In case of a range picker, you'll receive [Date, Date]
-const format = (date) => {
-	const day = date.getDate();
-	const month = date.getMonth() + 1;
-	const year = date.getFullYear();
-
-	return `Selected date is ${day}/${month}/${year}`;
-};
-// onMounted(() => {
-// 	const startDate = new Date();
-// 	const endDate = new Date(new Date().setDate(startDate.getDate() + 7));
-// 	date.value = [startDate, endDate];
-// });
 
 const selectedRange = ref<{ start: string | null; end: string | null }>({ start: null, end: null });
 
@@ -88,31 +85,22 @@ const dateRange = computed(() => {
 	return `${startDate} → ${endDate}`;
 });
 
-const handleSubmit = (range: { start: string | null; end: string | null }) => {
+const handleDateRange = (range: { start: string | null; end: string | null }) => {
 	selectedRange.value = range;
-	console.log('🔥 Form Submitted:', range);
+	const formattedDateRange = `${dayjs(range.start).format('YYYY-MM-DD')} → ${dayjs(range.end).format('YYYY-MM-DD')}`;
+
+	emit('update:modelValue', formattedDateRange);
 };
 
-watch(
-	() => props.value,
-	(newValue) => {
-		localValue.value = newValue as string;
-	}
-);
-
-watch(localValue, (newValue) => {
-	if (newValue && newValue.length > 0) {
-		closeIcon.value = true;
-	} else {
-		closeIcon.value = false;
-	}
+// Emit updates whenever localValue changes
+watch(inputValue, (newValue) => {
+	emit('update:modelValue', newValue);
+	closeIcon.value = newValue.length > 0;
 });
 
 watchEffect(() => {
 	if (!dropdownVisible.value) {
 		closeIcon.value = false;
-
-		console.log(closeIcon.value, '😍');
 	}
 });
 
@@ -121,7 +109,7 @@ watchEffect(() => {
 const openDropdown = () => {
 	dropdownVisible.value = true;
 
-	if (localValue && localValue.value.length > 0) {
+	if (inputValue.value && inputValue.value.length > 0) {
 		closeIcon.value = true;
 	} else {
 		closeIcon.value = false;
@@ -142,14 +130,7 @@ onClickOutside(toTarget, (event) => {
 });
 
 const clearValue = () => {
-	localValue.value = '';
-};
-
-const handleSelected = (newMessage: any) => {
-	localValue.value = newMessage; // Update the parent's state
-	dropdownVisible.value = false;
-
-	console.log(closeIcon.value, '😍');
+	inputValue.value = '';
 };
 </script>
 
@@ -217,6 +198,9 @@ const handleSelected = (newMessage: any) => {
 		.input:focus {
 			background-color: var(--neutral-100);
 			border: 1px solid transparent;
+			box-shadow:
+				0px 0px 0px 2px #070c10,
+				0px 1px 2px 0px rgba(0, 0, 0, 0.05);
 		}
 
 		.icon,
@@ -248,9 +232,11 @@ const handleSelected = (newMessage: any) => {
 	left: -6px;
 	z-index: 0;
 
-	background: rgba(7, 12, 17, 0.7);
+	background: rgba(234, 234, 234, 0.5);
 	backdrop-filter: blur(18px);
 	border-radius: 12px 12px 0px 0px;
+
+	/* background: linear-gradient(180deg, rgba(234, 234, 234, 0.7) 0%, rgba(255, 255, 255, 0.7) 100%); */
 }
 
 .date-pikcer {

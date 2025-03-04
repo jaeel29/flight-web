@@ -40,11 +40,11 @@ const handleCLick = () => {
 <style lang="scss" scoped>
 .location-search,
 .location-search-inner {
-	background-color: rgba(7, 12, 17, 0.37);
+	background-color: rgba(255, 255, 255, 0.37);
 	border-radius: 8px;
 	height: 48px;
 	padding: 8px;
-	color: var(--base-white);
+	color: var(--neutral-900);
 	cursor: pointer;
 
 	display: flex;
@@ -52,7 +52,7 @@ const handleCLick = () => {
 	gap: 6px;
 
 	&:hover {
-		background-color: rgba(7, 12, 17, 0.6);
+		background-color: rgba(7, 12, 17, 0.05);
 	}
 
 	&-icon {
@@ -72,11 +72,20 @@ const handleCLick = () => {
 }
 
 .location-search-inner {
-	margin-left: 32px;
-	background-color: rgba(7, 12, 17, 0.26);
+	margin-left: 20px;
+	background-color: rgba(255, 255, 255, 0.26);
 
 	&:hover {
-		background-color: rgba(7, 12, 17, 0.5);
+		background-color: rgba(7, 12, 17, 0.05);
+	}
+}
+
+.location-search-icon {
+	background-color: rgba(0, 0, 0, 0.05);
+
+	&:deep(svg path) {
+		/* border: 1px solid red; */
+		stroke: var(--neutral-900);
 	}
 }
 </style>
