@@ -1,9 +1,11 @@
 <template>
-	<div v-show="isVisible" class="dropdown">
-		<div class="dropdown-content">
-			<slot />
+	<transition name="fade">
+		<div v-show="isVisible" class="dropdown">
+			<div class="dropdown-content">
+				<slot />
+			</div>
 		</div>
-	</div>
+	</transition>
 </template>
 
 <script lang="ts" setup>
@@ -13,16 +15,26 @@ const props = defineProps<{ isVisible: boolean; content?: string }>();
 </script>
 
 <style scoped lang="scss">
+.fade-enter-active,
+.fade-leave-active {
+	transition: all 0.4s;
+}
+.fade-enter-from,
+.fade-leave-to {
+	opacity: 0;
+	filter: blur(1rem);
+}
+
 .dropdown {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+
 	position: absolute;
-	width: 520px;
-	max-height: 460px;
 	overflow: hidden;
 	top: 80px;
 	left: -6px;
 	z-index: 100;
-	padding: 12px;
-	padding-right: 10px;
 
 	background: rgba(255, 255, 255, 0.7);
 	backdrop-filter: blur(18px);
@@ -38,12 +50,13 @@ const props = defineProps<{ isVisible: boolean; content?: string }>();
 
 	&-content {
 		height: 100%;
-		overflow-y: scroll;
+		/* overflow-y: scroll; */
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
+		padding: 0 !important;
 
-		padding-right: 8px;
+		/* padding-right: 8px; */
 		/* padding-bottom: 16px; */
 		/* box-sizing: content-box; */
 
@@ -53,8 +66,8 @@ const props = defineProps<{ isVisible: boolean; content?: string }>();
 		/* Firefox */
 		/* scrollbar-width: none; */
 
-		scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
-		scrollbar-width: thin;
+		/* scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
+		scrollbar-width: thin; */
 
 		&::-webkit-scrollbar {
 			/* Safari and Chrome */

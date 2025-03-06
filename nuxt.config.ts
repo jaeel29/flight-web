@@ -2,9 +2,12 @@
 export default defineNuxtConfig({
 	compatibilityDate: '2024-11-01',
 	devtools: { enabled: false },
-	modules: ['@nuxt/icon', '@vueuse/nuxt', '@nuxt/image', '@pinia/nuxt'],
+	modules: ['@nuxt/icon', '@vueuse/nuxt', '@nuxt/image', '@pinia/nuxt', '@vueuse/motion/nuxt'],
 
 	app: {
+		layoutTransition: { name: 'fade', mode: 'out-in' },
+		pageTransition: { name: 'fade', mode: 'out-in' },
+
 		head: {
 			link: [
 				{ rel: 'preconnect', href: 'https://fonts.googleapis.com' },

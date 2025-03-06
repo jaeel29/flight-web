@@ -5,12 +5,23 @@
 			<Icon v-if="props.icon && type !== 'datePicker'" :name="`icons:${props.icon}`" size="20" mode="svg" class="icon" />
 			<Icon v-else :name="`icons:${props.icon}`" size="20" mode="svg" class="icon" />
 
+			<!-- ✅ Display formatted text when passengers are selected -->
 			<input
-				v-if="type !== 'datePicker'"
-				:class="['input', { 'icon-novisible': !props.icon }]"
+				v-if="type === 'passengers'"
+				:class="['input', { 'icon-novisible': !props.icon, error: !!errorValue }]"
+				type="text"
+				:value="passengerDisplay"
+				:placeholder="props.placeholder"
+				readonly
+			/>
+
+			<input
+				v-if="type === 'location'"
+				:class="['input', { 'icon-novisible': !props.icon, error: !!errorValue }]"
 				type="text"
 				v-model="inputValue"
 				:placeholder="props.placeholder"
+				@input="clearError"
 			/>
 
 			<input
@@ -19,36 +30,73 @@
 				type="text"
 				:value="dateRange"
 				:placeholder="props.placeholder"
+				readonly
 			/>
 
-			<Icon v-show="closeIcon && type !== 'datePicker'" name="icons:close" size="20" mode="svg" class="icon-close" @click="clearValue" />
+			<Icon v-show="closeIcon && type === 'location'" name="icons:close" size="20" mode="svg" class="icon-close" @click="clearValue" />
 		</div>
 
-		<Dropdown v-if="!isDatePicker" :isVisible="dropdownVisible">
-			<LocationSearchItem title="Casablanca" @updateValue="handleSelected" />
-			<LocationSearchItem :innerLength="3" title="London (LHR - Heathrow)" @updateValue="handleSelected" />
-			<LocationSearchItem :innerLength="2" title="Bayern Munich" @updateValue="handleSelected" />
+		<p v-if="errorValue" class="error-text">{{ error }}</p>
+
+		<Dropdown v-else-if="props.type === 'location'" :isVisible="dropdownVisible">
+			<Location @update-value="handleSelected" />
 		</Dropdown>
 
-		<Datepicker v-else v-model:isVisible="dropdownVisible" @submit="handleDateRange" />
+		<Dropdown v-else-if="props.type === 'datePicker'" :isVisible="dropdownVisible">
+			<Datepicker v-model:isVisible="dropdownVisible" @submit="handleDateRange" />
+		</Dropdown>
+
+		<Dropdown v-else-if="props.type === 'passengers'" :isVisible="dropdownVisible">
+			<Passengers v-model="passengerData" />
+		</Dropdown>
 	</div>
 </template>
 
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core';
 import { computed, onMounted, ref, useTemplateRef, watch, watchEffect } from 'vue';
-import LocationSearchItem from './locationSearchItem.vue';
 import dayjs from 'dayjs';
+import Passengers from './passengers.vue';
+import Location from './location.vue';
 
 const props = defineProps<{
 	label?: string;
-	modelValue?: string;
+	modelValue?: string | { adults: number; infantsOnLap: number; students: number; children: [{ age: number }] };
 	icon?: string;
 	placeholder?: string;
-	type?: 'datePicker';
+	type?: 'location' | 'datePicker' | 'passengers';
+	error?: string;
 }>();
 
-const emit = defineEmits(['update:modelValue']); // Define the emit for v-model
+const emit = defineEmits(['update:modelValue', 'update:error']); // Define the emit for v-model
+
+const passengerDisplay = computed(() => {
+	if (props.type === 'passengers' && typeof props.modelValue === 'object') {
+		const count =
+			(props.modelValue?.adults || 0) +
+			(props.modelValue?.infantsOnLap || 0) +
+			(props.modelValue?.students || 0) +
+			(props.modelValue?.children.length || 0);
+		return `${count} ${count === 1 ? 'traveler' : 'travelers'}`;
+	}
+	return props.placeholder || 'Select passengers';
+});
+
+const passengerData = computed({
+	get: () => props.modelValue || { adults: 1, infantsOnLap: 0, students: 0, children: [{ age: 0 }] },
+	set: (newValue) => emit('update:modelValue', newValue),
+});
+
+watch(
+	() => passengerData.value,
+	(newValue) => {
+		console.log('Passengers updated:', newValue);
+	}
+);
+
+onMounted(() => {
+	console.log('Component type:', props.type); // ✅ Check the value
+});
 
 // ✅ Computed property for two-way binding
 const inputValue = computed({
@@ -56,15 +104,30 @@ const inputValue = computed({
 	set: (newValue) => emit('update:modelValue', newValue), // Update parent state
 });
 
-const handleSelected = (newMessage: string) => {
-	// localValue.value = newMessage; // Update the parent's state
-	emit('update:modelValue', newMessage);
-	dropdownVisible.value = false;
+// ✅ Two-way binding for error
+const errorValue = computed({
+	get: () => props.error || '', // Ensures it's always a string
+	set: (newError) => emit('update:error', newError), // Emits to parent
+});
 
-	// console.log(closeIcon.value, '😍');
+// ✅ Clear error when the user types
+const clearError = () => {
+	if (errorValue.value) {
+		emit('update:error', ''); // Notify parent to reset error
+	}
 };
 
-const isDatePicker = computed(() => props.type === 'datePicker');
+// ✅ Clear error when selecting from dropdown
+const handleSelected = (newMessage: string) => {
+	emit('update:modelValue', newMessage); // Update selected value
+	emit('update:error', ''); // Clear error
+	dropdownVisible.value = false;
+};
+
+// Emit updates whenever localValue changes
+watch(inputValue, (newValue) => {
+	emit('update:modelValue', newValue);
+});
 
 const toTarget = useTemplateRef<HTMLElement>('toTarget');
 const dropdownVisible = ref(false);
@@ -92,14 +155,8 @@ const handleDateRange = (range: { start: string | null; end: string | null }) =>
 	emit('update:modelValue', formattedDateRange);
 };
 
-// Emit updates whenever localValue changes
-watch(inputValue, (newValue) => {
-	emit('update:modelValue', newValue);
-	closeIcon.value = newValue.length > 0;
-});
-
 watchEffect(() => {
-	if (!dropdownVisible.value) {
+	if (dropdownVisible.value === false) {
 		closeIcon.value = false;
 	}
 });
@@ -131,6 +188,7 @@ onClickOutside(toTarget, (event) => {
 
 const clearValue = () => {
 	inputValue.value = '';
+	emit('update:error', '');
 };
 </script>
 
@@ -216,7 +274,29 @@ const clearValue = () => {
 			left: calc(100% - 30px);
 			cursor: pointer;
 		}
+
+		/* ✅ Error styling */
+		.input.error {
+			box-shadow:
+				0px 0px 0px 2px #ff0000,
+				0px 1px 2px 0px rgba(255, 0, 0, 0.05);
+		}
+
+		.input.error-empty {
+			box-shadow:
+				0px 0px 0px 2px #ff0000,
+				0px 1px 2px 0px rgba(255, 0, 0, 0.05);
+		}
+
+		.input.align-with-error {
+			background-color: yellow;
+		}
 	}
+}
+
+.error-text {
+	color: red;
+	font-size: 12px;
 }
 
 .input-search.input-search-active .content::before {

@@ -1,44 +1,46 @@
 <template>
-	<div v-show="isVisible" class="multi-calendar" @keydown.enter="handleKeyPress" tabindex="0">
-		<!-- Departure & Return Calendars -->
-		<div class="calendars">
-			<div v-for="(month, index) in months" :key="Math.random()" class="calendar">
-				<div class="header">
-					<span type="button" class="nav-arrow" @click="prevMonth">←</span>
-					<span>{{ currentMonth(index) }} {{ currentYear(index) }}</span>
-					<span type="button" class="nav-arrow" @click="nextMonth">→</span>
-				</div>
+	<transition name="fade">
+		<div class="multi-calendar" @keydown.enter="handleKeyPress" tabindex="0">
+			<!-- Departure & Return Calendars -->
+			<div class="calendars">
+				<div v-for="(month, index) in months" :key="Math.random()" class="calendar">
+					<div class="header">
+						<span type="button" class="nav-arrow" @click="prevMonth">←</span>
+						<span>{{ currentMonth(index) }} {{ currentYear(index) }}</span>
+						<span type="button" class="nav-arrow" @click="nextMonth">→</span>
+					</div>
 
-				<!-- ✅ Weekday Headers -->
-				<div class="weekdays">
-					<span v-for="day in weekDays" :key="day">{{ day.slice(0, 2) }}</span>
-				</div>
-				<div class="days-grid">
-					<div
-						v-for="day in generateDays(index)"
-						:key="day.date"
-						class="day"
-						:class="{
-							selected: isSelected(day.date, index),
-							'in-range': isInRange(day.date) || isHoveredRange(day.date),
-							'range-end': isEndDate(day.date, index),
-							disabled: isDisabled(day.date),
-						}"
-						@click="!isDisabled(day.date) && selectDate(day.date)"
-						@mouseover="hoveredDate = day.date"
-						@mouseleave="hoveredDate = null"
-					>
-						<span>{{ day.text }}</span>
+					<!-- ✅ Weekday Headers -->
+					<div class="weekdays">
+						<span v-for="day in weekDays" :key="day">{{ day.slice(0, 2) }}</span>
+					</div>
+					<div class="days-grid">
+						<div
+							v-for="day in generateDays(index)"
+							:key="day.date"
+							class="day"
+							:class="{
+								selected: isSelected(day.date, index),
+								'in-range': isInRange(day.date) || isHoveredRange(day.date),
+								'range-end': isEndDate(day.date, index),
+								disabled: isDisabled(day.date),
+							}"
+							@click="!isDisabled(day.date) && selectDate(day.date)"
+							@mouseover="hoveredDate = day.date"
+							@mouseleave="hoveredDate = null"
+						>
+							<span>{{ day.text }}</span>
+						</div>
 					</div>
 				</div>
 			</div>
-		</div>
 
-		<!-- ✅ Footer Section with Apply Button -->
-		<div class="footer">
-			<button type="button" @click="applySelection">Apply</button>
+			<!-- ✅ Footer Section with Apply Button -->
+			<!-- <div class="footer">
+				<button type="button" @click="applySelection">Apply</button>
+			</div> -->
 		</div>
-	</div>
+	</transition>
 </template>
 
 <script setup lang="ts">
@@ -186,6 +188,8 @@ const selectDate = (date: string) => {
 			// ✅ If clicked before the start date, swap them
 			selectedRange.value = { start: date, end: selectedRange.value.start };
 		}
+
+		emit('update:isVisible', false);
 	}
 };
 
@@ -231,8 +235,19 @@ const handleKeyPress = (event: KeyboardEvent) => {
 </script>
 
 <style scoped lang="scss">
+.fade-enter-active,
+.fade-leave-active {
+	transition: all 0.4s;
+}
+.fade-enter-from,
+.fade-leave-to {
+	opacity: 0;
+	filter: blur(1rem);
+}
+
 .multi-calendar {
-	display: flex;
+	padding: 12px;
+	/* display: flex;
 	flex-direction: column;
 	gap: 12px;
 
@@ -253,7 +268,7 @@ const handleKeyPress = (event: KeyboardEvent) => {
 		0px 14.519px 10.051px 0px rgba(0, 0, 0, 0.03),
 		0px 8.139px 5.635px 0px rgba(0, 0, 0, 0.04),
 		0px 4.323px 2.993px 0px rgba(0, 0, 0, 0.04),
-		0px 1.799px 1.245px 0px rgba(0, 0, 0, 0.06);
+		0px 1.799px 1.245px 0px rgba(0, 0, 0, 0.06); */
 }
 
 .calendars {
@@ -301,11 +316,10 @@ const handleKeyPress = (event: KeyboardEvent) => {
 	text-align: center;
 	cursor: pointer;
 	border-radius: 8px;
+	width: 44px;
+	height: 44px;
 }
-.selected {
-	background: black;
-	color: white;
-}
+
 .in-range {
 	background: lightgray;
 }
@@ -334,18 +348,49 @@ const handleKeyPress = (event: KeyboardEvent) => {
 	color: white;
 }
 
-/* ✅ Ensure the selected range is highlighted properly */
-.in-range {
-	background-color: rgba(0, 0, 0, 0.1); /* Light highlight */
-	border-radius: 50%;
+.selected {
+	background: black;
+	color: white;
+	position: relative;
+	z-index: 10;
+	/* border-radius: 50% !important; */
 }
 
-/* ✅ Ensure the hovered end date is included */
+.in-range {
+	background-color: lightgray; /* Light highlight */
+	transition: all 0.3s ease-out;
+	border-radius: 0 !important;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	border-radius: 8px !important;
+	/* 
+	&::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 50%;
+		height: 100%;
+		width: 100%;
+		z-index: -1;
+		background-color: rgb(255, 37, 175);
+	}
+
+	&:first-child {
+		height: 100%;
+		width: 100%;
+		z-index: -1;
+		background-color: rgb(0, 255, 47);
+	} */
+}
+
 .range-end {
 	background-color: black !important; /* Highlight end date */
 	color: white;
-	/* font-weight: bold; */
 	border-radius: 8px;
+	transition: all 0.3s ease-out;
+	position: relative;
+	z-index: 10;
 }
 
 /* ✅ New: Hover effect for the selected end date */

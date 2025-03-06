@@ -3,60 +3,28 @@
 		<div class="flight-header">
 			<span class="btn-recommended">Recommended</span>
 			<span class="btn-seats">30 seats left</span>
+
+			<div class="price">300$</div>
 		</div>
 
-		<div class="flight-content-wrapper">
-			<div class="flight-content">
-				<div class="flight-content-header">
-					<div class="flight-content-header-headline">
-						<h5>Casablanca</h5>
-						<Icon name="icons:arrow-ticket" size="20" mode="svg" />
-						<h5>Berlin Hbf</h5>
-					</div>
+		<div class="flight-cards">
+			<FlightCardContent flightType="forward" @click="showModal = true" />
+			<FlightCardContent flightType="backward" @click="showModal = true" />
+		</div>
 
-					<div class="flight-content-header-subhead">
-						<span>RAM</span>
-						<span>•</span>
-						<span>Business Class</span>
-					</div>
-				</div>
+		<Modal v-model="showModal">
+			<div class="modal-wrapper">
+				<div class="modal-header">
+					<h4>Select fare to Berlin</h4>
 
-				<div class="flight-content-timeline">
-					<p class="timeline-depart">12:30</p>
-
-					<div class="timeline-line">
-						<!-- <Icon name="icons:timeline" mode="svg" /> -->
-						<!-- <NuxtImage src="/assets/icons/timeline.svg" alt="Dashed Line" width="100%" height="auto" /> -->
-						<img src="assets/icons/timeline.svg" alt="Dashed Line" />
-
-						<div class="timeline-line-estimation">
-							<div class="icon-plane">
-								<!-- <Icon name="icons:plane" mode="svg" size="24" /> -->
-								<Icon name="icons:fancy-plane" mode="svg" size="40" />
-							</div>
-
-							<p class="">2h 15m</p>
-						</div>
-					</div>
-
-					<p class="timeline-arrival">14:45</p>
-				</div>
-
-				<div class="flight-content-footer">
-					<Icon name="icons:arrow-ticket-rotate" size="20" mode="svg" />
-
-					<div class="flight-content-footer-inner">
-						<span>CMN</span>
-						<span>•</span>
-						<span>Mohamed V</span>
+					<div class="close-icon" @click="showModal = false">
+						<Icon name="icons:close-2" size="10" mode="svg" />
 					</div>
 				</div>
 			</div>
-		</div>
+		</Modal>
 
-		<div class="flight-footer">
-			<!-- <div class="divider"></div> -->
-
+		<!-- <div class="flight-footer">
 			<div class="amenities">
 				<div class="amenity">
 					<Icon name="icons:wifi" size="16" mode="svg" />
@@ -75,16 +43,20 @@
 			</div>
 
 			<div class="price">USD 300$</div>
-		</div>
+		</div> -->
 	</div>
 </template>
 
 <script lang="ts" setup>
 import { navigateTo } from 'nuxt/app';
+import FlightCardContent from './flightCardContent.vue';
+import { ref } from 'vue';
 
-const flightDetailHandler = () => {
-	navigateTo('/flights/ckdjsn');
-};
+const showModal = ref(false);
+
+// const flightDetailHandler = () => {
+// 	navigateTo('/flights/ckdjsn');
+// };
 </script>
 
 <style scoped lang="scss">
@@ -117,7 +89,7 @@ const flightDetailHandler = () => {
 
 .flight-header {
 	width: 100%;
-	padding: 24px;
+	padding: 12px 20px;
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -169,131 +141,6 @@ const flightDetailHandler = () => {
 	}
 }
 
-.flight-content-wrapper {
-}
-
-.flight-content {
-	padding: 24px;
-	display: flex;
-	flex-direction: column;
-	gap: 40px;
-
-	h5 {
-		font-weight: 500;
-		font-size: 18px;
-		color: var(--neutral-900);
-	}
-}
-
-.flight-content-header {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-
-	&-headline,
-	&-subhead {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-	}
-}
-
-.flight-content-footer {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-
-	span {
-		font-size: 14px;
-		color: var(--neutral-600);
-	}
-}
-
-.flight-footer {
-	position: relative;
-	padding: 24px;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	border-top: 1.5px solid var(--neutral-200);
-}
-
-.flight-content-timeline {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-
-	.timeline-depart,
-	.timeline-arrival {
-		font-weight: 600;
-		font-size: 24px;
-		color: var(--neutral-900);
-	}
-
-	.timeline-line {
-		flex: 1;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		height: 24px;
-		position: relative;
-	}
-
-	.timeline-line-estimation {
-		position: absolute;
-		top: -8px;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-
-		p {
-			font-weight: 400;
-			font-size: 14px;
-			font-weight: 600;
-			color: var(--neutral-900);
-			white-space: nowrap;
-			margin-top: 12px;
-		}
-
-		.icon-plane {
-			width: 40px;
-			height: 40px;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			background-color: var(--base-white);
-			border: 1px solid var(--neutral-200);
-			border-radius: 50%;
-			overflow: hidden;
-
-			background: linear-gradient(180deg, #28292e 0%, #0c0d0f 100%);
-			border: 1px solid rgba(255, 255, 255, 0.09);
-			box-shadow: inset 0px 0.417145px 5.63145px rgba(255, 255, 255, 0.16);
-
-			&:deep(svg) {
-				animation: movePlane 2.6s ease-in-out infinite;
-			}
-		}
-	}
-}
-@keyframes movePlane {
-	0% {
-		transform: translateX(-40px);
-		opacity: 0;
-	}
-	20% {
-		opacity: 1;
-	}
-	50% {
-		opacity: 1;
-	}
-
-	100% {
-		transform: translateX(100px);
-		opacity: 1;
-	}
-}
-
 .divider {
 	position: absolute;
 	left: 0;
@@ -322,10 +169,60 @@ const flightDetailHandler = () => {
 
 .price {
 	font-weight: 500;
-	font-size: 24px;
-	line-height: 34px;
-	color: #04ac79;
+	font-size: 28px;
+	color: var(--neutral-900);
 	text-align: end;
 	white-space: nowrap;
+	margin-left: auto;
+}
+
+.flight-footer {
+	position: relative;
+	padding: 24px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	/* border-top: 1.5px solid var(--neutral-200); */
+}
+
+.flight-cards {
+	:deep(.flight-content-wrapper):last-of-type {
+		border-bottom: 0;
+	}
+}
+
+.modal-wrapper {
+	min-width: 1000px;
+	min-height: 880px;
+
+	.modal-header {
+		padding: 24px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-bottom: 1px solid var(--neutral-200);
+
+		h4 {
+			font-weight: 600;
+			font-size: 20px;
+			line-height: 24px;
+			color: var(--neutral-900);
+		}
+
+		.close-icon {
+			width: 30px;
+			height: 30px;
+			border: 1px solid var(--neutral-300);
+			border-radius: 50%;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			cursor: pointer;
+
+			&:hover {
+				background-color: var(--neutral-100);
+			}
+		}
+	}
 }
 </style>

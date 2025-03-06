@@ -8,22 +8,38 @@
 				</div>
 
 				<div class="search-form">
-					<form class="search-form-content" @submit.prevent="handleSubmit">
+					<form :class="['search-form-content', { 'has-error': errors.depart || errors.arrival }]" @submit.prevent="handleSubmit">
 						<div class="from-to">
-							<InputSearch label="From" v-model="formData.depart" icon="location" placeholder="Leaving from" />
+							<InputSearch
+								label="From"
+								v-model="formData.depart"
+								icon="location"
+								placeholder="Leaving from"
+								type="location"
+								:error="errors.depart"
+								@update:error="errors.depart = $event"
+							/>
 
 							<div class="from-to-icon">
 								<Icon name="icons:from-to" size="30" mode="svg" />
 							</div>
 
-							<InputSearch label="To" v-model="formData.arrival" icon="location" placeholder="Leaving to" />
+							<InputSearch
+								label="To"
+								v-model="formData.arrival"
+								icon="location"
+								placeholder="Leaving to"
+								type="location"
+								:error="errors.arrival"
+								@update:error="errors.arrival = $event"
+							/>
 						</div>
 
 						<InputSearch label="Dates" icon="calendar-2" v-model="formData.dates" type="datePicker" />
 
-						<InputSearch label="Passengers" icon="location" />
+						<InputSearch label="Passengers" v-model="formData.passengers" icon="users" type="passengers" />
 
-						<button class="search-cta">
+						<button :class="['search-cta', { 'has-error ': errors.depart || errors.arrival }]">
 							<Icon name="icons:search" size="22" mode="svg" />
 						</button>
 					</form>
@@ -40,7 +56,7 @@
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core';
 import { useState } from 'nuxt/app';
-import { onMounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import InputSearch from '~/components/inputSearch.vue';
 
@@ -60,6 +76,26 @@ const formData = useState('flightSearch', () => ({
 		children: [{ age: 0 }],
 	},
 }));
+
+const adults = computed(() => formData.value.passengers.adults);
+const infantsOnLap = computed(() => formData.value.passengers.infantsOnLap);
+const students = computed(() => formData.value.passengers.students);
+
+const passengersCount = computed(() => (adults.value || 0) + (infantsOnLap.value || 0) + (students.value || 0));
+
+const passenger = computed({
+	get: () => `${passengersCount.value} travelers`,
+	set: (value) => {
+		if (typeof value === 'object') {
+			formData.value.passengers = value;
+		}
+	},
+});
+
+const errors = ref({
+	depart: '',
+	arrival: '',
+});
 
 // ✅ Load from localStorage when component mounts
 onMounted(() => {
@@ -88,6 +124,14 @@ onClickOutside(toTarget, (event) => {
 });
 
 const handleSubmit = () => {
+	errors.value.depart = formData.value.depart.trim() ? '' : 'Departure location is required';
+	errors.value.arrival = formData.value.arrival.trim() ? '' : 'Arrival location is required';
+
+	// Prevent form submission if errors exist
+	if (errors.value.depart || errors.value.arrival) {
+		return;
+	}
+
 	const { depart, arrival, dates, passengers } = formData.value;
 
 	// Extract travel dates
@@ -182,18 +226,38 @@ const handleSubmit = () => {
 		&-content {
 			display: flex;
 			align-items: flex-end;
-			gap: 12px;
+			gap: 16px;
 			flex-wrap: wrap;
+
+			&.has-error {
+				align-items: flex-start;
+			}
 
 			.from-to,
 			.passengers-seats {
 				display: flex;
 				align-items: flex-end;
-				gap: 8px;
+				gap: 6px;
+			}
+
+			.from-to-icon {
+				width: 36px;
+				height: 36px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
 			}
 
 			.passengers-seats {
 				gap: 12px;
+			}
+
+			&.has-error .from-to {
+				align-items: start;
+			}
+
+			&.has-error .from-to .from-to-icon {
+				align-self: center;
 			}
 
 			.search-cta {
@@ -207,6 +271,10 @@ const handleSubmit = () => {
 				cursor: pointer;
 				transition: all 0.4s ease-out;
 				border: 0;
+
+				&.has-error {
+					margin-top: 26px;
+				}
 
 				:deep(svg) {
 					transition: all 0.4s ease-out;
@@ -276,6 +344,7 @@ const handleSubmit = () => {
 	bottom: 0;
 	left: 50%;
 	transform: translateX(-50%);
+	pointer-events: none;
 
 	.image {
 		width: 100%;
