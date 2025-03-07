@@ -41,6 +41,18 @@ watch(
 	}
 );
 
+watch(
+	() => props.modelValue,
+	(newValue) => {
+		isOpen.value = newValue;
+		if (newValue) {
+			document.body.style.overflow = 'hidden';
+		} else {
+			document.body.style.overflow = '';
+		}
+	}
+);
+
 // Function to close modal
 const closeModal = () => {
 	isOpen.value = false;
@@ -72,9 +84,9 @@ onClickOutside(modalRef, () => {
 /* Modal Content */
 .modal-content {
 	background: white;
-	max-width: 90%;
 	border-radius: 24px;
 	position: relative;
+	overflow: hidden;
 	box-shadow:
 		0px 100px 110px 0px rgba(35, 36, 41, 0.04),
 		0px 41.778px 45.955px 0px rgba(35, 36, 41, 0.06),

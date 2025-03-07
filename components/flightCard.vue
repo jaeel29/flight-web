@@ -21,6 +21,28 @@
 						<Icon name="icons:close-2" size="10" mode="svg" />
 					</div>
 				</div>
+
+				<div class="details">
+					<p>12:30 - 14:45 (9h 20m, 2 stops)</p>
+
+					<div class="supplier">
+						<Icon name="flight:ram" size="26" mode="svg" />
+						<p>Royal Air Maroc</p>
+					</div>
+				</div>
+
+				<div class="pricing">
+					<FlightPricingCard />
+					<FlightPricingCard />
+					<FlightPricingCard />
+					<FlightPricingCard />
+					<FlightPricingCard />
+					<FlightPricingCard />
+					<FlightPricingCard />
+					<FlightPricingCard />
+					<FlightPricingCard />
+					<FlightPricingCard />
+				</div>
 			</div>
 		</Modal>
 
@@ -48,9 +70,9 @@
 </template>
 
 <script lang="ts" setup>
-import { navigateTo } from 'nuxt/app';
 import FlightCardContent from './flightCardContent.vue';
 import { ref } from 'vue';
+import FlightPricingCard from './flightPricingCard.vue';
 
 const showModal = ref(false);
 
@@ -192,8 +214,9 @@ const showModal = ref(false);
 }
 
 .modal-wrapper {
-	min-width: 1000px;
-	min-height: 880px;
+	max-width: 1200px;
+	max-height: 900px;
+	overflow: hidden;
 
 	.modal-header {
 		padding: 24px;
@@ -223,6 +246,38 @@ const showModal = ref(false);
 				background-color: var(--neutral-100);
 			}
 		}
+	}
+
+	.details {
+		padding: 24px;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+
+		& > p {
+			font-weight: 500;
+			font-size: 18px;
+			color: var(--neutral-900);
+		}
+
+		.supplier {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+
+			p {
+				font-weight: 400;
+				font-size: 12px;
+				color: var(--neutral-700);
+			}
+		}
+	}
+
+	.pricing {
+		padding: 24px;
+		display: flex;
+		gap: 16px;
+		overflow-y: auto;
 	}
 }
 </style>

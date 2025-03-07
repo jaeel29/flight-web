@@ -1,19 +1,10 @@
 <template>
 	<div ref="toTarget" :class="['input-search', dropdownVisible && 'input-search-active']">
 		<label class="label">{{ label }}</label>
+
 		<div class="content" @click="openDropdown">
 			<Icon v-if="props.icon && type !== 'datePicker'" :name="`icons:${props.icon}`" size="20" mode="svg" class="icon" />
 			<Icon v-else :name="`icons:${props.icon}`" size="20" mode="svg" class="icon" />
-
-			<!-- ✅ Display formatted text when passengers are selected -->
-			<input
-				v-if="type === 'passengers'"
-				:class="['input', { 'icon-novisible': !props.icon, error: !!errorValue }]"
-				type="text"
-				:value="passengerDisplay"
-				:placeholder="props.placeholder"
-				readonly
-			/>
 
 			<input
 				v-if="type === 'location'"
@@ -23,6 +14,9 @@
 				:placeholder="props.placeholder"
 				@input="clearError"
 			/>
+
+			<!-- ✅ Display formatted text when passengers are selected -->
+			<input v-if="type === 'passengers'" class="input" type="text" :value="passengerDisplay" :placeholder="props.placeholder" readonly />
 
 			<input
 				v-if="type === 'datePicker'"
@@ -38,15 +32,15 @@
 
 		<p v-if="errorValue" class="error-text">{{ error }}</p>
 
-		<Dropdown v-else-if="props.type === 'location'" :isVisible="dropdownVisible">
+		<Dropdown v-if="props.type === 'location'" :isVisible="dropdownVisible">
 			<Location @update-value="handleSelected" />
 		</Dropdown>
 
-		<Dropdown v-else-if="props.type === 'datePicker'" :isVisible="dropdownVisible">
+		<Dropdown v-if="props.type === 'datePicker'" :isVisible="dropdownVisible">
 			<Datepicker v-model:isVisible="dropdownVisible" @submit="handleDateRange" />
 		</Dropdown>
 
-		<Dropdown v-else-if="props.type === 'passengers'" :isVisible="dropdownVisible">
+		<Dropdown v-if="props.type === 'passengers'" :isVisible="dropdownVisible">
 			<Passengers v-model="passengerData" />
 		</Dropdown>
 	</div>

@@ -71,6 +71,7 @@ button,
 textarea,
 select {
 	font: inherit;
+	border: 0;
 }
 
 /* Remove all animations, transitions, and smooth scroll for reduced motion */
