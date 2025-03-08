@@ -10,3 +10,14 @@ export interface AirportsSearch {
 	country: string;
 	branches: AirportBranch[];
 }
+
+export interface ChildrenAge {
+	age: number;
+}
+
+export interface PassengersType {
+	adults: number;
+	infantsOnLap: number;
+	students: number;
+	children: ChildrenAge[];
+}

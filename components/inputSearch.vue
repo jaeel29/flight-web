@@ -7,7 +7,7 @@
 			<Icon v-else :name="`icons:${props.icon}`" size="20" mode="svg" class="icon" />
 
 			<input
-				v-if="type === 'location'"
+				v-if="type === 'airport'"
 				:class="['input', { 'icon-novisible': !props.icon, error: !!errorValue }]"
 				type="text"
 				v-model="inputValue"
@@ -27,13 +27,13 @@
 				readonly
 			/>
 
-			<Icon v-show="closeIcon && type === 'location'" name="icons:close" size="20" mode="svg" class="icon-close" @click="clearValue" />
+			<Icon v-show="closeIcon && type === 'airport'" name="icons:close" size="20" mode="svg" class="icon-close" @click="clearValue" />
 		</div>
 
 		<p v-if="errorValue" class="error-text">{{ error }}</p>
 
-		<Dropdown v-if="props.type === 'location'" :isVisible="dropdownVisible">
-			<Location @update-value="handleSelected" />
+		<Dropdown v-if="props.type === 'airport'" :isVisible="dropdownVisible">
+			<Location @update-value="handleSelected" :data="filteredAirports" v-model="inputValue" />
 		</Dropdown>
 
 		<Dropdown v-if="props.type === 'datePicker'" :isVisible="dropdownVisible">
@@ -52,25 +52,43 @@ import { computed, onMounted, ref, useTemplateRef, watch, watchEffect } from 'vu
 import dayjs from 'dayjs';
 import Passengers from './passengers.vue';
 import Location from './location.vue';
+import type { AirportBranch, AirportsSearch, PassengersType } from '~/types/search';
+import { airports } from '~/data/airports';
 
 const props = defineProps<{
 	label?: string;
-	modelValue?: string | { adults: number; infantsOnLap: number; students: number; children: [{ age: number }] };
+	modelValue?: AirportsSearch | AirportBranch | PassengersType | string | null;
 	icon?: string;
 	placeholder?: string;
-	type?: 'location' | 'datePicker' | 'passengers';
+	type?: 'airport' | 'datePicker' | 'passengers';
 	error?: string;
 }>();
 
-const emit = defineEmits(['update:modelValue', 'update:error']); // Define the emit for v-model
+const emit = defineEmits(['update:modelValue', 'update:error']);
+
+// ✅ Computed property for two-way binding
+const inputValue = computed({
+	get: () => {
+		if (props.type === 'airport' && props.modelValue && typeof props.modelValue === 'object') {
+			const airport = props.modelValue as AirportsSearch | AirportBranch; // Type assertion
+			// ✅ If an airport is selected, show its name
+			return `${airport.name} (${airport.code})`;
+		}
+		return props.modelValue || ''; // Default value
+	},
+	set: (newValue) => emit('update:modelValue', newValue), // Update parent state
+});
+
+// const highlightedSearch = computed(() => (typeof inputValue.value === 'string' ? inputValue.value.trim() : ''));
+// const highlightedSearch = ref('');
+
+const airportsSearch = ref<AirportsSearch[] | []>(airports);
 
 const passengerDisplay = computed(() => {
-	if (props.type === 'passengers' && typeof props.modelValue === 'object') {
+	if (props.type === 'passengers' && typeof props.modelValue === 'object' && props.modelValue !== null) {
+		const passengers = props.modelValue as PassengersType; // Explicitly type it
 		const count =
-			(props.modelValue?.adults || 0) +
-			(props.modelValue?.infantsOnLap || 0) +
-			(props.modelValue?.students || 0) +
-			(props.modelValue?.children.length || 0);
+			(passengers.adults || 0) + (passengers.infantsOnLap || 0) + (passengers.students || 0) + (passengers.children.length || 0);
 		return `${count} ${count === 1 ? 'traveler' : 'travelers'}`;
 	}
 	return props.placeholder || 'Select passengers';
@@ -81,22 +99,105 @@ const passengerData = computed({
 	set: (newValue) => emit('update:modelValue', newValue),
 });
 
-watch(
-	() => passengerData.value,
-	(newValue) => {
-		console.log('Passengers updated:', newValue);
+const filteredAirports = computed(() => {
+	const searchTerm = typeof inputValue.value === 'string' ? inputValue.value.toLowerCase().trim() : '';
+
+	console.log('🔎 Search Term:', searchTerm);
+	console.log('📌 modelValue:', props.modelValue);
+
+	// ✅ If search is empty, show all airports (instead of checking modelValue)
+	if (!searchTerm) {
+		console.log('🛫 Showing all airports (input empty or airport selected)');
+		return airportsSearch.value;
 	}
-);
 
-onMounted(() => {
-	console.log('Component type:', props.type); // ✅ Check the value
+	// ✅ Extract airport name from formatted string (removing last "(XXX)")
+	let selectedAirport: AirportsSearch | AirportBranch | undefined;
+	let parentAirport: AirportsSearch | undefined;
+
+	if (typeof props.modelValue === 'string') {
+		const selectedName = props.modelValue.replace(/\s*\([^)]*\)$/, '').trim();
+		console.log('✂️ Extracted Selected Name:', selectedName);
+
+		selectedAirport = airportsSearch.value.find((airport) => airport.name === selectedName);
+
+		if (!selectedAirport) {
+			for (const airport of airportsSearch.value) {
+				const foundBranch = airport.branches?.find((branch) => branch.name === selectedName);
+				if (foundBranch) {
+					selectedAirport = foundBranch;
+					parentAirport = airport;
+					break;
+				}
+			}
+		}
+	}
+
+	// ✅ If a branch is selected, return its parent & itself (prevent duplicate)
+	if (selectedAirport && parentAirport) {
+		console.log('🌿 Branch Selected, Returning Parent + Branch');
+		return [parentAirport];
+	}
+
+	// ✅ Ensure selected airport remains in the list
+	if (selectedAirport) {
+		console.log('✅ Keeping Selected Airport in Results');
+		return airportsSearch.value.filter(
+			(airport) => airport.name === selectedAirport!.name || airport.branches?.some((branch) => branch.name === selectedAirport!.name)
+		);
+	}
+
+	// ✅ Otherwise, filter normally based on search term
+	const results = airportsSearch.value.filter(
+		(airport) =>
+			airport.name.toLowerCase().includes(searchTerm) ||
+			airport.code.toLowerCase().includes(searchTerm) ||
+			airport.branches?.some((branch) => branch.name.toLowerCase().includes(searchTerm) || branch.code.toLowerCase().includes(searchTerm))
+	);
+
+	console.log('🔽 Filtered Results:', results);
+	return results;
 });
 
-// ✅ Computed property for two-way binding
-const inputValue = computed({
-	get: () => props.modelValue || '', // Get the value from parent
-	set: (newValue) => emit('update:modelValue', newValue), // Update parent state
-});
+const openDropdown = () => {
+	dropdownVisible.value = true;
+
+	// ✅ Ensure modelValue is an airport before using `.name`
+	if (props.modelValue && typeof props.modelValue === 'object' && 'name' in props.modelValue) {
+		console.log('✅ Keeping Selected Airport:', props.modelValue.name);
+		// searchTerm.value = props.modelValue.name.toLowerCase();
+	}
+
+	// ✅ Handle formatted inputValue safely
+	if (typeof props.modelValue === 'string' && props.modelValue.match(/\(.*?\)$/)) {
+		emit('update:modelValue', props.modelValue);
+	}
+
+	// ✅ If the filtered list is empty, ensure the selected airport is still visible
+	if (filteredAirports.value.length === 0) {
+		console.log('🔄 No airports found, resetting search');
+		// searchTerm.value = props.modelValue?.name?.toLowerCase() || '';
+	}
+
+	// ✅ Show close icon only if there's a valid input
+	closeIcon.value = Boolean(typeof inputValue.value === 'string' && inputValue.value.length > 0);
+};
+
+const handleSelected = (selectedAirport: AirportsSearch | AirportBranch) => {
+	console.log('✅ Airport Selected:', selectedAirport);
+
+	// ✅ Always store modelValue as a formatted string
+	const formattedValue = `${selectedAirport.name} (${selectedAirport.code})`;
+	emit('update:modelValue', formattedValue); // ✅ Keep it as a string
+
+	emit('update:error', ''); // ✅ Clear errors
+
+	// ✅ Clear searchTerm to show all airports on re-open
+	// searchTerm.value = '';
+	// console.log('🔄 searchTerm reset after selection:', searchTerm.value);
+
+	dropdownVisible.value = false; // ✅ Close dropdown
+};
 
 // ✅ Two-way binding for error
 const errorValue = computed({
@@ -111,12 +212,17 @@ const clearError = () => {
 	}
 };
 
-// ✅ Clear error when selecting from dropdown
-const handleSelected = (newMessage: string) => {
-	emit('update:modelValue', newMessage); // Update selected value
-	emit('update:error', ''); // Clear error
-	dropdownVisible.value = false;
-};
+watch(
+	() => props.modelValue,
+	(newValue) => {
+		// console.log('🔄 modelValue changed:', newValue);
+
+		// ✅ Reset highlightedSearch when a valid selection is made
+		if (newValue && typeof newValue === 'object') {
+			// highlightedSearch.value = '';
+		}
+	}
+);
 
 // Emit updates whenever localValue changes
 watch(inputValue, (newValue) => {
@@ -156,16 +262,6 @@ watchEffect(() => {
 });
 
 // const fromValue = ref('London');
-
-const openDropdown = () => {
-	dropdownVisible.value = true;
-
-	if (inputValue.value && inputValue.value.length > 0) {
-		closeIcon.value = true;
-	} else {
-		closeIcon.value = false;
-	}
-};
 
 const closeDropdown = () => {
 	dropdownVisible.value = false;

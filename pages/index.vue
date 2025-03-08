@@ -15,7 +15,7 @@
 								v-model="formData.depart"
 								icon="location"
 								placeholder="Leaving from"
-								type="location"
+								type="airport"
 								:error="errors.depart"
 								@update:error="errors.depart = $event"
 							/>
@@ -29,7 +29,7 @@
 								v-model="formData.arrival"
 								icon="location"
 								placeholder="Leaving to"
-								type="location"
+								type="airport"
 								:error="errors.arrival"
 								@update:error="errors.arrival = $event"
 							/>
