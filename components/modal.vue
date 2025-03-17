@@ -1,14 +1,12 @@
 <template>
 	<Teleport to="body">
-		<Transition name="modal">
-			<div v-if="isOpen" class="modal-overlay">
-				<div ref="modalRef" class="modal-content">
-					<!-- <button class="close-btn" @click="closeModal">✕</button> -->
+		<div v-if="isOpen" class="modal-overlay">
+			<Transition name="modal" mode="out-in">
+				<div ref="modalRef" :key="isOpen ? 'open' : 'closed'" class="modal-content">
 					<slot />
-					<!-- Slot for dynamic content -->
 				</div>
-			</div>
-		</Transition>
+			</Transition>
+		</div>
 	</Teleport>
 </template>
 

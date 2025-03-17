@@ -1,6 +1,6 @@
 <template>
 	<div ref="toTarget" :class="['input-search', dropdownVisible && 'input-search-active']">
-		<label class="label">{{ label }}</label>
+		<label v-if="props.label" class="label">{{ label }}</label>
 
 		<div class="content" @click="openDropdown">
 			<Icon v-if="props.icon && type !== 'datePicker'" :name="`icons:${props.icon}`" size="20" mode="svg" class="icon" />
@@ -8,7 +8,7 @@
 
 			<input
 				v-if="type === 'airport'"
-				:class="['input', { 'icon-novisible': !props.icon, error: !!errorValue }]"
+				:class="['input', { 'icon-novisible': !props.icon, error: !!errorValue, 'close-novisible': !closeIcon }]"
 				type="text"
 				v-model="inputValue"
 				:placeholder="props.placeholder"
@@ -27,7 +27,7 @@
 				readonly
 			/>
 
-			<Icon v-show="closeIcon && type === 'airport'" name="icons:close" size="20" mode="svg" class="icon-close" @click="clearValue" />
+			<Icon v-if="closeIcon && type === 'airport'" name="icons:close" size="20" mode="svg" class="icon-close" @click="clearValue" />
 		</div>
 
 		<p v-if="errorValue" class="error-text">{{ error }}</p>
@@ -36,7 +36,7 @@
 			<Location @update-value="handleSelected" :data="filteredAirports" v-model="inputValue" />
 		</Dropdown>
 
-		<Dropdown v-if="props.type === 'datePicker'" :isVisible="dropdownVisible">
+		<Dropdown v-if="props.type === 'datePicker'" :isVisible="dropdownVisible" position="center">
 			<Datepicker v-model:isVisible="dropdownVisible" @submit="handleDateRange" />
 		</Dropdown>
 
@@ -48,13 +48,14 @@
 
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core';
-import { computed, onMounted, ref, useTemplateRef, watch, watchEffect } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import dayjs from 'dayjs';
 import Passengers from './passengers.vue';
 import Location from './location.vue';
 import type { AirportBranch, AirportsSearch, PassengersType } from '~/types/search';
 import { airports } from '~/data/airports';
 
+// ✅ Props & Emits
 const props = defineProps<{
 	label?: string;
 	modelValue?: AirportsSearch | AirportBranch | PassengersType | string | null;
@@ -66,27 +67,39 @@ const props = defineProps<{
 
 const emit = defineEmits(['update:modelValue', 'update:error']);
 
-// ✅ Computed property for two-way binding
+// ✅ Refs & Template References
+const toTarget = useTemplateRef<HTMLElement>('toTarget');
+const dropdownVisible = ref(false);
+const selectedRange = ref<{ start: string | null; end: string | null }>({ start: null, end: null });
+const airportsSearch = ref<AirportsSearch[]>(airports);
+
+// ✅ Computed: Two-way binding for inputValue
 const inputValue = computed({
 	get: () => {
 		if (props.type === 'airport' && props.modelValue && typeof props.modelValue === 'object') {
-			const airport = props.modelValue as AirportsSearch | AirportBranch; // Type assertion
-			// ✅ If an airport is selected, show its name
+			const airport = props.modelValue as AirportsSearch | AirportBranch;
 			return `${airport.name} (${airport.code})`;
 		}
-		return props.modelValue || ''; // Default value
+		return props.modelValue || '';
 	},
-	set: (newValue) => emit('update:modelValue', newValue), // Update parent state
+	set: (newValue) => emit('update:modelValue', newValue),
 });
 
-// const highlightedSearch = computed(() => (typeof inputValue.value === 'string' ? inputValue.value.trim() : ''));
-// const highlightedSearch = ref('');
+// ✅ Utility Function: Check if value is an airport
+const isAirport = (value: any): value is AirportsSearch | AirportBranch => {
+	return value && typeof value === 'object' && 'name' in value && 'code' in value;
+};
 
-const airportsSearch = ref<AirportsSearch[] | []>(airports);
+// ✅ Computed: Toggle close icon visibility
+const closeIcon = computed(() => {
+	if (!dropdownVisible.value) return false;
+	return typeof inputValue.value === 'string' && inputValue.value.length > 0;
+});
 
+// ✅ Computed: Format passenger count display
 const passengerDisplay = computed(() => {
 	if (props.type === 'passengers' && typeof props.modelValue === 'object' && props.modelValue !== null) {
-		const passengers = props.modelValue as PassengersType; // Explicitly type it
+		const passengers = props.modelValue as PassengersType;
 		const count =
 			(passengers.adults || 0) + (passengers.infantsOnLap || 0) + (passengers.students || 0) + (passengers.children.length || 0);
 		return `${count} ${count === 1 ? 'traveler' : 'travelers'}`;
@@ -94,33 +107,28 @@ const passengerDisplay = computed(() => {
 	return props.placeholder || 'Select passengers';
 });
 
+// ✅ Computed: Two-way binding for passenger data
 const passengerData = computed({
 	get: () => props.modelValue || { adults: 1, infantsOnLap: 0, students: 0, children: [{ age: 0 }] },
 	set: (newValue) => emit('update:modelValue', newValue),
 });
 
+// ✅ Computed: Filtered airport list
 const filteredAirports = computed(() => {
 	const searchTerm = typeof inputValue.value === 'string' ? inputValue.value.toLowerCase().trim() : '';
 
-	console.log('🔎 Search Term:', searchTerm);
-	console.log('📌 modelValue:', props.modelValue);
+	// If input is empty, show all airports
+	if (!searchTerm) return airportsSearch.value;
 
-	// ✅ If search is empty, show all airports (instead of checking modelValue)
-	if (!searchTerm) {
-		console.log('🛫 Showing all airports (input empty or airport selected)');
-		return airportsSearch.value;
-	}
-
-	// ✅ Extract airport name from formatted string (removing last "(XXX)")
+	// Extract selected airport/branch
 	let selectedAirport: AirportsSearch | AirportBranch | undefined;
 	let parentAirport: AirportsSearch | undefined;
 
 	if (typeof props.modelValue === 'string') {
 		const selectedName = props.modelValue.replace(/\s*\([^)]*\)$/, '').trim();
-		console.log('✂️ Extracted Selected Name:', selectedName);
-
 		selectedAirport = airportsSearch.value.find((airport) => airport.name === selectedName);
 
+		// Check if it's a branch
 		if (!selectedAirport) {
 			for (const airport of airportsSearch.value) {
 				const foundBranch = airport.branches?.find((branch) => branch.name === selectedName);
@@ -133,153 +141,86 @@ const filteredAirports = computed(() => {
 		}
 	}
 
-	// ✅ If a branch is selected, return its parent & itself (prevent duplicate)
-	if (selectedAirport && parentAirport) {
-		console.log('🌿 Branch Selected, Returning Parent + Branch');
-		return [parentAirport];
-	}
+	// Return parent + branch if selected
+	if (selectedAirport && parentAirport) return [parentAirport];
 
-	// ✅ Ensure selected airport remains in the list
+	// Keep selected airport visible in list
 	if (selectedAirport) {
-		console.log('✅ Keeping Selected Airport in Results');
 		return airportsSearch.value.filter(
 			(airport) => airport.name === selectedAirport!.name || airport.branches?.some((branch) => branch.name === selectedAirport!.name)
 		);
 	}
 
-	// ✅ Otherwise, filter normally based on search term
-	const results = airportsSearch.value.filter(
+	// Normal filtering based on input
+	return airportsSearch.value.filter(
 		(airport) =>
 			airport.name.toLowerCase().includes(searchTerm) ||
 			airport.code.toLowerCase().includes(searchTerm) ||
 			airport.branches?.some((branch) => branch.name.toLowerCase().includes(searchTerm) || branch.code.toLowerCase().includes(searchTerm))
 	);
-
-	console.log('🔽 Filtered Results:', results);
-	return results;
 });
 
+// ✅ Function: Open dropdown
 const openDropdown = () => {
 	dropdownVisible.value = true;
-
-	// ✅ Ensure modelValue is an airport before using `.name`
-	if (props.modelValue && typeof props.modelValue === 'object' && 'name' in props.modelValue) {
-		console.log('✅ Keeping Selected Airport:', props.modelValue.name);
-		// searchTerm.value = props.modelValue.name.toLowerCase();
-	}
-
-	// ✅ Handle formatted inputValue safely
 	if (typeof props.modelValue === 'string' && props.modelValue.match(/\(.*?\)$/)) {
 		emit('update:modelValue', props.modelValue);
 	}
-
-	// ✅ If the filtered list is empty, ensure the selected airport is still visible
-	if (filteredAirports.value.length === 0) {
-		console.log('🔄 No airports found, resetting search');
-		// searchTerm.value = props.modelValue?.name?.toLowerCase() || '';
-	}
-
-	// ✅ Show close icon only if there's a valid input
-	closeIcon.value = Boolean(typeof inputValue.value === 'string' && inputValue.value.length > 0);
 };
 
+// ✅ Function: Handle selection from dropdown
 const handleSelected = (selectedAirport: AirportsSearch | AirportBranch) => {
-	console.log('✅ Airport Selected:', selectedAirport);
-
-	// ✅ Always store modelValue as a formatted string
-	const formattedValue = `${selectedAirport.name} (${selectedAirport.code})`;
-	emit('update:modelValue', formattedValue); // ✅ Keep it as a string
-
-	emit('update:error', ''); // ✅ Clear errors
-
-	// ✅ Clear searchTerm to show all airports on re-open
-	// searchTerm.value = '';
-	// console.log('🔄 searchTerm reset after selection:', searchTerm.value);
-
-	dropdownVisible.value = false; // ✅ Close dropdown
+	emit('update:modelValue', `${selectedAirport.name} (${selectedAirport.code})`);
+	emit('update:error', '');
+	dropdownVisible.value = false;
 };
 
-// ✅ Two-way binding for error
+// ✅ Computed: Error handling
 const errorValue = computed({
-	get: () => props.error || '', // Ensures it's always a string
-	set: (newError) => emit('update:error', newError), // Emits to parent
+	get: () => props.error || '',
+	set: (newError) => emit('update:error', newError),
 });
 
-// ✅ Clear error when the user types
+// ✅ Function: Clear errors on input
 const clearError = () => {
-	if (errorValue.value) {
-		emit('update:error', ''); // Notify parent to reset error
-	}
+	if (errorValue.value) emit('update:error', '');
 };
 
-watch(
-	() => props.modelValue,
-	(newValue) => {
-		// console.log('🔄 modelValue changed:', newValue);
-
-		// ✅ Reset highlightedSearch when a valid selection is made
-		if (newValue && typeof newValue === 'object') {
-			// highlightedSearch.value = '';
-		}
-	}
-);
-
-// Emit updates whenever localValue changes
+// ✅ Watch: Sync inputValue with modelValue
 watch(inputValue, (newValue) => {
 	emit('update:modelValue', newValue);
 });
 
-const toTarget = useTemplateRef<HTMLElement>('toTarget');
-const dropdownVisible = ref(false);
-
-// const localValue = ref(props.modelValue || '');
-const closeIcon = ref(false);
-
-const selectedRange = ref<{ start: string | null; end: string | null }>({ start: null, end: null });
-
+// ✅ Computed: Format date range display
 const dateRange = computed(() => {
-	if (!selectedRange.value.start || !selectedRange.value.end) {
-		return 'Select dates'; // Default placeholder
-	}
+	if (!selectedRange.value.start || !selectedRange.value.end) return 'Select dates';
 
 	const startDate = dayjs(selectedRange.value.start).format('DD MMM');
 	const endDate = dayjs(selectedRange.value.end).format('DD MMM');
-
 	return `${startDate} → ${endDate}`;
 });
 
+// ✅ Function: Handle date range selection
 const handleDateRange = (range: { start: string | null; end: string | null }) => {
 	selectedRange.value = range;
 	const formattedDateRange = `${dayjs(range.start).format('YYYY-MM-DD')} → ${dayjs(range.end).format('YYYY-MM-DD')}`;
-
 	emit('update:modelValue', formattedDateRange);
 };
 
-watchEffect(() => {
-	if (dropdownVisible.value === false) {
-		closeIcon.value = false;
-	}
-});
-
-// const fromValue = ref('London');
-
+// ✅ Function: Close dropdown
 const closeDropdown = () => {
 	dropdownVisible.value = false;
-	closeIcon.value = false;
 };
 
-const toggleFromSearch = () => {
-	dropdownVisible.value = !dropdownVisible.value;
-};
-
-onClickOutside(toTarget, (event) => {
-	closeDropdown();
-});
-
+// ✅ Function: Clear input
 const clearValue = () => {
-	inputValue.value = '';
+	inputValue.value = ''; // Clear input
+	emit('update:modelValue', null);
 	emit('update:error', '');
 };
+
+// ✅ Close dropdown when clicking outside
+onClickOutside(toTarget, closeDropdown);
 </script>
 
 <style scoped lang="scss">
@@ -323,6 +264,10 @@ const clearValue = () => {
 			z-index: 10;
 
 			padding-right: 40px;
+		}
+
+		.input.close-novisible {
+			padding-right: 20px;
 		}
 
 		.input.icon-novisible {

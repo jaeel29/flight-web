@@ -1,47 +1,13 @@
-<svg width="40" height="41" viewBox="0 0 40 41" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M23.8287 11.474L22.9047 11.4715L22.2189 10.2685L23.8364 10.2729L23.8287 11.474Z" fill="white"/>
-<path d="M25.5446 14.4806L24.6205 14.4781L23.9347 13.2751L25.5522 13.2795L25.5446 14.4806Z" fill="white"/>
-<path d="M26.7931 17.8872L26.7919 18.088L21.5898 18.0731L21.591 17.8723L18.7101 6.8553L20.5098 6.86046L26.7931 17.8872Z" fill="#ECECEC"/>
-<path d="M23.7314 28.6841L22.8074 28.6816L22.1062 29.8808L23.7238 29.8852L23.7314 28.6841Z" fill="white"/>
-<path d="M25.4814 25.688L24.5574 25.6855L23.8562 26.8847L25.4738 26.8891L25.4814 25.688Z" fill="white"/>
-<path d="M26.7722 22.2884L26.7734 22.0876L21.5714 22.0727L21.5702 22.2735L18.5576 33.2736L20.3573 33.2788L26.7722 22.2884Z" fill="#ECECEC"/>
-<path d="M13.3188 20.5476L10.8336 20.54L9.51995 25.3388L10.5197 25.3418L13.3188 20.5476Z" fill="#ECECEC"/>
-<path d="M13.3255 19.5475L10.8403 19.5399L9.5807 14.7334L10.5804 14.7364L13.3255 19.5475Z" fill="#ECECEC"/>
-<path d="M24.0951 22.2818C16.386 22.2583 10.1433 21.2531 10.1502 20.0379C10.157 18.8227 16.4108 17.8554 24.1199 17.8789L29.4618 17.8951C32.6739 17.9049 35.2733 18.8991 35.2664 20.1143C35.2596 21.3295 32.6491 22.3078 29.437 22.298L24.0951 22.2818Z" fill="#F5F5F5"/>
-<path d="M35.2664 20.1143C35.2733 18.8991 32.6739 17.9049 29.4618 17.8951L24.1199 17.8789C16.4108 17.8554 10.157 18.8227 10.1502 20.0379L35.2664 20.1143Z" fill="white"/>
-<path d="M31.389 20.1026C31.3859 20.6503 31.1947 21.1675 30.8576 21.635C31.6256 21.2146 32.0862 20.6842 32.0895 20.1048C32.0928 19.5253 31.6381 18.9938 30.8749 18.5671C31.2067 19.0348 31.3921 19.5549 31.389 20.1026Z" fill="#3C3C3B"/>
-<g filter="url(#filter0_f_2226_6311)">
-<path d="M6.95287 11.3369L19.2817 10.0598L20.2769 12.5566L6.95287 11.3369Z" fill="white" fill-opacity="0.11"/>
-</g>
-<g filter="url(#filter1_f_2226_6311)">
-<path d="M7.34384 30.079L20.2 29.3035L19.7378 31.4749L7.34384 30.079Z" fill="white" fill-opacity="0.11"/>
-</g>
-<g filter="url(#filter2_f_2226_6311)">
-<path d="M4.72151 14.6608L21.0291 13.8577L21.1327 16.0009L4.72151 14.6608Z" fill="white" fill-opacity="0.11"/>
-</g>
-<g filter="url(#filter3_f_2226_6311)">
-<path d="M6.25547 25.9118L21.2154 25.1678L20.678 27.0855L6.25547 25.9118Z" fill="white" fill-opacity="0.11"/>
-</g>
-<defs>
-<filter id="filter0_f_2226_6311" x="3.99786" y="7.10504" width="19.2338" height="8.40637" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feGaussianBlur stdDeviation="1.47739" result="effect1_foregroundBlur_2226_6311"/>
-</filter>
-<filter id="filter1_f_2226_6311" x="4.38898" y="26.3487" width="18.766" height="8.08093" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feGaussianBlur stdDeviation="1.47739" result="effect1_foregroundBlur_2226_6311"/>
-</filter>
-<filter id="filter2_f_2226_6311" x="1.76691" y="10.9029" width="22.3207" height="8.05286" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feGaussianBlur stdDeviation="1.47739" result="effect1_foregroundBlur_2226_6311"/>
-</filter>
-<filter id="filter3_f_2226_6311" x="3.3006" y="22.213" width="20.8695" height="7.82727" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feGaussianBlur stdDeviation="1.47739" result="effect1_foregroundBlur_2226_6311"/>
-</filter>
-</defs>
+<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M15.16 7.51823L14.4769 7.51616L13.9693 6.62675L15.165 6.63037L15.16 7.51823Z" fill="#4E4E4E"/>
+<path d="M16.428 9.74027L15.745 9.73821L15.2374 8.8488L16.433 8.85242L16.428 9.74027Z" fill="#4E4E4E"/>
+<path d="M17.3536 12.2581L17.3527 12.4065L13.5055 12.3949L13.5064 12.2465L11.3731 4.10333L12.704 4.10736L17.3536 12.2581Z" fill="#2E2B2B"/>
+<path d="M15.0882 20.2366L14.4051 20.2345L13.8875 21.1208L15.0832 21.1244L15.0882 20.2366Z" fill="#4E4E4E"/>
+<path d="M16.3815 18.021L15.6984 18.0189L15.1808 18.9052L16.3765 18.9089L16.3815 18.021Z" fill="#4E4E4E"/>
+<path d="M17.3356 15.5097L17.3364 15.3613L13.4892 15.3497L13.4884 15.4981L11.2632 23.628L12.5941 23.632L17.3356 15.5097Z" fill="#2E2B2B"/>
+<path d="M7.3905 14.2219L5.55342 14.2164L4.5823 17.7636L5.3213 17.7658L7.3905 14.2219Z" fill="#2E2B2B"/>
+<path d="M7.3956 13.4836L5.55851 13.478L4.62749 9.92503L5.36649 9.92727L7.3956 13.4836Z" fill="#2E2B2B"/>
+<path d="M15.3563 15.5043C9.65769 15.487 5.04308 14.744 5.04815 13.8457C5.05322 12.9475 9.67607 12.2324 15.3747 12.2497L19.3234 12.2616C21.6978 12.2688 23.6192 13.0037 23.6142 13.902C23.6091 14.8002 21.6794 15.5234 19.305 15.5162L15.3563 15.5043Z" fill="#2E2B2B"/>
+<path d="M23.6142 13.902C23.6192 13.0037 21.6978 12.2688 19.3234 12.2616L15.3747 12.2497C9.67607 12.2324 5.05322 12.9475 5.04815 13.8457L23.6142 13.902Z" fill="#4E4E4E"/>
+<path d="M20.7482 13.8938C20.7459 14.2987 20.6045 14.681 20.3554 15.0266C20.9231 14.7158 21.2636 14.3237 21.266 13.8954C21.2684 13.4671 20.9324 13.0742 20.3682 12.7587C20.6134 13.1045 20.7505 13.4889 20.7482 13.8938Z" fill="#3C3C3B"/>
 </svg>

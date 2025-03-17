@@ -1,12 +1,13 @@
 <template>
 	<div class="flight-layout-wrapper">
-		<HeaderHome />
+		<HeaderSearch />
 		<slot />
 	</div>
 </template>
 
 <script lang="ts" setup>
 import HeaderHome from '~/components/headerHome.vue';
+import HeaderSearch from '~/components/headerSearch.vue';
 </script>
 
 <style scoped>

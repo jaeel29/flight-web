@@ -41,8 +41,8 @@ export default defineNuxtConfig({
 				dir: './assets/icons/main',
 			},
 			{
-				prefix: 'flight',
-				dir: './assets/flight-suppliers',
+				prefix: 'airline',
+				dir: './assets/icons/airlines',
 			},
 		],
 	},

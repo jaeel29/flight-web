@@ -6,8 +6,8 @@
 
 		<div class="content">
 			<div class="price">
-				<p class="main-price">$204</p>
-				<p>€201 return for 1 traveller</p>
+				<p class="main-price">$ {{ props.pricingData.price }}</p>
+				<p>{{ props.pricingData.returnPrice }}</p>
 			</div>
 
 			<div class="discount">
@@ -54,20 +54,32 @@
 				</div>
 			</div>
 
-			<button class="cta">Select</button>
+			<Button label="Select" @click="handleClick" />
 		</div>
 	</div>
 </template>
 
-<script lang="ts" setup></script>
+<script lang="ts" setup>
+import { navigateTo } from 'nuxt/app';
+import { useRoute } from 'vue-router';
+import type { FlightPricingOption } from '~/types/pricingCards';
+
+const props = defineProps<{ pricingData: FlightPricingOption }>();
+
+const route = useRoute();
+
+const handleClick = () => {
+	console.log(route);
+	navigateTo(`/flights/${props.pricingData.id}`);
+};
+</script>
 
 <style lang="scss" scoped>
 .pricing-wrapper {
 	padding: 20px;
 	border-radius: 16px;
 	border: 1px solid var(--neutral-200);
-	min-width: 300px;
-	height: 600px;
+	min-width: 340px;
 
 	.icon {
 		width: 36px;
@@ -84,19 +96,21 @@
 	.content {
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
+		gap: 24px;
 
 		.price {
 			font-weight: 400;
 			font-size: 12px;
-			line-height: 18px;
+			display: flex;
+			flex-direction: column;
+			/* gap: 2px; */
 			color: var(--neutral-700);
 
 			.main-price {
 				font-weight: 600;
-				font-size: 24px;
-				line-height: 29px;
+				font-size: 22px;
 				color: var(--neutral-900);
+				letter-spacing: -0.3px;
 			}
 		}
 
@@ -145,30 +159,6 @@
 				font-weight: 500;
 				font-size: 14px;
 				color: var(--neutral-900);
-			}
-		}
-
-		.cta {
-			display: flex;
-			justify-content: center;
-			align-items: center;
-			padding: 12px;
-			border-radius: 10px;
-			width: 100%;
-			height: 40px;
-
-			background: linear-gradient(180deg, #28292e 0%, #0c0d0f 100%), #ffffff;
-			box-shadow:
-				0px 32px 32px rgba(17, 24, 39, 0.04),
-				0px 4px 4px -2px rgba(17, 24, 39, 0.04),
-				0px 2px 2px -1px rgba(17, 24, 39, 0.04);
-
-			font-size: 14px;
-			color: var(--base-white);
-			cursor: pointer;
-
-			&:hover {
-				background: var(--neutral-800);
 			}
 		}
 	}

@@ -65,7 +65,19 @@ const route = useRouter();
 const toTarget = useTemplateRef<HTMLElement>('toTarget');
 const fromSearchState = ref(false);
 
-const formData = useState('flightSearch', () => ({
+// const formData = useState('flightSearch', () => ({
+// 	depart: '',
+// 	arrival: '',
+// 	dates: '',
+// 	passengers: {
+// 		adults: 1,
+// 		infantsOnLap: 0,
+// 		students: 0,
+// 		children: [{ age: 0 }],
+// 	},
+// }));
+
+const formData = ref({
 	depart: '',
 	arrival: '',
 	dates: '',
@@ -75,7 +87,7 @@ const formData = useState('flightSearch', () => ({
 		students: 0,
 		children: [{ age: 0 }],
 	},
-}));
+});
 
 const adults = computed(() => formData.value.passengers.adults);
 const infantsOnLap = computed(() => formData.value.passengers.infantsOnLap);

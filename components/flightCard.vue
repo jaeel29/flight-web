@@ -1,21 +1,20 @@
 <template>
 	<div class="flight-card-wrapper" @click="flightDetailHandler">
 		<div class="flight-header">
-			<span class="btn-recommended">Recommended</span>
-			<span class="btn-seats">30 seats left</span>
+			<span class="tag-recommended">{{ flight.tag }}</span>
 
-			<div class="price">300$</div>
+			<!-- <div class="price">{{ flight.totalPrice }}</div> -->
 		</div>
 
 		<div class="flight-cards">
-			<FlightCardContent flightType="forward" @click="showModal = true" />
-			<FlightCardContent flightType="backward" @click="showModal = true" />
+			<FlightCardContent flightType="forward" @click="showModal = true" :flight="flight.departureFlight" />
+			<FlightCardContent flightType="backward" @click="showModal = true" :flight="flight.returnFlight" />
 		</div>
 
 		<Modal v-model="showModal">
 			<div class="modal-wrapper">
 				<div class="modal-header">
-					<h4>Select fare to Berlin</h4>
+					<h4>Select fare</h4>
 
 					<div class="close-icon" @click="showModal = false">
 						<Icon name="icons:close-2" size="10" mode="svg" />
@@ -26,46 +25,16 @@
 					<p>12:30 - 14:45 (9h 20m, 2 stops)</p>
 
 					<div class="supplier">
-						<Icon name="flight:ram" size="26" mode="svg" />
+						<Icon name="airline:ram" size="26" mode="svg" />
 						<p>Royal Air Maroc</p>
 					</div>
 				</div>
 
 				<div class="pricing">
-					<FlightPricingCard />
-					<FlightPricingCard />
-					<FlightPricingCard />
-					<FlightPricingCard />
-					<FlightPricingCard />
-					<FlightPricingCard />
-					<FlightPricingCard />
-					<FlightPricingCard />
-					<FlightPricingCard />
-					<FlightPricingCard />
+					<FlightPricingCard v-for="(item, index) in pricingOptions" :key="index" :pricingData="item" />
 				</div>
 			</div>
 		</Modal>
-
-		<!-- <div class="flight-footer">
-			<div class="amenities">
-				<div class="amenity">
-					<Icon name="icons:wifi" size="16" mode="svg" />
-					<p>Wifi</p>
-				</div>
-
-				<div class="amenity">
-					<Icon name="icons:socket" size="16" mode="svg" />
-					<p>Socket</p>
-				</div>
-
-				<div class="amenity">
-					<Icon name="icons:baggage" size="16" mode="svg" />
-					<p>baggage</p>
-				</div>
-			</div>
-
-			<div class="price">USD 300$</div>
-		</div> -->
 	</div>
 </template>
 
@@ -73,12 +42,16 @@
 import FlightCardContent from './flightCardContent.vue';
 import { ref } from 'vue';
 import FlightPricingCard from './flightPricingCard.vue';
+import type { RoundtripFlight } from '~/types/flights';
+import { pricingOptions } from '~/types/pricingCards';
+
+defineProps<{ flight: RoundtripFlight }>();
 
 const showModal = ref(false);
 
-// const flightDetailHandler = () => {
-// 	navigateTo('/flights/ckdjsn');
-// };
+const flightDetailHandler = () => {
+	// navigateTo('/flights/ckdjsn');
+};
 </script>
 
 <style scoped lang="scss">
@@ -88,7 +61,7 @@ const showModal = ref(false);
 	border: 1px solid var(--neutral-300);
 	border-radius: 16px;
 	cursor: pointer;
-	transition: all 0.4s ease-out;
+	transition: all 0.3s ease-out;
 	overflow: hidden;
 
 	&:hover {
@@ -114,13 +87,13 @@ const showModal = ref(false);
 	padding: 12px 20px;
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 16px;
 	border-bottom: 1.5px solid var(--neutral-200);
 }
 
-.btn {
-	height: 32px;
-	padding: 10px;
+.tag {
+	/* height: 32px; */
+	/* padding: 10px; */
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -132,21 +105,21 @@ const showModal = ref(false);
 	pointer-events: none;
 
 	&-recommended {
-		@extend .btn;
-		color: var(--base-white);
+		@extend .tag;
+		color: var(--neutral-900);
 
-		background: linear-gradient(180deg, #28292e 0%, #0c0d0f 100%);
-		border: 1px solid rgba(255, 255, 255, 0.09);
-		box-shadow: inset 0px 0.417145px 5.63145px rgba(255, 255, 255, 0.16);
+		/* background: linear-gradient(180deg, #28292e 0%, #0c0d0f 100%); */
+		/* border: 1px solid rgba(255, 255, 255, 0.09); */
+		/* box-shadow: inset 0px 0.417145px 5.63145px rgba(255, 255, 255, 0.16); */
 	}
 
 	&-seats {
-		@extend .btn;
-		background-color: #f3f3f3;
+		@extend .tag;
 		color: var(--neutral-900);
 
-		background: linear-gradient(180deg, #eeeeee 0%, #ebecec 100%);
-		border: 1px solid rgba(114, 114, 114, 0.1);
+		/* background-color: #f3f3f3; */
+		/* background: linear-gradient(180deg, #eeeeee 0%, #ebecec 100%); */
+		/* border: 1px solid rgba(114, 114, 114, 0.1); */
 		/* box-shadow: inset 0px 0.417145px 5.63145px rgba(255, 255, 255, 0.16); */
 	}
 }
@@ -191,7 +164,7 @@ const showModal = ref(false);
 
 .price {
 	font-weight: 500;
-	font-size: 28px;
+	font-size: 20px;
 	color: var(--neutral-900);
 	text-align: end;
 	white-space: nowrap;
@@ -281,3 +254,24 @@ const showModal = ref(false);
 	}
 }
 </style>
+
+<!-- <div class="flight-footer">
+			<div class="amenities">
+				<div class="amenity">
+					<Icon name="icons:wifi" size="16" mode="svg" />
+					<p>Wifi</p>
+				</div>
+
+				<div class="amenity">
+					<Icon name="icons:socket" size="16" mode="svg" />
+					<p>Socket</p>
+				</div>
+
+				<div class="amenity">
+					<Icon name="icons:baggage" size="16" mode="svg" />
+					<p>baggage</p>
+				</div>
+			</div>
+
+			<div class="price">USD 300$</div>
+		</div> -->

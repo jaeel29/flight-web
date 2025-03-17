@@ -2,7 +2,7 @@
 	<div class="content">
 		<div class="depart">
 			<div class="depart-header">
-				<Icon name="flight:ram" size="36" mode="svg" />
+				<Icon name="airline:ram" size="36" mode="svg" />
 				<div class="inner-content">
 					<p class="title">Outband flight</p>
 					<p class="airline-details">

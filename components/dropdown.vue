@@ -1,6 +1,6 @@
 <template>
 	<transition name="fade">
-		<div v-show="props.isVisible" class="dropdown">
+		<div v-show="props.isVisible" :class="['dropdown', positionClass]">
 			<div class="dropdown-content">
 				<slot />
 			</div>
@@ -9,9 +9,14 @@
 </template>
 
 <script lang="ts" setup>
-const props = defineProps<{ isVisible: boolean; content?: string }>();
+import { computed, nextTick, onMounted, onUnmounted, ref, watchEffect } from 'vue';
 
-// console.log(props.isVisible, '😍');
+const props = defineProps<{ isVisible: boolean; position?: 'left' | 'center' }>();
+
+// ✅ Compute the class based on position
+const positionClass = computed(() => {
+	return props.position === 'center' ? 'dropdown-centered' : '';
+});
 </script>
 
 <style scoped lang="scss">
@@ -36,7 +41,8 @@ const props = defineProps<{ isVisible: boolean; content?: string }>();
 	left: -6px;
 	z-index: 100;
 
-	background: rgba(255, 255, 255, 0.7);
+	background: rgba(255, 255, 255, 1);
+	border: 1px solid var(--neutral-200);
 	backdrop-filter: blur(18px);
 	border-radius: 0px 16px 16px 16px;
 
@@ -47,6 +53,10 @@ const props = defineProps<{ isVisible: boolean; content?: string }>();
 		0px 8.139px 5.635px 0px rgba(0, 0, 0, 0.04),
 		0px 4.323px 2.993px 0px rgba(0, 0, 0, 0.04),
 		0px 1.799px 1.245px 0px rgba(0, 0, 0, 0.06);
+
+	transition:
+		left 0.3s ease-out,
+		transform 0.3s ease-out; /* ✅ Smooth animation */
 
 	&-content {
 		height: 100%;
@@ -74,5 +84,11 @@ const props = defineProps<{ isVisible: boolean; content?: string }>();
 			/* display: none; */
 		}
 	}
+}
+
+.dropdown-centered {
+	border-radius: 16px;
+	left: 50% !important;
+	transform: translateX(-50%) !important;
 }
 </style>

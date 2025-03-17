@@ -1,4 +1,4 @@
-import { ref, onMounted, onBeforeMount } from 'vue';
+import { onBeforeMount, onMounted, ref } from 'vue';
 
 export const useTheme = () => {
 	const theme = ref<'light' | 'dark'>('light');
@@ -25,7 +25,6 @@ export const useTheme = () => {
 	// Function to set the theme
 	const setTheme = (newTheme: 'light' | 'dark', savePreference = true) => {
 		if (theme.value !== newTheme) {
-			// console.log('🟢', theme.value, newTheme);
 			theme.value = newTheme;
 			updateThemeClass(newTheme);
 			if (savePreference && import.meta.client) {
