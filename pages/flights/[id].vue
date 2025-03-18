@@ -28,18 +28,14 @@
 					<div class="info-wrapper">
 						<Transition name="fade" mode="out-in">
 							<div :key="currentStep" class="info-content">
-								<Card v-if="currentStep === 1" class="details-tickets">
-									<form @submit.prevent="handleSubmit">
-										<Input v-model="formData.firstName" label="First name" type="text" placeholder="First name" />
-										<Input v-model="formData.lastName" label="Last Name" type="text" placeholder="Last name" />
-										<Input v-model="formData.email" label="Email" type="text" placeholder="Enter your email" />
-										<Input v-model="formData.phoneNumber" label="Phone Number" type="text" />
-										<!-- <Input v-model="formData.password" label="Password" type="password" placeholder="Enter your password" /> -->
-										<!-- @validation="isPasswordValid = $event" -->
-									</form>
+								<Card v-if="currentStep === 1" class="empty"> </Card>
+
+								<Card v-if="currentStep === 2" class="seats">
+									<SelectSeat />
+									<SelectSeat />
 								</Card>
 
-								<Card v-if="currentStep === 1" class="details-baggages">
+								<Card v-if="currentStep === 3" class="details-baggages">
 									<header>
 										<h3>Add extra check-in bags</h3>
 										<p>2 bags included for each passenger</p>
@@ -87,17 +83,101 @@
 									</div>
 								</Card>
 
-								<Card v-if="currentStep === 2" class="seats">
-									<SelectSeat />
-									<SelectSeat />
+								<Card v-if="currentStep === 4" class="extras">
+									<div class="extras-header">
+										<h4>Security Fast Track</h4>
+										<p>Access an exclusive Fast Track lane with short queues and breeze through security.</p>
+									</div>
+
+									<div class="extras-content">
+										<div class="left">
+											<Icon name="illus:fast-track" size="270" mode="svg" />
+										</div>
+
+										<div class="right">
+											<h5>Why choose Security Fast Track?</h5>
+
+											<div class="options">
+												<div class="option">
+													<Icon name="icons:check" size="22" mode="svg" />
+													<p>Price match</p>
+												</div>
+												<div class="option">
+													<Icon name="icons:check" size="22" mode="svg" />
+													<p>Crowd free</p>
+												</div>
+												<div class="option">
+													<Icon name="icons:check" size="22" mode="svg" />
+													<p>Dedicated Fast Track Lane</p>
+												</div>
+												<div class="option">
+													<Icon name="icons:check" size="22" mode="svg" />
+													<p>Save Time</p>
+												</div>
+											</div>
+
+											<div class="flights">
+												<div class="departure">
+													<div class="left-content">
+														<!-- <Icon name="icons:plane-5" size="24" mode="svg" /> -->
+														<p>Casablanca</p>
+													</div>
+
+													<div class="status">
+														<Icon name="" mode="" size="16" />
+
+														<p>Not available</p>
+													</div>
+												</div>
+
+												<div class="departure">
+													<div class="left-content">
+														<!-- <Icon name="icons:plane-5" size="24" mode="svg" /> -->
+														<p>Casablanca</p>
+													</div>
+
+													<div class="status">
+														<Icon name="" mode="" size="16" />
+
+														<p>Not available</p>
+													</div>
+												</div>
+											</div>
+										</div>
+									</div>
 								</Card>
 
-								<Card v-if="currentStep === 3" class="empty"> </Card>
-								<Card v-if="currentStep === 4" class="empty"> </Card>
-								<Card v-if="currentStep === 5" class="empty"> </Card>
+								<Card v-if="currentStep === 4" class="travel">
+									<div class="travel-header">
+										<h4>Travel insurance</h4>
+										<p>You can't put a price on peace of mind</p>
+									</div>
+
+									<div class="travel-content"></div>
+								</Card>
+
+								<Card v-if="currentStep === 4" class="hotels">
+									<div class="hotels-header">
+										<h4>Save on hotels in London</h4>
+										<p>Find your flight through us and get a reduced room rate too.</p>
+									</div>
+
+									<div class="hotels-content"></div>
+								</Card>
+
+								<Card v-if="currentStep === 5" class="details-tickets">
+									<form @submit.prevent="handleSubmit">
+										<Input v-model="formData.firstName" label="First name" type="text" placeholder="First name" />
+										<Input v-model="formData.lastName" label="Last Name" type="text" placeholder="Last name" />
+										<Input v-model="formData.email" label="Email" type="text" placeholder="Enter your email" />
+										<Input v-model="formData.phoneNumber" label="Phone Number" type="text" />
+										<!-- <Input v-model="formData.password" label="Password" type="password" placeholder="Enter your password" /> -->
+										<!-- @validation="isPasswordValid = $event" -->
+									</form>
+								</Card>
 
 								<div :class="['call-to-actions', ctaClass]">
-									<Button label="Back" variant="outline" @click="handleBack" v-if="currentStep > 1" />
+									<Button label="Back" variant="outline" @click="handleBack" v-if="currentStep > 2" />
 									<Button label="Next" @click="handleNext" v-if="currentStep < steps.length" />
 									<Button label="Confirm" v-if="currentStep === steps.length" />
 								</div>
@@ -110,8 +190,10 @@
 							<h4>Ticket summary</h4>
 						</div>
 
-						<AirlineCard />
-						<AirlineCard />
+						<div class="cards">
+							<AirlineCard />
+							<AirlineCard />
+						</div>
 
 						<div class="summary-cta">
 							<Button label="Show details" variant="outline" @click="showModal = true" />
@@ -121,7 +203,7 @@
 					<Modal v-model="showModal">
 						<div class="modal-wrapper">
 							<div class="modal-header">
-								<h4>Select fare</h4>
+								<h4>Flight details</h4>
 
 								<div class="close-icon" @click="showModal = false">
 									<Icon name="icons:close-2" size="10" mode="svg" />
@@ -164,7 +246,7 @@ const steps = ref([
 ]);
 
 // Track the current step
-const currentStep = ref(1);
+const currentStep = ref(2);
 
 // Handle step navigation
 const handleNext = () => {
@@ -181,6 +263,7 @@ const handleBack = () => {
 
 const ctaClass = computed(() => {
 	if (currentStep.value === 1) return 'margin-left';
+	if (currentStep.value === 2) return 'margin-left';
 });
 
 // Define the form data type
@@ -208,6 +291,11 @@ const handleSubmit = () => {
 	console.log('Form submitted:', formData.value);
 	// }
 };
+
+onMounted(() => {
+	// Skip Flight selection step
+	currentStep.value = 2;
+});
 </script>
 
 <style scoped lang="scss">
@@ -418,6 +506,109 @@ const handleSubmit = () => {
 				}
 			}
 
+			.extras,
+			.travel,
+			.hotels {
+				/* height: 200px; */
+
+				&-header {
+					padding: 24px;
+					display: flex;
+					flex-direction: column;
+					gap: 8px;
+
+					h4 {
+						font-weight: 600;
+						font-size: 18px;
+						line-height: 22px;
+						color: var(--neutral-900);
+					}
+
+					p {
+						font-size: 14px;
+						color: var(--neutral-600);
+					}
+				}
+
+				.extras-content {
+					padding: 24px;
+					display: flex;
+					gap: 32px;
+
+					.right {
+						display: flex;
+						flex-direction: column;
+						gap: 24px;
+						flex: 1;
+
+						h5 {
+							font-size: 16px;
+							font-weight: 500;
+							color: var(--neutral-900);
+						}
+
+						.options {
+							display: flex;
+							flex-direction: column;
+							gap: 6px;
+
+							.option {
+								display: flex;
+								align-items: center;
+								gap: 6px;
+
+								p {
+									font-weight: 400;
+									font-size: 14px;
+									color: var(--neutral-700);
+								}
+							}
+						}
+					}
+
+					.flights {
+						display: flex;
+						flex-direction: column;
+						gap: 12px;
+
+						& > * {
+							background: #ffffff;
+							border: 1px solid var(--neutral-300);
+							box-shadow: 0px 0.643663px 2px rgba(0, 0, 0, 0.05);
+							border-radius: 12px;
+							padding: 16px;
+							padding-right: 12px;
+							height: 48px;
+							padding-right: 8px;
+
+							display: flex;
+							align-items: center;
+							justify-content: space-between;
+
+							.left-content {
+								display: flex;
+								align-items: center;
+								gap: 8px;
+
+								p {
+									font-size: 14px;
+									color: var(--neutral-900);
+								}
+							}
+
+							.status {
+								font-size: 12px;
+								color: var(--neutral-600);
+								background-color: var(--neutral-200);
+								padding: 4px 10px;
+								border-radius: 6px;
+								border: 1px solid var(--neutral-300);
+							}
+						}
+					}
+				}
+			}
+
 			.empty {
 				height: 400px;
 			}
@@ -457,6 +648,9 @@ const handleSubmit = () => {
 			font-size: 18px;
 			color: var(--neutral-900);
 		}
+	}
+
+	.cards {
 	}
 
 	.summary-cta {

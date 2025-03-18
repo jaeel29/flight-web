@@ -7,8 +7,8 @@
 			:class="{ active: currentStep === index + 1, completed: currentStep > index + 1 }"
 		>
 			<div class="icon">
-				<Icon v-if="currentStep <= index + 1" :name="`icons:${step.icon}`" size="24" mode="svg" />
-				<Icon v-else name="mdi:check" size="24" mode="svg" />
+				<Icon v-if="currentStep <= index + 1" :name="`icons:${step.icon}`" size="22" mode="svg" />
+				<Icon v-else name="mdi:check" size="20" mode="svg" />
 			</div>
 
 			<p>{{ step.label }}</p>

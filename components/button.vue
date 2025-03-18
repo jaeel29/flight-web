@@ -50,11 +50,15 @@ const sizeClass = computed(() => `cta-${props.size || 'medium'}`);
 .cta-outline {
 	background: transparent;
 	color: var(--neutral-900);
-	border: 2px solid var(--neutral-300);
+	border: 1px solid var(--neutral-300);
 
 	&:hover {
-		border-color: var(--neutral-900);
+		border-color: transparent;
 		color: var(--neutral-800);
+
+		box-shadow:
+			0px 0px 0px 2px #070c10,
+			0px 1px 2px 0px rgba(0, 0, 0, 0.05);
 	}
 }
 

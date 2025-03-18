@@ -58,7 +58,7 @@
 <style scoped lang="scss">
 .content {
 	padding: 24px;
-	/* border: 1px solid blue; */
+	border-bottom: 1px solid var(--neutral-200);
 
 	.depart {
 		display: flex;

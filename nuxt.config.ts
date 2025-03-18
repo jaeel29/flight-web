@@ -33,6 +33,10 @@ export default defineNuxtConfig({
 	icon: {
 		customCollections: [
 			{
+				prefix: 'illus',
+				dir: './assets/illustrations',
+			},
+			{
 				prefix: 'icons',
 				dir: './assets/icons',
 			},
