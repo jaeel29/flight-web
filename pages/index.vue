@@ -1,66 +1,124 @@
 <template>
 	<div class="wrapper">
-		<div class="search-wrapper">
-			<div class="search">
-				<div class="search-content">
-					<h1>Book Your Flight with Ease</h1>
-					<p>Exclusive deals on top airlines.</p>
-				</div>
+		<div class="home-content">
+			<div class="search-wrapper">
+				<div class="search">
+					<div class="search-content">
+						<h1>Book Your Flight with Ease</h1>
+						<p>Exclusive deals on top airlines.</p>
+					</div>
 
-				<div class="search-form">
-					<form :class="['search-form-content', { 'has-error': errors.depart || errors.arrival }]" @submit.prevent="handleSubmit">
-						<div class="from-to">
-							<InputSearch
-								label="From"
-								v-model="formData.depart"
-								icon="location"
-								placeholder="Leaving from"
-								type="airport"
-								:error="errors.depart"
-								@update:error="errors.depart = $event"
-							/>
+					<div class="search-form">
+						<form :class="['search-form-content', { 'has-error': errors.depart || errors.arrival }]" @submit.prevent="handleSubmit">
+							<div class="from-to">
+								<InputSearch
+									label="From"
+									v-model="formData.depart"
+									icon="location"
+									placeholder="Leaving from"
+									type="airport"
+									:error="errors.depart"
+									@update:error="errors.depart = $event"
+								/>
 
-							<div class="from-to-icon">
-								<Icon name="icons:from-to" size="30" mode="svg" />
+								<div class="from-to-icon">
+									<Icon name="icons:from-to" size="30" mode="svg" />
+								</div>
+
+								<InputSearch
+									label="To"
+									v-model="formData.arrival"
+									icon="location"
+									placeholder="Leaving to"
+									type="airport"
+									:error="errors.arrival"
+									@update:error="errors.arrival = $event"
+								/>
 							</div>
 
-							<InputSearch
-								label="To"
-								v-model="formData.arrival"
-								icon="location"
-								placeholder="Leaving to"
-								type="airport"
-								:error="errors.arrival"
-								@update:error="errors.arrival = $event"
-							/>
-						</div>
+							<InputSearch label="Dates" icon="calendar-2" v-model="formData.dates" type="datePicker" />
 
-						<InputSearch label="Dates" icon="calendar-2" v-model="formData.dates" type="datePicker" />
+							<InputSearch label="Passengers" v-model="formData.passengers" icon="users" type="passengers" />
 
-						<InputSearch label="Passengers" v-model="formData.passengers" icon="users" type="passengers" />
-
-						<button :class="['search-cta', { 'has-error ': errors.depart || errors.arrival }]">
-							<Icon name="icons:search" size="22" mode="svg" />
-						</button>
-					</form>
+							<button :class="['search-cta', { 'has-error ': errors.depart || errors.arrival }]">
+								<Icon name="icons:search" size="22" mode="svg" />
+							</button>
+						</form>
+					</div>
 				</div>
 			</div>
-		</div>
 
-		<div class="image-wrapper">
+			<!-- <div class="image-wrapper">
 			<NuxtImg src="/images/hero-image.png" alt="Hero image" class="image" />
+		</div> -->
+
+			<div class="hotels-banner">
+				<div class="hotels-content">
+					<h3>The Annual Vacation Sale: Save 25%+</h3>
+					<p>
+						Members save 25% or more on select hotels until Mar 31. And now more choices to get there with Southwest Airlines on Expedia.
+					</p>
+
+					<Button label="Unlock deals" variant="primary" />
+				</div>
+			</div>
+
+			<div class="hotels-wrapper">
+				<div class="hotels-header">
+					<h5>Recommended hotels</h5>
+
+					<div class="arrows">
+						<Icon name="icons:arrow-left" size="32" mode="svg" @click="scrollPrev" />
+						<Icon name="icons:arrow-right" size="32" mode="svg" @click="scrollNext" />
+					</div>
+				</div>
+
+				<div class="slider-container">
+					<div ref="sliderRef" class="slider-track">
+						<HotelCardTwo v-for="(item, index) in 8" :key="index" />
+					</div>
+				</div>
+			</div>
 		</div>
 	</div>
 </template>
 
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core';
-import { useState } from 'nuxt/app';
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import Button from '~/components/button.vue';
+import HotelCardTwo from '~/components/hotelCardTwo.vue';
 import InputSearch from '~/components/inputSearch.vue';
 
 const route = useRouter();
+
+const sliderRef = ref<HTMLDivElement | null>(null);
+
+const scrollByCard = (direction: 'next' | 'prev') => {
+	const container = sliderRef.value;
+	if (!container) return;
+
+	const card = container.querySelector('.flight-card-wrapper') as HTMLElement;
+	if (!card) return;
+
+	const cardWidth = card.offsetWidth;
+	const style = getComputedStyle(container);
+	const gap = parseInt(style.columnGap || style.gap || '16', 10);
+	const fullWidth = cardWidth + gap;
+
+	const currentScroll = container.scrollLeft;
+	const index = Math.round(currentScroll / fullWidth);
+	const newIndex = direction === 'next' ? index + 1 : index - 1;
+
+	container.scrollTo({
+		left: newIndex * fullWidth,
+		behavior: 'smooth',
+	});
+};
+
+const scrollNext = () => scrollByCard('next');
+const scrollPrev = () => scrollByCard('prev');
 
 const toTarget = useTemplateRef<HTMLElement>('toTarget');
 const fromSearchState = ref(false);
@@ -177,19 +235,29 @@ const handleSubmit = () => {
 <style scoped lang="scss">
 .wrapper {
 	height: 100%;
-	/* background-color: red; */
 	padding: 24px;
 	transition: all 0.3s ease-out;
+	min-height: 100vh;
+	transition: all 0.6s ease-out;
+	padding-bottom: 40px;
 
 	@media (max-width: 600px) {
 	}
+}
+
+.home-content {
+	max-width: 1200px;
+	margin: 0 auto;
+	display: flex;
+	flex-direction: column;
+	gap: 40px;
 }
 
 .search-wrapper {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding-top: 180px;
+	padding-top: 80px;
 	position: relative;
 	z-index: 10;
 
@@ -203,7 +271,7 @@ const handleSubmit = () => {
 	flex-direction: column;
 	align-items: center;
 	gap: 40px;
-	/* width: 100%; */
+	flex: 1;
 
 	&-content {
 		display: flex;
@@ -350,6 +418,7 @@ const handleSubmit = () => {
 
 .image-wrapper {
 	width: 100%;
+	max-width: 1200px;
 	margin: 0 auto;
 	overflow: hidden;
 	position: absolute;
@@ -360,6 +429,95 @@ const handleSubmit = () => {
 
 	.image {
 		width: 100%;
+	}
+}
+
+.hotels-banner {
+	background-image: url('/images/hotels.png');
+	background-size: cover;
+	border-radius: 32px;
+	height: 600px;
+	position: relative;
+
+	.hotels-content {
+		padding: 24px;
+		max-width: 440px;
+		/* background-color: var(--base-white); */
+		background-color: #edf1e9;
+		color: var(--neutral-900);
+		border-radius: 16px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		position: absolute;
+		bottom: 20px;
+		left: 20px;
+
+		h3 {
+			font-family: var(--font-libre);
+			font-size: 20px;
+			font-weight: 500;
+		}
+
+		p {
+			font-size: 14px;
+			font-weight: 400;
+			color: var(--neutral-700);
+			width: 94%;
+		}
+
+		button {
+			align-self: flex-start;
+			margin-top: 20px;
+		}
+	}
+}
+
+.hotels-wrapper {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+
+	.hotels-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+
+		h5 {
+			font-size: 24px;
+			font-weight: 500;
+		}
+
+		.arrows {
+		}
+	}
+
+	/* .hotels {
+		display: flex;
+		gap: 12px;
+		overflow-x: auto;
+		border-radius: 24px;
+	} */
+
+	.slider-container {
+		position: relative;
+		overflow: hidden;
+	}
+
+	.slider-track {
+		display: flex;
+		overflow-x: auto;
+		scroll-behavior: smooth;
+		gap: 16px;
+	}
+
+	/* Optional: Hide scrollbars */
+	.slider-track::-webkit-scrollbar {
+		display: none;
+	}
+	.slider-track {
+		-ms-overflow-style: none;
+		scrollbar-width: none;
 	}
 }
 </style>

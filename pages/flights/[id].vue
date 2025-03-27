@@ -17,10 +17,6 @@
 						<span>Thu 13 Feb - Fri 23 Feb</span>
 					</p>
 
-					<!-- <h3 v-if="currentStep === 1">Fill in your details</h3>
-					<h3 v-if="currentStep === 2">Select your seats</h3>
-					<h3 v-if="currentStep === 3">Confirm & Pay</h3> -->
-
 					<h3>{{ steps[currentStep - 1].label }}</h3>
 				</div>
 
@@ -28,158 +24,16 @@
 					<div class="info-wrapper">
 						<Transition name="fade" mode="out-in">
 							<div :key="currentStep" class="info-content">
-								<Card v-if="currentStep === 1" class="empty"> </Card>
-
-								<Card v-if="currentStep === 2" class="seats">
-									<SelectSeat />
-									<SelectSeat />
-								</Card>
-
-								<Card v-if="currentStep === 3" class="details-baggages">
-									<header>
-										<h3>Add extra check-in bags</h3>
-										<p>2 bags included for each passenger</p>
-									</header>
-
-									<div class="baggages-content">
-										<div class="user">
-											<h4>Passenger 1</h4>
-											<p>Adult</p>
-										</div>
-
-										<div v-for="(item, index) in 2" :key="index" class="departure-arrival">
-											<div class="departure-arrival-content">
-												<div class="left">
-													<Icon name="airline:ram" size="38" mode="svg" />
-
-													<div class="content">
-														<p class="headline">Departure</p>
-
-														<div class="inner-content">
-															<p>Casablanca</p>
-															<Icon name="icons:arrow-right" size="20" mode="svg" />
-															<p>Berlin Hbf</p>
-														</div>
-													</div>
-												</div>
-
-												<div class="right">
-													<div class="baggage-amount">
-														<p>
-															<span>&#215;</span>
-															<span>2</span>
-														</p>
-
-														<Icon name="icons:baggage" size="24" mode="svg" />
-													</div>
-
-													<div class="ctas">
-														<Button label="Included" variant="success" size="small" />
-														<Button label="Add baggage" size="small" />
-													</div>
-												</div>
-											</div>
-										</div>
-									</div>
-								</Card>
-
-								<Card v-if="currentStep === 4" class="extras">
-									<div class="extras-header">
-										<h4>Security Fast Track</h4>
-										<p>Access an exclusive Fast Track lane with short queues and breeze through security.</p>
-									</div>
-
-									<div class="extras-content">
-										<div class="left">
-											<Icon name="illus:fast-track" size="270" mode="svg" />
-										</div>
-
-										<div class="right">
-											<h5>Why choose Security Fast Track?</h5>
-
-											<div class="options">
-												<div class="option">
-													<Icon name="icons:check" size="22" mode="svg" />
-													<p>Price match</p>
-												</div>
-												<div class="option">
-													<Icon name="icons:check" size="22" mode="svg" />
-													<p>Crowd free</p>
-												</div>
-												<div class="option">
-													<Icon name="icons:check" size="22" mode="svg" />
-													<p>Dedicated Fast Track Lane</p>
-												</div>
-												<div class="option">
-													<Icon name="icons:check" size="22" mode="svg" />
-													<p>Save Time</p>
-												</div>
-											</div>
-
-											<div class="flights">
-												<div class="departure">
-													<div class="left-content">
-														<!-- <Icon name="icons:plane-5" size="24" mode="svg" /> -->
-														<p>Casablanca</p>
-													</div>
-
-													<div class="status">
-														<Icon name="" mode="" size="16" />
-
-														<p>Not available</p>
-													</div>
-												</div>
-
-												<div class="departure">
-													<div class="left-content">
-														<!-- <Icon name="icons:plane-5" size="24" mode="svg" /> -->
-														<p>Casablanca</p>
-													</div>
-
-													<div class="status">
-														<Icon name="" mode="" size="16" />
-
-														<p>Not available</p>
-													</div>
-												</div>
-											</div>
-										</div>
-									</div>
-								</Card>
-
-								<Card v-if="currentStep === 4" class="travel">
-									<div class="travel-header">
-										<h4>Travel insurance</h4>
-										<p>You can't put a price on peace of mind</p>
-									</div>
-
-									<div class="travel-content"></div>
-								</Card>
-
-								<Card v-if="currentStep === 4" class="hotels">
-									<div class="hotels-header">
-										<h4>Save on hotels in London</h4>
-										<p>Find your flight through us and get a reduced room rate too.</p>
-									</div>
-
-									<div class="hotels-content"></div>
-								</Card>
-
-								<Card v-if="currentStep === 5" class="details-tickets">
-									<form @submit.prevent="handleSubmit">
-										<Input v-model="formData.firstName" label="First name" type="text" placeholder="First name" />
-										<Input v-model="formData.lastName" label="Last Name" type="text" placeholder="Last name" />
-										<Input v-model="formData.email" label="Email" type="text" placeholder="Enter your email" />
-										<Input v-model="formData.phoneNumber" label="Phone Number" type="text" />
-										<!-- <Input v-model="formData.password" label="Password" type="password" placeholder="Enter your password" /> -->
-										<!-- @validation="isPasswordValid = $event" -->
-									</form>
-								</Card>
+								<StepOne v-if="currentStep === 1" />
+								<StepTwo v-if="currentStep === 2" />
+								<StepThree v-if="currentStep === 3" />
+								<StepFour v-if="currentStep === 4" />
+								<StepFive v-if="currentStep === 5" />
 
 								<div :class="['call-to-actions', ctaClass]">
 									<Button label="Back" variant="outline" @click="handleBack" v-if="currentStep > 2" />
 									<Button label="Next" @click="handleNext" v-if="currentStep < steps.length" />
-									<Button label="Confirm" v-if="currentStep === steps.length" />
+									<Button label="Confirm" v-if="currentStep === steps.length" @click="handleConfirm" />
 								</div>
 							</div>
 						</Transition>
@@ -220,14 +74,17 @@
 </template>
 
 <script lang="ts" setup>
+import { navigateTo } from 'nuxt/app';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import AirlineCard from '~/components/airlineCard.vue';
 import Button from '~/components/button.vue';
 import Card from '~/components/card.vue';
-import Input from '~/components/input.vue';
-import SelectSeat from '~/components/selectSeat.vue';
+import StepFive from '~/components/stepFive.vue';
+import StepFour from '~/components/stepFour.vue';
+import StepOne from '~/components/stepOne.vue';
 import Stepper from '~/components/stepper.vue';
+import StepThree from '~/components/stepThree.vue';
 
 definePageMeta({
 	layout: 'search',
@@ -261,36 +118,16 @@ const handleBack = () => {
 	}
 };
 
+const handleConfirm = () => {
+	if (currentStep.value === steps.value.length) {
+		navigateTo('/confirm');
+	}
+};
+
 const ctaClass = computed(() => {
 	if (currentStep.value === 1) return 'margin-left';
 	if (currentStep.value === 2) return 'margin-left';
 });
-
-// Define the form data type
-interface FormData {
-	firstName: string;
-	lastName: string;
-	email: string;
-	password: string;
-	phoneNumber: string;
-}
-
-// Initialize form data with types
-const formData = ref<FormData>({
-	firstName: '',
-	lastName: '',
-	email: '',
-	password: '',
-	phoneNumber: '',
-});
-
-// const isPasswordValid = ref(false);
-
-const handleSubmit = () => {
-	// if (isPasswordValid.value) {
-	console.log('Form submitted:', formData.value);
-	// }
-};
 
 onMounted(() => {
 	// Skip Flight selection step
@@ -385,232 +222,6 @@ onMounted(() => {
 					flex-direction: column;
 					gap: 16px;
 				}
-			}
-
-			.details-baggages {
-				/* height: 400px; */
-
-				header {
-					height: 88px;
-					border-bottom: 1px solid var(--neutral-200);
-					display: flex;
-					flex-direction: column;
-					justify-content: center;
-					gap: 4px;
-					padding-left: 24px;
-
-					h3 {
-						font-weight: 600;
-						font-size: 18px;
-						line-height: 22px;
-						color: var(--neutral-900);
-					}
-
-					p {
-						font-weight: 300;
-						font-size: 14px;
-						color: var(--neutral-600);
-					}
-				}
-
-				.baggages-content {
-					padding: 24px;
-					display: flex;
-					flex-direction: column;
-					gap: 24px;
-
-					.user {
-						display: flex;
-						align-items: center;
-						gap: 8px;
-
-						h4 {
-							font-weight: 600;
-							font-size: 16px;
-							color: var(--neutral-900);
-						}
-
-						p {
-							font-weight: 300;
-							font-size: 14px;
-							color: var(--neutral-600);
-						}
-					}
-
-					.departure-arrival {
-						display: flex;
-						flex-direction: column;
-						gap: 24px;
-
-						&-content {
-							display: flex;
-							align-items: center;
-							justify-content: space-between;
-
-							.left {
-								display: flex;
-								align-items: center;
-								gap: 12px;
-
-								.content {
-									.headline {
-										font-weight: 400;
-										font-size: 12px;
-										color: var(--neutral-600);
-									}
-
-									.inner-content {
-										display: flex;
-										align-items: center;
-										gap: 10px;
-									}
-								}
-							}
-
-							.right {
-								display: flex;
-								align-items: center;
-								gap: 8px;
-
-								.baggage-amount {
-									display: flex;
-									align-items: center;
-									gap: 8px;
-								}
-
-								.ctas {
-									display: flex;
-									align-items: center;
-									gap: 8px;
-
-									& > button {
-										margin: 0;
-									}
-								}
-							}
-						}
-
-						.arrival {
-						}
-					}
-				}
-			}
-
-			.seats {
-				display: flex;
-				flex-direction: column;
-				/* gap: 24px; */
-
-				& > div:last-child {
-					border-bottom: 0 !important;
-				}
-			}
-
-			.extras,
-			.travel,
-			.hotels {
-				/* height: 200px; */
-
-				&-header {
-					padding: 24px;
-					display: flex;
-					flex-direction: column;
-					gap: 8px;
-
-					h4 {
-						font-weight: 600;
-						font-size: 18px;
-						line-height: 22px;
-						color: var(--neutral-900);
-					}
-
-					p {
-						font-size: 14px;
-						color: var(--neutral-600);
-					}
-				}
-
-				.extras-content {
-					padding: 24px;
-					display: flex;
-					gap: 32px;
-
-					.right {
-						display: flex;
-						flex-direction: column;
-						gap: 24px;
-						flex: 1;
-
-						h5 {
-							font-size: 16px;
-							font-weight: 500;
-							color: var(--neutral-900);
-						}
-
-						.options {
-							display: flex;
-							flex-direction: column;
-							gap: 6px;
-
-							.option {
-								display: flex;
-								align-items: center;
-								gap: 6px;
-
-								p {
-									font-weight: 400;
-									font-size: 14px;
-									color: var(--neutral-700);
-								}
-							}
-						}
-					}
-
-					.flights {
-						display: flex;
-						flex-direction: column;
-						gap: 12px;
-
-						& > * {
-							background: #ffffff;
-							border: 1px solid var(--neutral-300);
-							box-shadow: 0px 0.643663px 2px rgba(0, 0, 0, 0.05);
-							border-radius: 12px;
-							padding: 16px;
-							padding-right: 12px;
-							height: 48px;
-							padding-right: 8px;
-
-							display: flex;
-							align-items: center;
-							justify-content: space-between;
-
-							.left-content {
-								display: flex;
-								align-items: center;
-								gap: 8px;
-
-								p {
-									font-size: 14px;
-									color: var(--neutral-900);
-								}
-							}
-
-							.status {
-								font-size: 12px;
-								color: var(--neutral-600);
-								background-color: var(--neutral-200);
-								padding: 4px 10px;
-								border-radius: 6px;
-								border: 1px solid var(--neutral-300);
-							}
-						}
-					}
-				}
-			}
-
-			.empty {
-				height: 400px;
 			}
 
 			.call-to-actions {
@@ -733,6 +344,7 @@ onMounted(() => {
 		display: flex;
 		gap: 16px;
 		overflow-y: auto;
+		border: 1px solid red;
 	}
 }
 

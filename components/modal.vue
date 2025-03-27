@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { onUnmounted, ref, watch } from 'vue';
 import { onClickOutside } from '@vueuse/core';
 
 // Define props with TypeScript
@@ -39,17 +39,17 @@ watch(
 	}
 );
 
-watch(
-	() => props.modelValue,
-	(newValue) => {
-		isOpen.value = newValue;
-		if (newValue) {
-			document.body.style.overflow = 'hidden';
-		} else {
-			document.body.style.overflow = '';
-		}
+watch(isOpen, (newValue) => {
+	if (newValue) {
+		document.body.style.overflow = 'hidden';
+	} else {
+		document.body.style.overflow = '';
 	}
-);
+});
+
+onUnmounted(() => {
+	document.body.style.overflow = '';
+});
 
 // Function to close modal
 const closeModal = () => {

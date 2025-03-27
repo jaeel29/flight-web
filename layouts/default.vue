@@ -2,10 +2,12 @@
 	<div class="layout-wrapper">
 		<HeaderHome />
 		<slot />
+		<Footer />
 	</div>
 </template>
 
 <script lang="ts" setup>
+import Footer from '~/components/footer.vue';
 import HeaderHome from '~/components/headerHome.vue';
 </script>
 

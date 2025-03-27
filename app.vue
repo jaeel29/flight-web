@@ -26,12 +26,15 @@ useHead({
 <style>
 .fade-enter-active,
 .fade-leave-active {
-	transition: all 0.6s;
+	transition: all 0.6s ease-out;
+	/* transition:
+		opacity 0.8s ease-out,
+		filter 0.8s ease-out; */
 }
+
 .fade-enter-from,
 .fade-leave-to {
 	opacity: 0;
 	filter: blur(10px);
-	/* backdrop-filter: blur(18px); */
 }
 </style>
