@@ -214,7 +214,7 @@ const props = defineProps<{
 				0px 0px 0px 2px white;
 
 			&:deep(svg) {
-				animation: moveForwardPlane 2.6s ease-out infinite;
+				/* animation: moveForwardPlane 2.6s ease-out infinite; */
 			}
 		}
 	}

@@ -1,6 +1,6 @@
 <template>
 	<transition name="fade">
-		<div v-show="props.isVisible" :class="['dropdown', positionClass]">
+		<div v-if="props.isVisible" :class="['dropdown', positionClass]">
 			<div class="dropdown-content">
 				<slot />
 			</div>

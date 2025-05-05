@@ -75,7 +75,7 @@
 
 				<div class="slider-container">
 					<div ref="sliderRef" class="slider-track">
-						<HotelCardTwo v-for="(item, index) in 8" :key="index" />
+						<HotelCardTwo v-for="(hotel, index) in hotels" :key="index" :hotel="hotel" />
 					</div>
 				</div>
 			</div>
@@ -90,6 +90,7 @@ import { useRouter } from 'vue-router';
 import Button from '~/components/button.vue';
 import HotelCardTwo from '~/components/hotelCardTwo.vue';
 import InputSearch from '~/components/inputSearch.vue';
+import { hotels } from '~/data/hotelsData';
 
 const route = useRouter();
 
@@ -99,7 +100,7 @@ const scrollByCard = (direction: 'next' | 'prev') => {
 	const container = sliderRef.value;
 	if (!container) return;
 
-	const card = container.querySelector('.flight-card-wrapper') as HTMLElement;
+	const card = container.querySelector('.hotel-card-wrapper') as HTMLElement;
 	if (!card) return;
 
 	const cardWidth = card.offsetWidth;
@@ -489,6 +490,18 @@ const handleSubmit = () => {
 		}
 
 		.arrows {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+
+			& > * {
+				cursor: pointer;
+				transition: all 0.3s ease-out;
+
+				&:hover {
+					transform: scale(1.1);
+				}
+			}
 		}
 	}
 
@@ -509,6 +522,8 @@ const handleSubmit = () => {
 		overflow-x: auto;
 		scroll-behavior: smooth;
 		gap: 16px;
+		border-radius: 16px;
+		/* border: 1px solid red; */
 	}
 
 	/* Optional: Hide scrollbars */

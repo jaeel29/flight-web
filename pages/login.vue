@@ -82,7 +82,7 @@
 
 <script lang="ts" setup>
 import { ref, watch } from 'vue';
-import gsap from 'gsap';
+// import gsap from 'gsap';
 
 definePageMeta({
 	layout: 'login',
@@ -117,25 +117,25 @@ const stopTyping = () => {
 };
 
 // Watch for isTyping changes and animate
-watch(isTyping, (newVal) => {
-	if (newVal) {
-		gsap.to('.sticker', {
-			x: (index) => stickers.value[index].moveX,
-			y: (index) => stickers.value[index].moveY,
-			scale: 1.1,
-			duration: 0.5,
-			ease: 'power2.out',
-		});
-	} else {
-		gsap.to('.sticker', {
-			x: 0,
-			y: 0,
-			scale: 1,
-			duration: 0.5,
-			ease: 'power2.in',
-		});
-	}
-});
+// watch(isTyping, (newVal) => {
+// 	if (newVal) {
+// 		gsap.to('.sticker', {
+// 			x: (index) => stickers.value[index].moveX,
+// 			y: (index) => stickers.value[index].moveY,
+// 			scale: 1.1,
+// 			duration: 0.5,
+// 			ease: 'power2.out',
+// 		});
+// 	} else {
+// 		gsap.to('.sticker', {
+// 			x: 0,
+// 			y: 0,
+// 			scale: 1,
+// 			duration: 0.5,
+// 			ease: 'power2.in',
+// 		});
+// 	}
+// });
 
 const showPassword = ref(false);
 
