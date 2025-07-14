@@ -110,7 +110,7 @@ const togglePassword = () => {
 	.content {
 		position: relative;
 		z-index: 10;
-		background-color: var(--base-white);
+		background-color: var(--white);
 		min-width: 440px;
 		min-height: 620px;
 		border-radius: 24px;
@@ -161,7 +161,7 @@ const togglePassword = () => {
 					gap: 8px;
 					flex: 1;
 
-					background: var(--base-white);
+					background: var(--white);
 					border: 1px solid var(--neutral-200);
 					box-shadow: 0px 1px 2px rgba(16, 24, 40, 0.05);
 					border-radius: 8px;
@@ -270,7 +270,7 @@ const togglePassword = () => {
 					height: 40px;
 					background: linear-gradient(180deg, #28292e 0%, #0c0d0f 100%), #000000;
 					border-radius: 8px;
-					color: var(--base-white);
+					color: var(--white);
 
 					font-weight: 500;
 					font-size: 14px;

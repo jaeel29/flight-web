@@ -231,6 +231,15 @@ const handleSubmit = () => {
 	// Navigate to `/flights` with query parameters
 	route.push({ path: '/flights', query: queryParams });
 };
+
+const studentss = { name: 'Jaber', age: 26, job: 'Designer' };
+
+const keys = Object.keys(studentss);
+console.log(keys); // ['name', 'age', 'job']
+
+for (const key of Object.keys(studentss)) {
+	console.log(key, '||', studentss[key as keyof typeof studentss]);
+}
 </script>
 
 <style scoped lang="scss">
@@ -301,7 +310,7 @@ const handleSubmit = () => {
 		padding: 24px;
 		border-radius: 16px;
 		border: 1px solid #f0f0f0;
-		background-color: var(--base-white);
+		background-color: var(--white);
 		box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
 
 		&-content {
@@ -443,7 +452,7 @@ const handleSubmit = () => {
 	.hotels-content {
 		padding: 24px;
 		max-width: 440px;
-		/* background-color: var(--base-white); */
+		/* background-color: var(--white); */
 		background-color: #edf1e9;
 		color: var(--neutral-900);
 		border-radius: 16px;

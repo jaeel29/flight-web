@@ -172,7 +172,7 @@ const decrease = (type: string) => {
 				.plus-icon {
 					width: 28px;
 					height: 28px;
-					background-color: var(--base-white);
+					background-color: var(--white);
 					border: 1px solid var(--neutral-300);
 					border-radius: 50%;
 					display: flex;

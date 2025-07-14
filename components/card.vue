@@ -6,7 +6,7 @@
 
 <style lang="scss" scoped>
 .card-wrapper {
-	background-color: var(--base-white);
+	background-color: var(--white);
 	border: 1px solid #ebebeb;
 	box-shadow: 0px 0.643663px 1.28733px rgba(0, 0, 0, 0.05);
 	border-radius: 16px;

@@ -6,51 +6,53 @@
 					<Icon name="main:logo" size="36" mode="svg" />
 				</NuxtLink>
 
-				<!-- <div class="search-form">
-					<form :class="['search-form-content', { 'has-error': errors.depart || errors.arrival }]" @submit.prevent="handleSubmit">
-						<InputSearch
-							v-model="formData.depart"
-							icon="location"
-							placeholder="Leaving from"
-							type="airport"
-							:error="errors.depart"
-							@update:error="errors.depart = $event"
-						/>
+				<!-- Tabs Section -->
+				<div class="tabs" ref="tabsContainer">
+					<!-- Moving background element -->
+					<div
+						class="tab-background"
+						:style="backgroundStyle"
+					></div>
 
-						<div class="from-to-icon">
-							<Icon name="icons:from-to" size="30" mode="svg" />
-						</div>
-
-						<InputSearch
-							v-model="formData.arrival"
-							icon="location"
-							placeholder="Leaving to"
-							type="airport"
-							:error="errors.arrival"
-							@update:error="errors.arrival = $event"
-						/>
-
-						<InputSearch icon="calendar-2" v-model="formData.dates" type="datePicker" class="dates" />
-
-						<InputSearch v-model="formData.passengers" icon="users" type="passengers" />
-
-						<button :class="['search-cta', { 'has-error ': errors.depart || errors.arrival }]">
-							<Icon name="icons:search" size="22" mode="svg" />
-						</button>
-					</form>
-				</div> -->
+					<NuxtLink
+						to="/"
+						:class="['tab', { active: isFlightsActive }]"
+						@click="updateBackground"
+					>
+						<Icon name="icons:plane" size="20" mode="svg" />
+						Flights
+					</NuxtLink>
+					<NuxtLink
+						to="/stays/search"
+						:class="['tab', { active: isStaysActive }]"
+						@click="updateBackground"
+					>
+						<Icon name="icons:location" size="20" mode="svg" />
+						Stays
+					</NuxtLink>
+					<NuxtLink
+						to="/cars"
+						:class="['tab', { active: isCarsActive }]"
+						@click="updateBackground"
+					>
+						<Icon name="icons:plane-2" size="20" mode="svg" />
+						Cars
+					</NuxtLink>
+					<NuxtLink
+						to="/experiences"
+						:class="['tab', { active: isExperiencesActive }]"
+						@click="updateBackground"
+					>
+						<Icon name="icons:extras" size="20" mode="svg" />
+						Experiences
+					</NuxtLink>
+				</div>
 
 				<div class="ctas">
-					<!-- <button class="theme" @click="toggleTheme">Switch theme to {{ theme === 'dark' ? 'light' : 'dark' }}</button> -->
-
 					<div :class="['theme', { 'theme-dark': theme === 'dark' }]" @click="toggleTheme">
 						<Icon v-if="theme === 'dark'" name="icons:light-mode" size="20" mode="svg" />
 						<Icon v-else name="icons:dark-mode" size="20" mode="svg" />
 					</div>
-
-					<NuxtLink to="login" class="login">
-						<p>Login</p>
-					</NuxtLink>
 				</div>
 			</nav>
 		</div>
@@ -58,25 +60,92 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref, onMounted, nextTick, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useTheme } from '~/composables/useTheme';
 
 const { theme, toggleTheme } = useTheme();
+const route = useRoute();
 
-const formData = useState('flightSearch', () => ({
-	depart: '',
-	arrival: '',
-	dates: '',
-	passengers: {
-		adults: 1,
-		infantsOnLap: 0,
-		students: 0,
-		children: [{ age: 0 }],
-	},
-}));
+// Template refs
+const tabsContainer = ref<HTMLElement>();
 
-const errors = ref({
-	depart: '',
-	arrival: '',
+// Background styling
+const backgroundStyle = ref({
+	transform: 'translateX(0px)',
+	width: '0px',
+	opacity: '0'
+});
+
+// Check if flights tab should be active (for index or /flight routes)
+const isFlightsActive = computed(() => {
+	return route.path === '/' || route.path === '/flight' || route.path.startsWith('/flights');
+});
+
+// Check if stays tab should be active (for stays-related routes)
+const isStaysActive = computed(() => {
+	return route.path.startsWith('/stays');
+});
+
+// Check if cars tab should be active
+const isCarsActive = computed(() => {
+	return route.path.startsWith('/cars');
+});
+
+// Check if experiences tab should be active
+const isExperiencesActive = computed(() => {
+	return route.path.startsWith('/experiences');
+});
+
+// Get active tab index
+const getActiveTabIndex = () => {
+	if (isFlightsActive.value) return 0;
+	if (isStaysActive.value) return 1;
+	if (isCarsActive.value) return 2;
+	if (isExperiencesActive.value) return 3;
+	return 0;
+};
+
+// Update background position
+const updateBackground = () => {
+	nextTick(() => {
+		const container = tabsContainer.value;
+		if (!container) return;
+
+		const tabs = container.querySelectorAll('.tab');
+		const activeIndex = getActiveTabIndex();
+		const activeTab = tabs[activeIndex] as HTMLElement;
+
+		if (!activeTab) return;
+
+		const containerRect = container.getBoundingClientRect();
+		const tabRect = activeTab.getBoundingClientRect();
+
+		const translateX = tabRect.left - containerRect.left;
+		const width = tabRect.width;
+
+		backgroundStyle.value = {
+			transform: `translateX(${translateX}px)`,
+			width: `${width}px`,
+			opacity: '1'
+		};
+	});
+};
+
+// Watch for route changes
+watch(route, () => {
+	updateBackground();
+});
+
+// Initialize on mount
+onMounted(() => {
+	// Wait for DOM to be ready
+	setTimeout(() => {
+		updateBackground();
+	}, 100);
+
+	// Update on window resize
+	window.addEventListener('resize', updateBackground);
 });
 </script>
 
@@ -86,18 +155,14 @@ const errors = ref({
 	top: 0;
 	z-index: 100;
 	padding: 0 24px;
-
 	color: var(--text);
 	height: 80px;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-
-	/* border: 1px solid red; */
-
 	background: rgba(250, 253, 254, 0.01);
 	backdrop-filter: blur(8px);
-	/* background-color: red; */
+	border-bottom: 1px solid var(--neutral-100);
 }
 
 .header-content {
@@ -107,148 +172,93 @@ const errors = ref({
 }
 
 nav {
-	/* border: 1px solid red; */
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	gap: 16px;
 	width: 100%;
 }
 
-.search-form {
-	max-width: 800px;
-	width: 100%;
-	/* padding: 24px; */
-	/* border-radius: 16px; */
-	/* border: 1px solid #f0f0f0; */
-	/* background-color: var(--base-white); */
-	/* box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05); */
-	/* margin-bottom: 24px; */
-
-	.search-form-content {
-		width: 100%;
-		display: flex;
-		align-items: flex-end;
-		gap: 12px;
-		/* overflow: hidden; */
-		/* flex-wrap: wrap; */
-
-		&:deep(.input-search .content .input) {
-			min-width: auto;
-		}
-
-		& > .input-search {
-			flex: 1;
-		}
-
-		&.has-error {
-			align-items: flex-start;
-		}
-
-		.from-to,
-		.passengers-seats {
-			display: flex;
-			align-items: flex-end;
-			gap: 6px;
-		}
-
-		.from-to-icon {
-			width: 36px;
-			height: 36px;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-		}
-
-		.passengers-seats {
-			gap: 12px;
-		}
-
-		&.has-error .from-to {
-			align-items: start;
-		}
-
-		&.has-error .from-to .from-to-icon {
-			align-self: center;
-		}
-
-		.dates {
-		}
-
-		.search-cta {
-			width: 48px;
-			height: 48px;
-			border-radius: 10px;
-			background-color: var(--neutral-900);
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			cursor: pointer;
-			transition: all 0.4s ease-out;
-			border: 0;
-
-			&.has-error {
-				margin-top: 26px;
-			}
-
-			:deep(svg) {
-				transition: all 0.4s ease-out;
-			}
-
-			&:hover {
-				background-color: var(--neutral-800);
-
-				:deep(svg) {
-					transform: scale(1.12);
-				}
-			}
-		}
-	}
-
-	@media (max-width: 600px) {
-		/* border: 1px solid red; */
-		gap: 40px;
-		width: 100%;
-
-		&-content {
-			h1 {
-				font-size: 28px;
-			}
-
-			p {
-				font-size: 16px;
-			}
-		}
-
-		&-form {
-			/* background-color: lightcyan; */
-
-			&-content {
-				/* border: 2px solid orange; */
-				flex-direction: column;
-				align-items: stretch;
-
-				.from-to {
-					flex-direction: column;
-					align-items: stretch;
-				}
-
-				.passengers-seats {
-					align-items: stretch;
-				}
-
-				.search-cta {
-					width: 100%;
-					margin-top: 12px;
-				}
-
-				.from-to-icon {
-					display: none;
-				}
-			}
-		}
-	}
+.tabs {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	position: relative;
 }
+
+.tab-background {
+	position: absolute;
+	top: 0;
+	left: 0;
+	height: 100%;
+	background-color: var(--white);
+	border-radius: 36px;
+	box-shadow:
+    0 4px 8px rgba(41, 41, 41, 0.06),
+    0 2px 4px rgba(41, 41, 41, 0.04),
+    0 1px 2px rgba(41, 41, 41, 0.04),
+    0 0 0 1px rgba(41, 41, 41, 0.04),
+    inset 0 -0.5px 0.5px rgba(41, 41, 41, 0.08);
+	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	z-index: 1;
+	pointer-events: none;
+}
+
+.tab {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px;
+	border-radius: 36px;
+	border: none;
+	background: transparent;
+	cursor: pointer;
+	font-size: 14px;
+	font-weight: 500;
+	letter-spacing: -0.14px;
+	color: var(--text);
+	transition: all 0.2s ease;
+	white-space: nowrap;
+	text-decoration: none;
+	position: relative;
+	z-index: 2;
+	color: var(--black);
+}
+
+.tab:hover {
+	background-color: var(--neutral-200);
+}
+
+.tab :deep(svg path) {
+	stroke: var(--neutral-600);
+	fill: transparent;
+	transition: all 0.2s ease;
+}
+
+.tab.active {
+	background-color: transparent;
+	color: var(--primary-500);
+}
+
+.tab.active:hover {
+	background-color: transparent;
+}
+
+.tab.active :deep(svg path), .tab.active :deep(svg rect), .tab.active :deep(svg circle) {
+	stroke: var(--primary-500);
+}
+
+/* Dark theme overrides */
+.theme-dark ~ .tabs,
+:global(.dark) .tabs {
+	background-color: var(--neutral-900);
+	border-color: rgba(255, 255, 255, 0.1);
+}
+
+:global(.dark) .tab-background {
+	background-color: var(--neutral-700);
+}
+
+
 
 .ctas {
 	display: flex;
@@ -263,7 +273,7 @@ nav {
 	padding: 8px 12px;
 	border-radius: 40px;
 	border: 1px solid rgba(7, 12, 17, 0.1);
-	background-color: var(--base-white);
+	background-color: var(--white);
 	cursor: pointer;
 	font-size: 14px;
 	letter-spacing: -0.14px;
@@ -272,21 +282,5 @@ nav {
 
 .theme-dark {
 	background-color: var(--neutral-900);
-}
-
-.login {
-	display: flex;
-	padding: 8px 16px;
-	justify-content: center;
-	align-items: center;
-	gap: 8px;
-	font-size: 14px;
-	border-radius: 24px;
-	letter-spacing: -0.14px;
-	border: 0;
-	background: #070c11;
-	color: var(--base-white);
-	cursor: pointer;
-	text-decoration: none;
 }
 </style>

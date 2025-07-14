@@ -4,6 +4,18 @@ export default defineNuxtConfig({
 	devtools: { enabled: false },
 	modules: ['@nuxt/icon', '@vueuse/nuxt', '@nuxt/image', '@pinia/nuxt', '@vueuse/motion/nuxt'],
 
+	// Runtime configuration for API keys and environment variables
+	runtimeConfig: {
+		// Private keys (only available on server-side)
+		liteApiKey: process.env.LITEAPI_API_KEY,
+		liteApiBaseUrl: process.env.LITEAPI_BASE_URL || 'https://api.liteapi.travel/v3.0',
+
+		// Public keys (exposed to client-side)
+		public: {
+			// Add public configs here if needed
+		}
+	},
+
 	app: {
 		layoutTransition: { name: 'fade', mode: 'out-in' },
 		pageTransition: { name: 'fade', mode: 'out-in' },
@@ -30,6 +42,7 @@ export default defineNuxtConfig({
 		'~/assets/styles/main.css',
 		'~/assets/styles/typography.css',
 		'~/assets/styles/layout.css',
+		'~/assets/css/input.css',
 	],
 	icon: {
 		customCollections: [

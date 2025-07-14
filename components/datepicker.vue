@@ -44,10 +44,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import dayjs from 'dayjs';
 
-const props = defineProps<{ isVisible: boolean }>();
+const props = defineProps<{
+	isVisible: boolean;
+	modelValue?: string;
+}>();
 const emit = defineEmits(['update:isVisible', 'submit']);
 
 const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -62,31 +65,31 @@ const months = ref([
 const today = dayjs().format('YYYY-MM-DD');
 const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD');
 
-// ✅ Set default selected range
-const selectedRange = ref<{ start: string | null; end: string | null }>({
-	start: today,
-	end: tomorrow,
-});
+// ✅ Initialize selectedRange from props.modelValue if available
+const initializeSelectedRange = () => {
+	if (props.modelValue && props.modelValue.includes('→')) {
+		const [start, end] = props.modelValue.split(' → ');
+		return { start: start.trim(), end: end.trim() };
+	}
+	return { start: null, end: null };
+};
 
-// ✅ Ensure when the component loads, today & tomorrow are selected
-onMounted(() => {
-	selectedRange.value = { start: today, end: tomorrow };
-});
+// ✅ Set selectedRange with initial values from props
+const selectedRange = ref<{ start: string | null; end: string | null }>(initializeSelectedRange());
 
 // Store hovered date
 const hoveredDate = ref<string | null>(null);
 
-// ✅ Watcher to trigger submit when the second date (return date) is selected
+// ✅ Watch for changes in props.modelValue to update selectedRange
 watch(
-	selectedRange,
-	(newRange) => {
-		if (newRange.start && newRange.end) {
-			emit('submit', selectedRange.value);
-			// emit('update:isVisible', false);
-		}
+	() => props.modelValue,
+	(newValue) => {
+		selectedRange.value = initializeSelectedRange();
 	},
-	{ deep: true }
+	{ immediate: true }
 );
+
+// ✅ Watcher removed - now handling submit directly in selectDate function
 
 // ✅ Compute Month & Year for each calendar
 const currentMonth = (index: number) => months.value[index].currentDate.format('MMMM');
@@ -180,6 +183,9 @@ const selectDate = (date: string) => {
 	} else if (selectedRange.value.start === date && !selectedRange.value.end) {
 		// ✅ If clicking the same start date twice, set end date to next day
 		selectedRange.value.end = clickedDate.add(1, 'day').format('YYYY-MM-DD');
+		// ✅ Emit submit event immediately when both dates are selected
+		emit('submit', selectedRange.value);
+		emit('update:isVisible', false);
 	} else {
 		// ✅ If selecting an end date, update it normally
 		if (clickedDate.isAfter(selectedRange.value.start)) {
@@ -189,6 +195,8 @@ const selectDate = (date: string) => {
 			selectedRange.value = { start: date, end: selectedRange.value.start };
 		}
 
+		// ✅ Emit the submit event immediately when both dates are selected
+		emit('submit', selectedRange.value);
 		emit('update:isVisible', false);
 	}
 };
@@ -364,7 +372,7 @@ const handleKeyPress = (event: KeyboardEvent) => {
 	width: 100%;
 	height: 100%;
 	border-radius: 8px !important;
-	/* 
+	/*
 	&::before {
 		content: '';
 		position: absolute;

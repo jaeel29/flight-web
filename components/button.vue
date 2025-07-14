@@ -39,7 +39,7 @@ const sizeClass = computed(() => `cta-${props.size || 'medium'}`);
 /* ✅ Variants */
 .cta-primary {
 	background: linear-gradient(180deg, #28292e 0%, #0c0d0f 100%), #ffffff;
-	color: var(--base-white);
+	color: var(--white);
 	border: none;
 
 	&:hover {

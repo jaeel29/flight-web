@@ -23,7 +23,7 @@
 		.confirmation-voucher {
 			width: 500px;
 			height: 700px;
-			background-color: var(--base-white);
+			background-color: var(--white);
 			border-radius: 20px;
 			padding: 20px;
 			box-shadow:

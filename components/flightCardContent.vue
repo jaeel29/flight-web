@@ -201,7 +201,7 @@ const props = defineProps<{
 			display: flex;
 			align-items: center;
 			justify-content: center;
-			background-color: var(--base-white);
+			background-color: var(--white);
 			border: 1px solid var(--neutral-200);
 			border-radius: 40px;
 			overflow: hidden;

@@ -111,7 +111,7 @@ definePageMeta({
 		padding: 16px;
 		border-radius: 16px;
 		border: 1px solid #f0f0f0;
-		background-color: var(--base-white);
+		background-color: var(--white);
 		box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
 		margin-bottom: 24px;
 
@@ -157,7 +157,7 @@ definePageMeta({
 				align-items: center;
 				gap: 6px;
 
-				color: var(--base-white);
+				color: var(--white);
 				font-size: 16px;
 				font-weight: 400;
 

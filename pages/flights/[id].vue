@@ -213,7 +213,7 @@ onMounted(() => {
 			.details-tickets {
 				gap: 16px;
 				padding: 24px;
-				background: var(--base-white);
+				background: var(--white);
 
 				form {
 					width: 100%;
@@ -247,7 +247,7 @@ onMounted(() => {
 
 	.header {
 		border-bottom: 1px solid var(--neutral-200);
-		background: var(--base-white);
+		background: var(--white);
 
 		height: 64px;
 		display: flex;

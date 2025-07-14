@@ -111,7 +111,7 @@
 				padding: 6px;
 				gap: 4px;
 
-				background: var(--base-white);
+				background: var(--white);
 				border: 1px solid var(--neutral-200);
 				box-shadow: 0px 0.643663px 1.28733px rgba(0, 0, 0, 0.05);
 				border-radius: 8px;

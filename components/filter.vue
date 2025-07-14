@@ -144,7 +144,7 @@ const toggleFilter = (filterKey: keyof typeof filters.value) => {
 	/* height: 2000px; */
 
 	border: 1px solid var(--neutral-300);
-	background-color: var(--base-white);
+	background-color: var(--white);
 	border-radius: 16px;
 
 	@media (max-width: 900px) {

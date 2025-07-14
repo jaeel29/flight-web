@@ -57,7 +57,7 @@ const flightDetailHandler = () => {
 <style scoped lang="scss">
 .flight-card-wrapper {
 	width: 100%;
-	background-color: var(--base-white);
+	background-color: var(--white);
 	border: 1px solid var(--neutral-300);
 	border-radius: 16px;
 	cursor: pointer;
@@ -157,7 +157,7 @@ const flightDetailHandler = () => {
 	padding: 8px;
 	gap: 4px;
 	height: 32px;
-	background: var(--base-white);
+	background: var(--white);
 	border: 1px solid #e9e9e9;
 	border-radius: 8px;
 }

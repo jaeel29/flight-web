@@ -33,11 +33,11 @@
 		<p v-if="errorValue" class="error-text">{{ error }}</p>
 
 		<Dropdown v-if="props.type === 'airport'" :isVisible="dropdownVisible">
-			<Location @update-value="handleSelected" :data="filteredAirports" v-model="inputValue" />
+			<Location @update-value="handleSelected" :data="filteredAirports" v-model="airportInputValue" />
 		</Dropdown>
 
 		<Dropdown v-if="props.type === 'datePicker'" :isVisible="dropdownVisible" position="center">
-			<Datepicker v-model:isVisible="dropdownVisible" @submit="handleDateRange" />
+			<Datepicker v-model:isVisible="dropdownVisible" :modelValue="props.modelValue" @submit="handleDateRange" />
 		</Dropdown>
 
 		<Dropdown v-if="props.type === 'passengers'" :isVisible="dropdownVisible">
@@ -73,6 +73,31 @@ const dropdownVisible = ref(false);
 const selectedRange = ref<{ start: string | null; end: string | null }>({ start: null, end: null });
 const airportsSearch = ref<AirportsSearch[]>(airports);
 
+// ✅ Initialize selectedRange from props.modelValue
+const initializeDateRange = () => {
+	if (props.type === 'datePicker' && typeof props.modelValue === 'string' && props.modelValue.includes('→')) {
+		const [start, end] = props.modelValue.split(' → ');
+		selectedRange.value = { start: start.trim(), end: end.trim() };
+	}
+};
+
+// Initialize on mount
+initializeDateRange();
+
+// ✅ Watch for changes in props.modelValue to update selectedRange
+watch(
+	() => props.modelValue,
+	(newValue) => {
+		if (props.type === 'datePicker' && typeof newValue === 'string' && newValue.includes('→')) {
+			const [start, end] = newValue.split(' → ');
+			selectedRange.value = { start: start.trim(), end: end.trim() };
+		} else if (props.type === 'datePicker' && !newValue) {
+			selectedRange.value = { start: null, end: null };
+		}
+	},
+	{ immediate: true }
+);
+
 // ✅ Computed: Two-way binding for inputValue
 const inputValue = computed({
 	get: () => {
@@ -80,7 +105,19 @@ const inputValue = computed({
 			const airport = props.modelValue as AirportsSearch | AirportBranch;
 			return `${airport.name} (${airport.code})`;
 		}
-		return props.modelValue || '';
+		return String(props.modelValue || '');
+	},
+	set: (newValue) => emit('update:modelValue', newValue),
+});
+
+// ✅ Computed: Airport search input value (ensures string type for Location component)
+const airportInputValue = computed({
+	get: () => {
+		if (props.type === 'airport' && props.modelValue && typeof props.modelValue === 'object') {
+			const airport = props.modelValue as AirportsSearch | AirportBranch;
+			return `${airport.name} (${airport.code})`;
+		}
+		return String(props.modelValue || '');
 	},
 	set: (newValue) => emit('update:modelValue', newValue),
 });
@@ -115,7 +152,7 @@ const passengerData = computed({
 
 // ✅ Computed: Filtered airport list
 const filteredAirports = computed(() => {
-	const searchTerm = typeof inputValue.value === 'string' ? inputValue.value.toLowerCase().trim() : '';
+	const searchTerm = airportInputValue.value.toLowerCase().trim();
 
 	// If input is empty, show all airports
 	if (!searchTerm) return airportsSearch.value;
@@ -193,11 +230,13 @@ watch(inputValue, (newValue) => {
 
 // ✅ Computed: Format date range display
 const dateRange = computed(() => {
-	if (!selectedRange.value.start || !selectedRange.value.end) return 'Select dates';
-
-	const startDate = dayjs(selectedRange.value.start).format('DD MMM');
-	const endDate = dayjs(selectedRange.value.end).format('DD MMM');
-	return `${startDate} → ${endDate}`;
+	if (props.type === 'datePicker' && typeof props.modelValue === 'string' && props.modelValue.includes('→')) {
+		const [start, end] = props.modelValue.split(' → ');
+		const startDate = dayjs(start.trim()).format('DD MMM');
+		const endDate = dayjs(end.trim()).format('DD MMM');
+		return `${startDate} → ${endDate}`;
+	}
+	return props.placeholder || 'Select dates';
 });
 
 // ✅ Function: Handle date range selection
@@ -253,7 +292,7 @@ onClickOutside(toTarget, closeDropdown);
 			height: 48px;
 			font-size: 14px;
 			padding: 12px 12px 12px 40px;
-			background-color: var(--base-white);
+			background-color: var(--white);
 			border: 1px solid var(--neutral-300);
 			box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
 			border-radius: 10px;
@@ -372,7 +411,7 @@ onClickOutside(toTarget, closeDropdown);
 		position: relative;
 		height: 48px;
 		font-size: 14px;
-		background-color: var(--base-white);
+		background-color: var(--white);
 		border: 1px solid var(--neutral-300);
 		box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
 		border-radius: 10px;
