@@ -6,8 +6,7 @@ export const useTheme = () => {
 	// Ensure theme logic runs only on the client
 	if (import.meta.client) {
 		const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
-		const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-		const initialTheme = savedTheme || systemTheme;
+		const initialTheme = savedTheme || 'light'; // Default to light theme
 
 		theme.value = initialTheme;
 		document.documentElement.classList.remove('light', 'dark');
@@ -43,17 +42,12 @@ export const useTheme = () => {
 	onBeforeMount(() => {
 		if (import.meta.client) {
 			const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
-			const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-			const initialTheme = savedTheme || systemTheme;
+			const initialTheme = savedTheme || 'light'; // Default to light theme
 
 			setTheme(initialTheme, false);
 
-			// Listen for system theme changes
-			if (!savedTheme) {
-				window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-					setTheme(e.matches ? 'dark' : 'light', false);
-				});
-			}
+			// Only listen for system theme changes if user hasn't set a preference
+			// and wants to follow system preference (removed auto-follow behavior)
 		}
 	});
 

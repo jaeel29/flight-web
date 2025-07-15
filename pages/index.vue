@@ -52,7 +52,7 @@
 			<NuxtImg src="/images/hero-image.png" alt="Hero image" class="image" />
 		</div> -->
 
-			<div class="hotels-banner">
+			<div class="hotels-banner" :class="{ 'image-loaded': imageLoaded }">
 				<div class="hotels-content">
 					<h3>The Annual Vacation Sale: Save 25%+</h3>
 					<p>
@@ -95,6 +95,7 @@ import { hotels } from '~/data/hotelsData';
 const route = useRouter();
 
 const sliderRef = ref<HTMLDivElement | null>(null);
+const imageLoaded = ref(false);
 
 const scrollByCard = (direction: 'next' | 'prev') => {
 	const container = sliderRef.value;
@@ -175,6 +176,17 @@ onMounted(() => {
 		const parsedData = JSON.parse(savedData);
 		formData.value = parsedData; // Restore state
 	}
+
+	// Preload the hotels banner image
+	const img = new Image();
+	img.onload = () => {
+		imageLoaded.value = true;
+	};
+	img.onerror = () => {
+		// If image fails to load, still show the placeholder
+		imageLoaded.value = false;
+	};
+	img.src = '/images/hotels.png';
 });
 
 // ✅ Watch for changes and update localStorage
@@ -443,11 +455,38 @@ for (const key of Object.keys(studentss)) {
 }
 
 .hotels-banner {
-	background-image: url('/images/hotels.png');
+	background: var(--neutral-200);
 	background-size: cover;
 	border-radius: 32px;
 	height: 600px;
 	position: relative;
+	transition: all 0.6s ease-out;
+	overflow: hidden;
+
+	&::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: -100%;
+		width: 100%;
+		height: 100%;
+		background: linear-gradient(
+			90deg,
+			transparent,
+			rgba(255, 255, 255, 0.9),
+			transparent
+		);
+		animation: shimmer 2s infinite;
+		transition: opacity 0.6s ease-out;
+	}
+
+	&.image-loaded {
+		background-image: url('/images/hotels.png');
+
+		&::before {
+			opacity: 0;
+		}
+	}
 
 	.hotels-content {
 		padding: 24px;
@@ -542,6 +581,15 @@ for (const key of Object.keys(studentss)) {
 	.slider-track {
 		-ms-overflow-style: none;
 		scrollbar-width: none;
+	}
+}
+
+@keyframes shimmer {
+	0% {
+		left: -100%;
+	}
+	100% {
+		left: 100%;
 	}
 }
 </style>
