@@ -1,60 +1,154 @@
 // server/api/hotels/search.post.ts
 
-// City to country code mapping for major cities
-const cityToCountryMapping: Record<string, string> = {
-  'london': 'GB',
-  'paris': 'FR',
-  'tokyo': 'JP',
-  'new york': 'US',
-  'los angeles': 'US',
-  'chicago': 'US',
-  'miami': 'US',
-  'berlin': 'DE',
-  'munich': 'DE',
-  'rome': 'IT',
-  'milan': 'IT',
-  'madrid': 'ES',
-  'barcelona': 'ES',
-  'amsterdam': 'NL',
-  'brussels': 'BE',
-  'vienna': 'AT',
-  'zurich': 'CH',
-  'stockholm': 'SE',
-  'oslo': 'NO',
-  'copenhagen': 'DK',
-  'dubai': 'AE',
-  'singapore': 'SG',
-  'hong kong': 'HK',
-  'bangkok': 'TH',
-  'sydney': 'AU',
-  'melbourne': 'AU',
-  'toronto': 'CA',
-  'vancouver': 'CA',
-  'montreal': 'CA',
-  'mumbai': 'IN',
-  'delhi': 'IN',
-  'bangalore': 'IN',
-  'shanghai': 'CN',
-  'beijing': 'CN',
-  'seoul': 'KR',
-  'istanbul': 'TR',
-  'moscow': 'RU',
-  'cairo': 'EG',
-  'casablanca': 'MA',
-  'lagos': 'NG',
-  'cape town': 'ZA',
-  'johannesburg': 'ZA',
-  'rio de janeiro': 'BR',
-  'sao paulo': 'BR',
-  'mexico city': 'MX',
-  'buenos aires': 'AR',
-};
+// Function to extract country code from formatted address
+function extractCountryCode(formattedAddress: string): string | null {
+  if (!formattedAddress) return null;
 
-function resolveCountryCode(cityName: string): string | null {
+  // Country mappings from common formatted address formats
+  const countryMappings: Record<string, string> = {
+    'UK': 'GB',
+    'United Kingdom': 'GB',
+    'USA': 'US',
+    'United States': 'US',
+    'Canada': 'CA',
+    'France': 'FR',
+    'Germany': 'DE',
+    'Spain': 'ES',
+    'Italy': 'IT',
+    'Netherlands': 'NL',
+    'Belgium': 'BE',
+    'Switzerland': 'CH',
+    'Austria': 'AT',
+    'Sweden': 'SE',
+    'Norway': 'NO',
+    'Denmark': 'DK',
+    'Finland': 'FI',
+    'Portugal': 'PT',
+    'Greece': 'GR',
+    'Ireland': 'IE',
+    'Czech Republic': 'CZ',
+    'Hungary': 'HU',
+    'Poland': 'PL',
+    'Turkey': 'TR',
+    'Russia': 'RU',
+    'Japan': 'JP',
+    'China': 'CN',
+    'South Korea': 'KR',
+    'India': 'IN',
+    'Australia': 'AU',
+    'New Zealand': 'NZ',
+    'Singapore': 'SG',
+    'Malaysia': 'MY',
+    'Thailand': 'TH',
+    'Indonesia': 'ID',
+    'Philippines': 'PH',
+    'Vietnam': 'VN',
+    'Brazil': 'BR',
+    'Argentina': 'AR',
+    'Chile': 'CL',
+    'Mexico': 'MX',
+    'Peru': 'PE',
+    'Colombia': 'CO',
+    'Morocco': 'MA',
+    'Egypt': 'EG',
+    'South Africa': 'ZA',
+    'Nigeria': 'NG',
+    'Kenya': 'KE',
+    'Tunisia': 'TN',
+    'Algeria': 'DZ',
+    'UAE': 'AE',
+    'United Arab Emirates': 'AE',
+    'Saudi Arabia': 'SA',
+    'Qatar': 'QA',
+    'Kuwait': 'KW',
+    'Israel': 'IL',
+  };
+
+  // Try to match the formatted address to a country
+  const addressLower = formattedAddress.toLowerCase();
+
+  // Check for exact matches first
+  for (const [country, code] of Object.entries(countryMappings)) {
+    if (addressLower === country.toLowerCase()) {
+      return code;
+    }
+  }
+
+  // Check for partial matches (e.g., "ON, Canada" contains "Canada")
+  for (const [country, code] of Object.entries(countryMappings)) {
+    if (addressLower.includes(country.toLowerCase())) {
+      return code;
+    }
+  }
+
+  // Handle common state/province patterns
+  if (addressLower.includes(', usa') || addressLower.includes(', us')) return 'US';
+  if (addressLower.includes(', canada') || addressLower.includes(', ca')) return 'CA';
+  if (addressLower.includes(', uk') || addressLower.includes(', gb')) return 'GB';
+
+  console.log(`⚠️ Could not extract country code from: "${formattedAddress}"`);
+  return null;
+}
+
+// Function to resolve country code using liteAPI places endpoint
+async function resolveCountryCode(cityName: string, apiKey: string): Promise<string | null> {
   if (!cityName) return null;
 
-  const normalizedCity = cityName.toLowerCase().trim();
-  return cityToCountryMapping[normalizedCity] || null;
+  try {
+    console.log(`🔍 Searching for city "${cityName}" using liteAPI places endpoint...`);
+
+    const placesResponse = await $fetch<{ data: any[] }>('https://api.liteapi.travel/v3.0/data/places', {
+      method: 'GET',
+      headers: {
+        'X-API-Key': apiKey,
+        'accept': 'application/json',
+      },
+      query: {
+        textQuery: cityName.trim()
+      },
+      timeout: 10000, // 10 seconds timeout
+    });
+
+        console.log('📦 Places API response:', JSON.stringify(placesResponse, null, 2));
+
+    if (placesResponse && placesResponse.data && Array.isArray(placesResponse.data)) {
+      const places = placesResponse.data;
+      console.log(`🏙️ Found ${places.length} places for "${cityName}"`);
+
+      // Find the best matching city (prioritize exact matches and cities)
+      const cityPlace = places.find(place => {
+        const displayName = place.displayName?.toLowerCase();
+        const types = place.types || [];
+        const searchCity = cityName.toLowerCase();
+
+        // Prioritize exact matches that are cities/localities
+        return displayName === searchCity && (types.includes('locality') || types.includes('political'));
+      }) || places.find(place => {
+        // Fallback to partial matches
+        const displayName = place.displayName?.toLowerCase();
+        const searchCity = cityName.toLowerCase();
+        return displayName?.includes(searchCity) || searchCity.includes(displayName);
+      }) || places[0]; // Use first result as last resort
+
+      if (cityPlace) {
+        console.log(`🎯 Selected place:`, JSON.stringify(cityPlace, null, 2));
+
+        // Extract country code from formattedAddress
+        const countryCode = extractCountryCode(cityPlace.formattedAddress);
+
+        if (countryCode) {
+          console.log(`✅ Resolved "${cityName}" to country code: ${countryCode}`);
+          return countryCode;
+        }
+      }
+    }
+
+    console.log(`❌ No valid place found for "${cityName}"`);
+    return null;
+  } catch (error: any) {
+    console.error(`💥 Error resolving country code for "${cityName}":`, error);
+    return null;
+  }
 }
 
 export default defineEventHandler(async (event) => {
@@ -89,14 +183,26 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  // Get API key and validate it first
+  const apiKey = config.liteApiKey;
+  const hotelsUrl = config.liteApiBaseUrl + '/data/hotels';
+
+  // Validate API key
+  if (!apiKey) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'liteAPI key not configured',
+    });
+  }
+
   // Auto-resolve country code from city name if not provided
   if (!countryCode && cityName) {
-    countryCode = resolveCountryCode(cityName);
+    countryCode = await resolveCountryCode(cityName, apiKey);
 
     if (!countryCode) {
       throw createError({
         statusCode: 400,
-        statusMessage: `Unable to resolve country for city "${cityName}". Please try a major city like London, Paris, Tokyo, New York, etc.`,
+        statusMessage: `Unable to resolve country for city "${cityName}". Please check the city name and try again.`,
       });
     }
   }
@@ -110,18 +216,6 @@ export default defineEventHandler(async (event) => {
     currency,
     guestNationality
   });
-
-  // Use the correct liteAPI hotels endpoint
-  const apiKey = config.liteApiKey;
-  const hotelsUrl = config.liteApiBaseUrl + '/data/hotels';
-
-  // Validate API key
-  if (!apiKey) {
-    throw createError({
-      statusCode: 500,
-      statusMessage: 'liteAPI key not configured',
-    });
-  }
 
   console.log('🚀 Step 1: Getting hotels from liteAPI hotels endpoint');
   console.log('🌐 Hotels URL:', hotelsUrl);
@@ -137,9 +231,7 @@ export default defineEventHandler(async (event) => {
       },
       query: {
         countryCode,
-        cityName,
-        limit: 20, // Limit to 20 hotels per request
-        offset: 0   // Start from the beginning
+        cityName
       },
       timeout: 30000, // 30 seconds timeout
       retry: 2, // Retry 2 times on failure
@@ -185,12 +277,6 @@ export default defineEventHandler(async (event) => {
         total: 0,
       };
     }
-
-    // Limit results to a reasonable number (20 hotels max)
-    const limitedHotels = hotels.slice(0, 20);
-    console.log(`🔢 Limited results: ${limitedHotels.length} hotels (from ${hotels.length} total)`);
-
-    hotels = limitedHotels;
 
     // Transform the response to match our expected format
     console.log('🔄 Server: Transforming hotels data...');

@@ -19,7 +19,7 @@
 				<!-- Back Navigation -->
 				<div class="back-nav">
 					<button @click="$router.go(-1)" class="back-button">
-						<Icon name="lucide:arrow-left" class="back-icon" />
+						<Icon name="lucide:arrow-left" class="back-icon" size="14" />
 						Go back to search
 					</button>
 				</div>
@@ -574,8 +574,8 @@ onUnmounted(() => {
 .back-nav {
 	border: 1px solid var(--neutral-300);
 	margin-bottom: 24px;
-	border-radius: 12px;
-	padding: 8px 12px;
+	border-radius: 10px;
+	padding: 8px 12px 8px 8px;
 	display: inline-block;
 	cursor: pointer;
 
@@ -590,12 +590,10 @@ onUnmounted(() => {
 		background: none;
 		border: none;
 		color: var(--neutral-900);
-		font-size: 14px;
+		font-size: 12px;
 		cursor: pointer;
 
 		.back-icon {
-			width: 16px;
-			height: 16px;
 		}
 	}
 }

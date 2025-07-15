@@ -1,104 +1,107 @@
 <template>
 	<div class="hotel-search-page">
-		<!-- Search Header -->
-		<div class="search-header">
-			<div class="header-content">
-				<h1>Find Hotels</h1>
-				<p>Discover amazing stays for your next trip</p>
-			</div>
+		<div class="container">
+			<TransitionGroup name="container-item" tag="div">
+				<!-- Error Message -->
+				<Transition key="error" name="error-fade">
+					<div v-if="error" class="error-message">
+						<Icon name="icons:cancel" mode="svg" size="24" />
+						{{ error }}
 
-			<!-- Search Form -->
-			<div class="search-form">
-				<div class="search-inputs" @keydown.enter="handleSearch">
-					<div class="input-group">
-						<label>Destination</label>
-						<input
-							type="text"
-							v-model="searchParams.cityName"
-							placeholder="Enter city name (e.g., New York, London)"
-							class="input-base"
-							@keydown.enter="handleSearch"
-						/>
+						<Icon name="icons:close" mode="svg" size="20" class="error-dismiss" @click="clearError" />
+					</div>
+				</Transition>
+
+				<!-- Search Header -->
+				<div key="search-header" class="search-header">
+					<div class="header-content">
+						<h1>Find Hotels</h1>
+						<p>Discover amazing stays for your next trip</p>
 					</div>
 
-					<div class="input-group">
-						<InputSearch
-							v-model="dateRange"
-							type="datePicker"
-							icon="calendar"
-							placeholder="Select dates"
-							label="Travel dates"
-						/>
+					<!-- Search Form -->
+					<div class="search-form">
+						<div class="search-inputs" @keydown.enter="handleSearch">
+							<div class="input-group">
+								<label>Destination</label>
+								<input
+									type="text"
+									v-model="searchParams.cityName"
+									placeholder="Enter city name (e.g., New York, London)"
+									class="input-base"
+									@keydown.enter="handleSearch"
+								/>
+							</div>
+
+							<div class="input-group">
+								<InputSearch
+									v-model="dateRange"
+									type="datePicker"
+									icon="calendar"
+									placeholder="Check-in and check-out dates"
+									label="Travel dates"
+								/>
+							</div>
+
+							<div class="input-group">
+								<InputSearch
+									v-model="passengers"
+									type="passengers"
+									icon="users"
+									placeholder="Select guests"
+									label="Guests"
+								/>
+							</div>
+
+						<Button
+							@click="handleSearch"
+							:disabled="isLoading || !searchParams.cityName"
+							label="Search"
+							size="large"
+							variant="primary"
+						>
+							<Icon v-if="isLoading" name="icons:clock" class="loading-icon" />
+							<Icon v-else name="icons:search" />
+							{{ isLoading ? 'Searching...' : 'Search Hotels' }}
+						</Button>
+
+						<!-- Quick test button -->
+						<!-- <Button @click="testQuickSearch" type="button" label="Test NYC" size="large" variant="danger" /> -->
 					</div>
-
-					<div class="input-group">
-						<InputSearch
-							v-model="passengers"
-							type="passengers"
-							icon="users"
-							placeholder="Select guests"
-							label="Guests"
-						/>
-					</div>
-
-					<Button
-						@click="handleSearch"
-						:disabled="isLoading || !searchParams.cityName"
-						label="Search"
-						size="large"
-						variant="primary"
-					>
-						<Icon v-if="isLoading" name="icons:clock" class="loading-icon" />
-						<Icon v-else name="icons:search" />
-						{{ isLoading ? 'Searching...' : 'Search Hotels' }}
-					</Button>
-
-					<!-- Quick test button -->
-					<!-- <Button @click="testQuickSearch" type="button" label="Test NYC" size="large" variant="danger" /> -->
 				</div>
 			</div>
-		</div>
 
-		<!-- Error Message -->
-		<div v-if="error" class="error-message">
-			<Icon name="icons:cancel" />
-			{{ error }}
-		</div>
+				<!-- Loading State -->
+				<div v-if="isLoading" key="loading" class="loading-state">
+					<div class="loading-header">
+						<h2>Finding hotels in {{ searchParams.cityName }}...</h2>
+						<p>Please wait while we search for the best options</p>
+					</div>
+					<div class="skeleton-grid">
+						<HotelCardSkeleton v-for="i in 6" :key="i" />
+					</div>
+				</div>
 
-		<!-- Loading State -->
-		<div v-if="isLoading" class="loading-state">
-			<div class="loading-header">
-				<h2>Finding hotels in {{ searchParams.cityName }}...</h2>
-				<p>Please wait while we search for the best options</p>
-			</div>
-			<div class="skeleton-grid">
-				<HotelCardSkeleton v-for="i in 6" :key="i" />
-			</div>
-		</div>
+				<!-- Search Results -->
+				<div v-if="hotels.length > 0 && !isLoading" key="results" class="search-results">
+					<div class="results-header">
+						<h2>{{ hotels.length }} Hotels Found in {{ searchParams.cityName }}</h2>
+						<!-- <p>{{ searchParams.cityName || 'All cities' }}</p> -->
+					</div>
 
-		<!-- Search Results -->
-		<div v-if="hotels.length > 0 && !isLoading" class="search-results">
-			<div class="results-header">
-				<h2>{{ hotels.length }} Hotels Found</h2>
-				<p>{{ searchParams.cityName || 'All cities' }}</p>
-			</div>
+					<div class="hotels-grid">
+						<HotelCard v-for="hotel in hotels" :key="hotel.id" :hotel="hotel" @view-details="viewHotelDetails" />
+					</div>
+				</div>
 
-			<div class="hotels-grid">
-				<HotelCard
-					v-for="hotel in hotels"
-					:key="hotel.id"
-					:hotel="hotel"
-					@view-details="viewHotelDetails"
-				/>
-			</div>
-		</div>
-
-		<!-- No Results -->
-		<div v-if="searchCompleted && hotels.length === 0 && !isLoading" class="no-results">
-			<Icon name="icons:search" size="48" />
-			<h3>No hotels found</h3>
-			<p>Try searching for a different city or check your spelling.</p>
-			<p class="suggestion">Popular destinations: New York, London, Paris, Tokyo</p>
+				<!-- No Results -->
+				<div v-if="searchCompleted && hotels.length === 0 && !isLoading" key="no-results" class="no-results">
+					<Icon name="icons:search" size="48" />
+					<h3>No hotels found</h3>
+					<p>Try searching for a different city or check your spelling.</p>
+					<p class="suggestion">Popular destinations: New York, London, Paris, Tokyo</p>
+				</div>
+			</TransitionGroup>
 		</div>
 	</div>
 </template>
@@ -106,8 +109,8 @@
 <script lang="ts" setup>
 import { ref, reactive, onMounted } from 'vue';
 import { useHead, useRouter } from '#imports';
-import { useLiteAPI } from '~/composables/useLiteAPI';
-import type { HotelSearchParams, Hotel } from '~/composables/useLiteAPI';
+import { useHotels } from '~/composables/useHotels';
+import type { HotelSearchParams, Hotel } from '~/composables/useHotels';
 import type { PassengersType } from '~/types/search';
 import Button from '~/components/button.vue';
 import HotelCard from '~/components/hotelCard.vue';
@@ -120,7 +123,7 @@ useHead({
 });
 
 // Composables
-const { searchHotels: searchHotelsAPI } = useLiteAPI();
+const { searchHotels: searchHotelsAPI } = useHotels();
 const router = useRouter();
 
 // Reactive state
@@ -145,6 +148,18 @@ const passengers = ref<PassengersType>({
 	infantsOnLap: 0,
 	students: 0,
 });
+
+// Set default dates (today and tomorrow)
+const setDefaultDates = () => {
+	const today = new Date();
+	const tomorrow = new Date(today);
+	tomorrow.setDate(tomorrow.getDate() + 1);
+
+	const checkinDate = today.toISOString().split('T')[0];
+	const checkoutDate = tomorrow.toISOString().split('T')[0];
+
+	dateRange.value = `${checkinDate} → ${checkoutDate}`;
+};
 
 // Search function
 const handleSearch = async () => {
@@ -232,9 +247,11 @@ const handleSearch = async () => {
 	} catch (err: any) {
 		// Handle different types of errors with user-friendly messages
 		if (err.statusCode === 504) {
-			error.value = 'The search is taking longer than expected. Please try again or search for a different destination.';
+			error.value =
+				'The search is taking longer than expected. Please try again or search for a different destination.';
 		} else if (err.statusCode === 503) {
-			error.value = 'Unable to connect to the hotel search service. Please check your internet connection and try again.';
+			error.value =
+				'Unable to connect to the hotel search service. Please check your internet connection and try again.';
 		} else if (err.statusCode === 400) {
 			error.value = 'Please check your search criteria and try again.';
 		} else {
@@ -251,12 +268,8 @@ const handleSearch = async () => {
 // Quick test function
 const testQuickSearch = () => {
 	searchParams.cityName = 'New York';
-	// Set test dates (today and tomorrow)
-	const today = new Date();
-	const tomorrow = new Date(today);
-	tomorrow.setDate(tomorrow.getDate() + 1);
-
-	dateRange.value = `${today.toISOString().split('T')[0]} → ${tomorrow.toISOString().split('T')[0]}`;
+	// Use default dates
+	setDefaultDates();
 	passengers.value.adults = 2;
 
 	handleSearch();
@@ -267,10 +280,18 @@ const viewHotelDetails = (hotelId: string) => {
 	router.push(`/stays/${hotelId}`);
 };
 
+// Clear error function
+const clearError = () => {
+	error.value = '';
+};
+
 // No need for image error handler since it's in the component
 
 // Initialize with example search
 onMounted(() => {
+	// Set default dates for better UX
+	setDefaultDates();
+
 	// You can uncomment this to auto-search on page load
 	// searchParams.cityName = 'New York';
 	// handleSearch();
@@ -280,16 +301,26 @@ onMounted(() => {
 <style scoped lang="scss">
 .hotel-search-page {
 	min-height: 100vh;
+
+	.container {
+		max-width: 1200px;
+		margin: 0 auto;
+        transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+	}
 }
 
 .search-header {
+	margin: 24px 0;
 	padding: 60px 24px 40px;
-    border-bottom: 1px solid var(--neutral-200);
-    min-height: 500px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
+	border: 1px solid var(--neutral-100);
+	background-color: var(--white);
+	border-radius: 32px;
+	min-height: 400px;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
 	.header-content {
 		max-width: 1200px;
@@ -324,17 +355,16 @@ onMounted(() => {
 		max-width: 1200px;
 		margin: 0 auto;
 		padding: 20px;
-        z-index: 10;
+		z-index: 10;
 
 		.search-inputs {
-            position: relative;
-            z-index: 0;
-            display: grid;
+			position: relative;
+			z-index: 0;
+			display: grid;
 			grid-template-columns: 2fr 1.5fr 1fr auto auto;
 			gap: 16px;
 			align-items: end;
 			padding: 24px;
-
 
 			&::before {
 				content: '';
@@ -343,16 +373,16 @@ onMounted(() => {
 				height: 100%;
 				background: linear-gradient(
 					90deg,
-					rgba(0, 150, 180, 0.8) 0%,      /* Vivid primary teal */
-					rgba(0, 135, 190, 0.8) 15%,     /* Teal-blue transition */
-					rgba(0, 120, 200, 0.8) 30%,     /* Vibrant blue-teal */
-					rgba(0, 140, 185, 0.8) 45%,     /* Blue-teal blend */
-					rgba(0, 160, 170, 0.8) 55%,     /* Balanced teal */
-					rgba(0, 180, 150, 0.8) 65%,     /* Vivid green-teal */
-					rgba(0, 190, 135, 0.8) 75%,     /* Green-teal transition */
-					rgba(0, 200, 120, 0.8) 85%,     /* Bright fresh green */
-					rgba(15, 210, 130, 0.8) 95%,    /* Almost mint */
-					rgba(30, 220, 140, 0.8) 100%    /* Vivid mint */
+					rgba(0, 150, 180, 0.8) 0%,
+					/* Vivid primary teal */ rgba(0, 135, 190, 0.8) 15%,
+					/* Teal-blue transition */ rgba(0, 120, 200, 0.8) 30%,
+					/* Vibrant blue-teal */ rgba(0, 140, 185, 0.8) 45%,
+					/* Blue-teal blend */ rgba(0, 160, 170, 0.8) 55%,
+					/* Balanced teal */ rgba(0, 180, 150, 0.8) 65%,
+					/* Vivid green-teal */ rgba(0, 190, 135, 0.8) 75%,
+					/* Green-teal transition */ rgba(0, 200, 120, 0.8) 85%,
+					/* Bright fresh green */ rgba(15, 210, 130, 0.8) 95%,
+					/* Almost mint */ rgba(30, 220, 140, 0.8) 100% /* Vivid mint */
 				);
 				border-radius: 32px;
 				filter: blur(30px);
@@ -368,10 +398,10 @@ onMounted(() => {
 				right: 0;
 				bottom: 0;
 				background: var(--white);
-                box-shadow:
-				0px 2px 8px 0px rgba(39, 36, 41, 0.1),
-				0px 0px 2px 0px rgba(39, 36, 41, 0.1);
-                border-radius: 24px;
+				box-shadow:
+					0px 2px 8px 0px rgba(39, 36, 41, 0.1),
+					0px 0px 2px 0px rgba(39, 36, 41, 0.1);
+				border-radius: 24px;
 				z-index: -1;
 			}
 
@@ -422,20 +452,98 @@ onMounted(() => {
 }
 
 .error-message {
-	max-width: 1200px;
-	margin: 24px auto;
-	padding: 16px 24px;
-	background: #fee;
-	border: 1px solid #fcc;
-	border-radius: 8px;
-	color: #c33;
+	margin: 32px auto;
+	padding: 8px;
+	background: rgba(220, 53, 69, 0.1);
+	border: 1px solid rgba(220, 53, 69, 0.2);
+	border-radius: 12px;
+	color: #dc3545;
 	display: flex;
 	align-items: center;
 	gap: 8px;
+	position: relative;
+    font-size: 14px;
+
+	& :deep(svg path) {
+		fill: rgba(220, 53, 69, 0.2);
+		stroke: #dc3545;
+	}
+
+	.error-dismiss {
+		background: none;
+		border: none;
+		padding: 2px;
+		margin-left: auto;
+		cursor: pointer;
+		transition: all 0.2s ease;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+
+		& :deep(rect) {
+			fill: var(--neutral-900);
+		}
+
+		& :deep(path) {
+			stroke: var(--white);
+		}
+	}
+}
+
+// Error message transition styles
+.error-fade-enter-active {
+	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.error-fade-leave-active {
+	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.error-fade-enter-from {
+	opacity: 0;
+	transform: scale(0.8) translateY(-10px);
+	filter: blur(10px);
+}
+
+.error-fade-leave-to {
+	opacity: 0;
+	transform: scale(0.9) translateY(-5px);
+	filter: blur(10px);
+}
+
+.error-fade-enter-to,
+.error-fade-leave-from {
+	opacity: 1;
+	transform: scale(1) translateY(0);
+	filter: blur(0);
+}
+
+// Container item transition styles
+.container-item-enter-active {
+	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.container-item-leave-active {
+	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.container-item-enter-from {
+	opacity: 0;
+	transform: translateY(20px);
+	filter: blur(10px);
+}
+
+.container-item-leave-to {
+	opacity: 0;
+	transform: translateY(-10px);
+	filter: blur(10px);
+}
+
+.container-item-move {
+	transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
 .debug-preview {
-	max-width: 1200px;
 	margin: 24px auto;
 	padding: 16px 24px;
 	background: #fff;
@@ -472,7 +580,6 @@ onMounted(() => {
 }
 
 .loading-state {
-	max-width: 1200px;
 	margin: 0 auto;
 	padding: 40px 24px;
 
@@ -505,7 +612,6 @@ onMounted(() => {
 }
 
 .search-results {
-	max-width: 1200px;
 	margin: 0 auto;
 	padding: 40px 24px;
 
@@ -538,7 +644,6 @@ onMounted(() => {
 }
 
 .no-results {
-	max-width: 600px;
 	margin: 60px auto;
 	text-align: center;
 	padding: 0 24px;
@@ -560,8 +665,6 @@ onMounted(() => {
 		color: var(--neutral-700);
 	}
 }
-
-
 
 @media (max-width: 768px) {
 	.hotel-search-page {
