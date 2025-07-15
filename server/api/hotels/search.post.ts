@@ -143,7 +143,7 @@ export default defineEventHandler(async (event) => {
   console.log('🔑 Using API key:', apiKey.substring(0, 20) + '...');
 
   try {
-    // Get hotel rates from liteAPI
+    // Get hotel rates from liteAPI with timeout configuration
     const ratesResponse = await $fetch(apiUrl, {
       method: 'POST',
       headers: {
@@ -152,6 +152,9 @@ export default defineEventHandler(async (event) => {
         'content-type': 'application/json',
       },
       body: requestBody,
+      timeout: 30000, // 30 seconds timeout
+      retry: 2, // Retry 2 times on failure
+      retryDelay: 1000, // 1 second delay between retries
     }) as any;
 
     console.log('📦 liteAPI rates response received:', {
@@ -256,6 +259,15 @@ export default defineEventHandler(async (event) => {
       stack: error.stack?.split('\n').slice(0, 3).join('\n')
     });
 
+    // Handle timeout errors specifically
+    if (error.name === 'TimeoutError' || error.message?.includes('timeout') || error.code === 'TIMEOUT') {
+      console.error('⏱️ Request timeout - liteAPI took too long to respond');
+      throw createError({
+        statusCode: 504,
+        statusMessage: 'The hotel search is taking longer than expected. Please try again with a different city or check your search criteria.',
+      });
+    }
+
     // Provide more detailed error information
     if (error.status === 401 || error.statusCode === 401) {
       console.error('🔑 Authentication failed - check API key');
@@ -278,6 +290,15 @@ export default defineEventHandler(async (event) => {
       throw createError({
         statusCode: 404,
         statusMessage: 'liteAPI rates endpoint not found. Please check the API configuration.',
+      });
+    }
+
+    // Handle network errors and other timeout cases
+    if (error.code === 'ECONNRESET' || error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+      console.error('🌐 Network error - connection issues with liteAPI');
+      throw createError({
+        statusCode: 503,
+        statusMessage: 'Unable to connect to the hotel search service. Please check your internet connection and try again.',
       });
     }
 

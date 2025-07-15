@@ -64,6 +64,8 @@ export default defineNuxtConfig({
 			},
 		],
 	},
+
+
 });
 
 // plugins: ['~/plugins/theme.client.ts'],

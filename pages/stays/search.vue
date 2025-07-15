@@ -230,7 +230,16 @@ const handleSearch = async () => {
 
 		console.log('✅ Frontend: Search completed successfully');
 	} catch (err: any) {
-		error.value = err.message || 'Failed to search hotels';
+		// Handle different types of errors with user-friendly messages
+		if (err.statusCode === 504) {
+			error.value = 'The search is taking longer than expected. Please try again or search for a different destination.';
+		} else if (err.statusCode === 503) {
+			error.value = 'Unable to connect to the hotel search service. Please check your internet connection and try again.';
+		} else if (err.statusCode === 400) {
+			error.value = 'Please check your search criteria and try again.';
+		} else {
+			error.value = err.message || 'Failed to search hotels. Please try again.';
+		}
 		console.error('💥 Frontend: Search error:', err);
 		searchCompleted.value = true;
 	} finally {
