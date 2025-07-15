@@ -46,12 +46,25 @@ export interface LiteAPIHotelDetailsResponse {
 export const useHotelDetails = () => {
   const getHotelDetails = async (hotelId: string): Promise<Hotel> => {
     try {
+      console.log('🔍 Frontend: Fetching hotel details for ID:', hotelId);
+
       const response = await $fetch<LiteAPIHotelDetailsResponse>(`/api/hotels/${hotelId}`);
+
+      console.log('📦 Frontend: Hotel details response received:', {
+        hasData: !!response,
+        hasDataField: !!response?.data,
+        hotelId: response?.data?.id || 'unknown',
+        hotelName: response?.data?.name || 'unknown'
+      });
 
       // Transform liteAPI response to match our Hotel interface
       const hotelData = response.data;
-      console.log('Original API rating:', hotelData.rating);
-      
+      console.log('🔄 Frontend: Transforming hotel data:', {
+        originalRating: hotelData.rating,
+        imagesCount: hotelData.hotelImages?.length || 0,
+        facilitiesCount: hotelData.hotelFacilities?.length || 0
+      });
+
       const transformedHotel: Hotel = {
         id: hotelData.id,
         name: hotelData.name,
@@ -78,14 +91,30 @@ export const useHotelDetails = () => {
         }
       };
 
+      console.log('✅ Frontend: Hotel details transformation complete:', {
+        hotelId: transformedHotel.id,
+        hotelName: transformedHotel.name,
+        starRating: transformedHotel.star_rating,
+        hasPhotos: (transformedHotel.photos?.length || 0) > 0,
+        hasFacilities: (transformedHotel.hotelFacilities?.length || 0) > 0
+      });
+
       return transformedHotel;
     } catch (error: any) {
-      console.error('Error fetching hotel details:', error);
-      throw new Error(error.message || 'Failed to fetch hotel details');
+      console.error('💥 Frontend: Error fetching hotel details:', {
+        hotelId: hotelId,
+        error: error.message,
+        statusCode: error.statusCode,
+        status: error.status
+      });
+
+      // Re-throw with better error message
+      const errorMessage = error.data?.message || error.message || 'Failed to fetch hotel details';
+      throw new Error(errorMessage);
     }
   };
 
   return {
     getHotelDetails,
   };
-}; 
+};

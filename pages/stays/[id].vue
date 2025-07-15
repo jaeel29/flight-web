@@ -11,7 +11,7 @@
 			<div v-if="error" class="error-message">
 				<h3>Error Loading Hotel</h3>
 				<p>{{ error }}</p>
-				<button @click="$router.go(-1)" class="back-button">Go Back</button>
+				<Button @click="$router.go(-1)" label="Go Back" />
 			</div>
 
 			<!-- Hotel Details -->
@@ -419,8 +419,25 @@ const fetchHotelDetails = async () => {
 			ensureFirstTabActive();
 		});
 	} catch (err: any) {
-		error.value = err.message || 'Failed to load hotel details';
-		console.error('Hotel details error:', err);
+		// Handle different types of errors with user-friendly messages
+		if (err.statusCode === 504) {
+			error.value = 'Hotel details are taking longer than expected to load. Please try again.';
+		} else if (err.statusCode === 503) {
+			error.value = 'Unable to connect to the hotel service. Please check your internet connection and try again.';
+		} else if (err.statusCode === 404) {
+			error.value = `Hotel not found. The hotel with ID "${hotelId}" may have been removed or the link is invalid.`;
+		} else if (err.statusCode === 400) {
+			error.value = 'Invalid hotel ID. Please check the URL and try again.';
+		} else if (err.statusCode === 401) {
+			error.value = 'Authentication failed. Please try again later.';
+		} else {
+			error.value = err.message || 'Failed to load hotel details. Please try again.';
+		}
+		console.error('💥 Frontend: Hotel details error:', {
+			statusCode: err.statusCode,
+			message: err.message,
+			hotelId: hotelId
+		});
 	} finally {
 		isLoading.value = false;
 	}
@@ -520,12 +537,16 @@ onUnmounted(() => {
 }
 
 .error-message {
-	background-color: var(--neutral-100);
 	color: var(--headline-color);
 	padding: 32px;
 	border-radius: 8px;
 	text-align: center;
-	border: 1px solid var(--neutral-300);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 400px;
 
 	h3 {
 		margin-bottom: 16px;
