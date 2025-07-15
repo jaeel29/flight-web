@@ -111,9 +111,9 @@ export default defineEventHandler(async (event) => {
     guestNationality
   });
 
-  // Use the new liteAPI rates endpoint
+  // Use the correct liteAPI hotels endpoint
   const apiKey = config.liteApiKey;
-  const apiUrl = config.liteApiBaseUrl + '/hotels/rates';
+  const hotelsUrl = config.liteApiBaseUrl + '/data/hotels';
 
   // Validate API key
   if (!apiKey) {
@@ -123,62 +123,53 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  // Prepare the request body for the new API
-  const requestBody = {
-    occupancies: [
-      {
-        adults: adults
-      }
-    ],
-    currency,
-    guestNationality,
-    checkin,
-    checkout,
-    countryCode,
-    cityName
-  };
-
-  console.log('🚀 Making request to liteAPI rates endpoint');
-  console.log('📋 Request body:', JSON.stringify(requestBody, null, 2));
+  console.log('🚀 Step 1: Getting hotels from liteAPI hotels endpoint');
+  console.log('🌐 Hotels URL:', hotelsUrl);
   console.log('🔑 Using API key:', apiKey.substring(0, 20) + '...');
 
   try {
-    // Get hotel rates from liteAPI with timeout configuration
-    const ratesResponse = await $fetch(apiUrl, {
-      method: 'POST',
+    // Step 1: Get hotels from liteAPI hotels endpoint
+    const hotelsResponse = await $fetch(hotelsUrl, {
+      method: 'GET',
       headers: {
         'X-API-Key': apiKey,
         'accept': 'application/json',
-        'content-type': 'application/json',
       },
-      body: requestBody,
+      query: {
+        countryCode,
+        cityName,
+        limit: 20, // Limit to 20 hotels per request
+        offset: 0   // Start from the beginning
+      },
       timeout: 30000, // 30 seconds timeout
       retry: 2, // Retry 2 times on failure
       retryDelay: 1000, // 1 second delay between retries
     }) as any;
 
-    console.log('📦 liteAPI rates response received:', {
-      hasData: !!ratesResponse,
-      type: typeof ratesResponse,
-      keys: ratesResponse ? Object.keys(ratesResponse) : 'none'
+    console.log('📦 liteAPI hotels response received:', {
+      hasData: !!hotelsResponse,
+      type: typeof hotelsResponse,
+      keys: hotelsResponse ? Object.keys(hotelsResponse) : 'none'
     });
 
     // Log the actual response structure for debugging
-    if (ratesResponse) {
-      console.log('📄 Response structure:', JSON.stringify(ratesResponse, null, 2));
+    if (hotelsResponse) {
+      console.log('📄 Response structure:', JSON.stringify(hotelsResponse, null, 2));
     }
 
-    // Handle different response formats from the rates API
+    // Handle different response formats from the hotels API
     let hotels = [];
 
-    if (ratesResponse && ratesResponse.data && Array.isArray(ratesResponse.data.hotels)) {
-      hotels = ratesResponse.data.hotels;
-    } else if (ratesResponse && Array.isArray(ratesResponse.hotels)) {
-      hotels = ratesResponse.hotels;
-    } else if (ratesResponse && Array.isArray(ratesResponse)) {
-      hotels = ratesResponse;
+    if (hotelsResponse && hotelsResponse.data && Array.isArray(hotelsResponse.data.hotels)) {
+      hotels = hotelsResponse.data.hotels;
+    } else if (hotelsResponse && Array.isArray(hotelsResponse.hotels)) {
+      hotels = hotelsResponse.hotels;
+    } else if (hotelsResponse && Array.isArray(hotelsResponse.data)) {
+      hotels = hotelsResponse.data;
+    } else if (hotelsResponse && Array.isArray(hotelsResponse)) {
+      hotels = hotelsResponse;
     } else {
-      console.log('❌ Unexpected response format from rates API');
+      console.log('❌ Unexpected response format from hotels API');
       return {
         data: [],
         total: 0,
@@ -195,36 +186,42 @@ export default defineEventHandler(async (event) => {
       };
     }
 
+    // Limit results to a reasonable number (20 hotels max)
+    const limitedHotels = hotels.slice(0, 20);
+    console.log(`🔢 Limited results: ${limitedHotels.length} hotels (from ${hotels.length} total)`);
+
+    hotels = limitedHotels;
+
     // Transform the response to match our expected format
     console.log('🔄 Server: Transforming hotels data...');
     const transformedHotels = hotels.map((hotel: any, index: number) => {
       console.log(`🏨 Server: Processing hotel ${index + 1}:`, {
-        id: hotel.id || hotel.hotelId,
-        name: hotel.name || hotel.hotelName,
+        id: hotel.id,
+        name: hotel.name,
         city: hotel.city,
-        stars: hotel.stars || hotel.starRating
+        stars: hotel.stars
       });
 
-      // Handle different response formats from rates API
+      // Handle different response formats from hotels API
       return {
-        id: hotel.id || hotel.hotelId || `hotel_${index}`,
-        name: hotel.name || hotel.hotelName || 'Unnamed Hotel',
-        latitude: hotel.latitude || hotel.lat || 0,
-        longitude: hotel.longitude || hotel.lng || 0,
-        star_rating: hotel.stars || hotel.starRating || hotel.star_rating || 0,
-        address: hotel.address || hotel.location?.address || '',
+        id: hotel.id || `hotel_${index}`,
+        name: hotel.name || 'Unnamed Hotel',
+        latitude: hotel.latitude || 0,
+        longitude: hotel.longitude || 0,
+        star_rating: hotel.stars || 0,
+        address: hotel.address || '',
         city: hotel.city || cityName || '',
         country: hotel.country || countryCode || '',
-        zip_code: hotel.zipCode || hotel.zip_code || hotel.zip || '',
-        main_photo_url: hotel.main_photo_url || hotel.mainPhoto || hotel.image || '/images/hotels.png',
-        phone: hotel.phone || hotel.telephone || '',
+        zip_code: hotel.zip || '',
+        main_photo_url: hotel.main_photo || '/images/hotels.png',
+        phone: hotel.phone || '',
         fax: hotel.fax || '',
         email: hotel.email || '',
-        web: hotel.website || hotel.web || '',
-        // Add rate information if available
-        rates: hotel.rates || [],
-        minRate: hotel.minRate || null,
-        currency: hotel.currency || currency,
+        web: hotel.web || '',
+        // Basic rate information (no rates from hotels endpoint)
+        rates: [],
+        minRate: null,
+        currency: currency,
       };
     });
 
@@ -281,7 +278,7 @@ export default defineEventHandler(async (event) => {
       console.error('❌ Bad request - check parameters');
       throw createError({
         statusCode: 400,
-        statusMessage: `liteAPI error: ${error.message || 'Invalid search parameters'}. Check dates, city name, and other search criteria.`,
+        statusMessage: `liteAPI error: ${error.message || 'Invalid search parameters'}. Check city name and country code.`,
       });
     }
 
@@ -289,7 +286,7 @@ export default defineEventHandler(async (event) => {
       console.error('🔍 Not found - check endpoint URL');
       throw createError({
         statusCode: 404,
-        statusMessage: 'liteAPI rates endpoint not found. Please check the API configuration.',
+        statusMessage: 'liteAPI hotels endpoint not found. Please check the API configuration.',
       });
     }
 
