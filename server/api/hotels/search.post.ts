@@ -112,8 +112,16 @@ export default defineEventHandler(async (event) => {
   });
 
   // Use the new liteAPI rates endpoint
-  const apiKey = 'sand_dd18a757-9636-4844-a8f7-3dc27d09c1e0';
-  const apiUrl = 'https://api.liteapi.travel/v3.0/hotels/rates';
+  const apiKey = config.liteApiKey;
+  const apiUrl = config.liteApiBaseUrl + '/hotels/rates';
+
+  // Validate API key
+  if (!apiKey) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'liteAPI key not configured',
+    });
+  }
 
   // Prepare the request body for the new API
   const requestBody = {
