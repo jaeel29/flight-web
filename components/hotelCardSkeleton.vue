@@ -9,18 +9,18 @@
 			<div class="hotel-info-header-skeleton">
 				<div class="hotel-name-skeleton skeleton-shimmer"></div>
 				<div class="hotel-location-skeleton">
-					<div class="location-icon-skeleton skeleton-shimmer"></div>
-					<div class="location-text-skeleton skeleton-shimmer"></div>
+					<!-- <div class="location-icon-skeleton skeleton-shimmer"></div> -->
+					<!-- <div class="location-text-skeleton skeleton-shimmer"></div> -->
 				</div>
 
 				<div class="hotel-details-skeleton">
 					<div class="detail-item-skeleton">
-						<div class="detail-icon-skeleton skeleton-shimmer"></div>
+						<!-- <div class="detail-icon-skeleton skeleton-shimmer"></div> -->
 						<div class="detail-text-skeleton skeleton-shimmer"></div>
 					</div>
 					<div class="detail-item-skeleton">
-						<div class="detail-icon-skeleton skeleton-shimmer"></div>
-						<div class="detail-text-skeleton skeleton-shimmer"></div>
+						<!-- <div class="detail-icon-skeleton skeleton-shimmer"></div> -->
+						<!-- <div class="detail-text-skeleton skeleton-shimmer"></div> -->
 					</div>
 				</div>
 			</div>
@@ -93,7 +93,7 @@
 			height: 24px;
 			width: 70%;
 			margin-bottom: 12px;
-			border-radius: 4px;
+			border-radius: 40px;
 			background: var(--neutral-200);
 		}
 
@@ -101,7 +101,7 @@
 			display: flex;
 			align-items: center;
 			gap: 6px;
-			margin-bottom: 16px;
+			/* margin-bottom: 16px; */
 
 			.location-icon-skeleton {
 				width: 18px;
@@ -125,7 +125,7 @@
 				display: flex;
 				align-items: center;
 				gap: 8px;
-				margin-bottom: 8px;
+				/* margin-bottom: 8px; */
 
 				&:last-child {
 					margin-bottom: 0;
@@ -139,9 +139,9 @@
 				}
 
 				.detail-text-skeleton {
-					height: 14px;
-					width: 60%;
-					border-radius: 4px;
+					height: 20px;
+					width: 50%;
+					border-radius: 40px;
 					background: var(--neutral-200);
 				}
 			}

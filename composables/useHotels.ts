@@ -7,6 +7,7 @@ export interface HotelSearchParams {
   adults: number;
   currency?: string; // Default: USD
   guestNationality?: string; // Default: US
+  limit?: number; // Optional, defaults to 20 for better performance
 }
 
 export interface Hotel {
@@ -79,6 +80,7 @@ export interface HotelSearchResponse {
     adults: number;
     currency: string;
     guestNationality: string;
+    limit: number;
   };
 }
 

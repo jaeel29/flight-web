@@ -33,11 +33,11 @@ export default defineEventHandler(async (event) => {
       },
       query: {
         hotelId: hotelId,
-        timeout: 4
+        timeout: 10  // Increased from 4 to 10 seconds
       },
-      timeout: 30000, // 30 seconds timeout
-      retry: 2, // Retry 2 times on failure
-      retryDelay: 1000, // 1 second delay between retries
+      timeout: 15000, // Reduced from 30 to 15 seconds
+      retry: 1, // Reduced from 2 to 1 retry
+      retryDelay: 500, // Reduced from 1000 to 500ms
     });
 
     console.log('📦 Server: liteAPI hotel details response received:', {

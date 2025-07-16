@@ -1,11 +1,8 @@
 <template>
 	<div class="hotel-details-page">
 		<div class="container">
-			<!-- Loading State -->
-			<div v-if="isLoading" class="loading-state">
-				<div class="loading-spinner"></div>
-				<p>Loading hotel details...</p>
-			</div>
+					<!-- Loading State -->
+		<HotelDetailsSkeleton v-if="isLoading" />
 
 			<!-- Error State -->
 			<div v-if="error" class="error-message">
@@ -15,10 +12,10 @@
 			</div>
 
 			<!-- Hotel Details -->
-			<div v-if="hotel && !isLoading" class="hotel-details">
+			<div v-if="hotel && !isLoading && hotel.name" class="hotel-details">
 				<!-- Back Navigation -->
 				<div class="back-nav">
-					<button @click="$router.go(-1)" class="back-button">
+					<button @click="goBackToSearch" class="back-button">
 						<Icon name="lucide:arrow-left" class="back-icon" size="14" />
 						Go back to search
 					</button>
@@ -28,16 +25,34 @@
 				<div class="hotel-header">
 					<!-- Hotel Images Gallery -->
 					<div class="hotel-images">
-						<div class="main-image">
-							<img :src="hotel.main_photo_url || '/images/hotels.png'" :alt="hotel.name" @error="onImageError" />
+												<div class="main-image" @click="openImageCarousel(0)">
+							<div class="image-container">
+																<img
+									:src="hotel.main_photo_url || '/images/hotels.png'"
+									:alt="hotel.name || 'Hotel'"
+									@error="onImageError"
+									@load="onMainImageLoad"
+									:class="{ loaded: !mainImageLoading }"
+								/>
+								<div v-if="mainImageLoading" class="skeleton-placeholder skeleton-shimmer"></div>
+							</div>
 						</div>
-						<div class="image-grid">
-							<div v-for="(photo, index) in (hotel.photos || []).slice(0, 3)" :key="index" class="grid-image">
-								<img :src="photo" :alt="`${hotel.name} ${index + 1}`" @error="onImageError" />
+																		<div class="image-grid">
+							<div v-for="(photo, index) in (hotel.photos || []).slice(0, 3)" :key="index" class="grid-image" @click="openImageCarousel(index + 1)">
+								<div class="image-container">
+									<img
+										:src="photo"
+										:alt="`${hotel.name || 'Hotel'} ${index + 1}`"
+										@error="onImageError"
+										@load="onGridImageLoad(index)"
+										:class="{ loaded: !gridImagesLoading[index] }"
+									/>
+									<div v-if="gridImagesLoading[index]" class="skeleton-placeholder skeleton-shimmer"></div>
+								</div>
 							</div>
 							<div class="more-photos" @click="showAllPhotos">
 								<Icon name="lucide:plus" />
-								<span>All photos ({{ hotel.photos?.length || 44 }})</span>
+								<span>All photos ({{ hotel.photos?.length || 0 }})</span>
 							</div>
 						</div>
 					</div>
@@ -154,41 +169,11 @@
 
 						<!-- Rooms Tab -->
 						<div v-if="activeTab === 'rooms'" class="tab-panel">
-							<div v-if="hotel.rooms && hotel.rooms.length > 0" class="rooms-grid">
-								<div v-for="room in hotel.rooms" :key="room.room_id" class="room-card">
-									<div class="room-images" v-if="room.room_photos && room.room_photos.length > 0">
-										<img :src="room.room_photos[0]" :alt="room.room_name" @error="onImageError" />
-									</div>
-
-									<div class="room-info">
-										<h3>{{ room.room_name }}</h3>
-										<p class="room-type">{{ room.room_type }}</p>
-										<p class="room-description">{{ room.room_description }}</p>
-
-										<div v-if="room.rates && room.rates.length > 0" class="room-rates">
-											<h4>Available Rates</h4>
-											<div v-for="rate in room.rates" :key="rate.rate_id" class="rate-card">
-												<div class="rate-info">
-													<span class="rate-name">{{ rate.rate_name }}</span>
-													<span class="rate-price">{{ rate.rate_currency }} {{ rate.rate_per_night }}/night</span>
-												</div>
-												<div class="rate-details">
-													<p v-if="rate.rate_comments">{{ rate.rate_comments }}</p>
-													<div class="meal-info">
-														<span v-if="rate.rate_breakfast">Breakfast: {{ rate.rate_breakfast }}</span>
-														<span v-if="rate.rate_lunch">Lunch: {{ rate.rate_lunch }}</span>
-														<span v-if="rate.rate_dinner">Dinner: {{ rate.rate_dinner }}</span>
-														<span v-if="rate.rate_all_inclusive">All Inclusive</span>
-													</div>
-												</div>
-											</div>
-										</div>
-									</div>
-								</div>
-							</div>
-							<div v-else class="no-rooms">
-								<p>No room information available</p>
-							</div>
+							<RoomRates
+								:hotel="hotel"
+								:hotel-id="hotelId"
+								:search-params="searchParams"
+							/>
 						</div>
 
 						<!-- Pricing Tab -->
@@ -223,21 +208,33 @@
 				</div>
 			</div>
 		</div>
+
+		<!-- Image Carousel Modal -->
+		<ImageCarousel
+			v-model:visible="showImageCarousel"
+			:images="carouselImages"
+			:initial-index="currentImageIndex"
+			@close="closeImageCarousel"
+		/>
 	</div>
 </template>
 
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue';
-import { useHead, useRoute } from '#imports';
-import { useLiteAPI } from '~/composables/useLiteAPI';
-import type { Hotel } from '~/composables/useLiteAPI';
+import { useHead, useRoute, useRouter } from '#imports';
+import { useHotelDetails } from '~/composables/useHotelDetails';
+import type { Hotel } from '~/composables/useHotels';
+import ImageCarousel from '~/components/ImageCarousel.vue';
+import HotelDetailsSkeleton from '~/components/HotelDetailsSkeleton.vue';
+import RoomRates from '~/components/RoomRates.vue';
 
 // Get route parameter
 const route = useRoute();
+const router = useRouter();
 const hotelId = route.params.id as string;
 
 // Composables
-const { getHotelDetails } = useLiteAPI();
+const { getHotelDetails } = useHotelDetails();
 
 // Reactive state
 const isLoading = ref(false);
@@ -246,9 +243,38 @@ const hotel = ref<Hotel | null>(null);
 const activeTab = ref('overview');
 const tabNavRef = ref<HTMLElement | null>(null);
 
+// Search params for room rates
+const searchParams = ref<{
+  checkin: string;
+  checkout: string;
+  adults: number;
+  currency: string;
+  guestNationality: string;
+  countryCode: string;
+  city: string;
+}>({
+  checkin: '',
+  checkout: '',
+  adults: 2,
+  currency: 'USD',
+  guestNationality: 'US',
+  countryCode: '',
+  city: ''
+});
+
+// Add image loading states
+const mainImageLoading = ref(true);
+const gridImagesLoading = ref<boolean[]>([]);
+const roomImagesLoading = ref<{[key: string]: boolean}>({});
+
+// Image carousel state
+const showImageCarousel = ref(false);
+const currentImageIndex = ref(0);
+const carouselImages = ref<string[]>([]);
+
 // Tab configuration
 const tabs = [
-	{ id: 'overview', label: 'Overview' },
+	// { id: 'overview', label: 'Overview' },
 	{ id: 'rooms', label: 'Rooms' },
 	{ id: 'pricing', label: 'Pricing' },
 ];
@@ -391,12 +417,30 @@ const fetchHotelDetails = async () => {
 		return;
 	}
 
+	// Add performance monitoring
+	const startTime = performance.now();
+	console.log('⏱️ Starting hotel details fetch at:', new Date().toISOString());
+
 	isLoading.value = true;
 	error.value = '';
 
 	try {
 		const response = await getHotelDetails(hotelId);
+
+		// Log performance metrics
+		const endTime = performance.now();
+		const loadTime = endTime - startTime;
+		console.log(`⚡ Hotel details loaded in ${loadTime.toFixed(2)}ms`);
+
 		hotel.value = response;
+
+		// Initialize image loading states
+		console.log('Initializing image loading states');
+		console.log('Hotel photos:', response.photos);
+		console.log('Main photo URL:', response.main_photo_url);
+		mainImageLoading.value = true;
+		initializeGridImagesLoading();
+		initializeRoomImagesLoading();
 
 		// Debug: Check amenities data
 		console.log('Hotel data:', response);
@@ -419,6 +463,11 @@ const fetchHotelDetails = async () => {
 			ensureFirstTabActive();
 		});
 	} catch (err: any) {
+		// Log error performance
+		const endTime = performance.now();
+		const loadTime = endTime - startTime;
+		console.error(`❌ Hotel details failed after ${loadTime.toFixed(2)}ms`);
+
 		// Handle different types of errors with user-friendly messages
 		if (err.statusCode === 504) {
 			error.value = 'Hotel details are taking longer than expected to load. Please try again.';
@@ -436,12 +485,17 @@ const fetchHotelDetails = async () => {
 		console.error('💥 Frontend: Hotel details error:', {
 			statusCode: err.statusCode,
 			message: err.message,
-			hotelId: hotelId
+			hotelId: hotelId,
+			loadTime: performance.now() - startTime
 		});
 	} finally {
 		isLoading.value = false;
 	}
 };
+
+
+
+
 
 // Handle image error
 const onImageError = (event: Event) => {
@@ -449,10 +503,89 @@ const onImageError = (event: Event) => {
 	target.src = '/images/hotels.png';
 };
 
+// Handle main image load
+const onMainImageLoad = () => {
+	console.log('Main image loaded');
+	mainImageLoading.value = false;
+};
+
+// Handle grid image load
+const onGridImageLoad = (index: number) => {
+	console.log(`Grid image ${index} loaded`);
+	if (gridImagesLoading.value[index] !== undefined) {
+		gridImagesLoading.value[index] = false;
+	}
+};
+
+// Initialize grid images loading states
+const initializeGridImagesLoading = () => {
+	const photosCount = hotel.value?.photos?.length || 0;
+	const imagesToShow = Math.min(photosCount, 3);
+	console.log(`Initializing ${imagesToShow} grid images loading states`);
+	gridImagesLoading.value = Array(imagesToShow).fill(true);
+};
+
+// Handle room image load
+const onRoomImageLoad = (roomId: string) => {
+	roomImagesLoading.value[roomId] = false;
+};
+
+// Initialize room images loading states
+const initializeRoomImagesLoading = () => {
+	if (hotel.value?.rooms) {
+		const loadingStates: {[key: string]: boolean} = {};
+		hotel.value.rooms.forEach(room => {
+			if (room.room_photos && room.room_photos.length > 0) {
+				loadingStates[room.room_id] = true;
+			}
+		});
+		roomImagesLoading.value = loadingStates;
+	}
+};
+
 // Show all photos modal
 const showAllPhotos = () => {
-	// TODO: Implement photo gallery modal
-	console.log('Show all photos modal');
+	openImageCarousel(0);
+};
+
+// Image carousel functions
+const openImageCarousel = (imageIndex: number = 0) => {
+	if (hotel.value?.photos && hotel.value.photos.length > 0) {
+		carouselImages.value = hotel.value.photos;
+		currentImageIndex.value = Math.max(0, Math.min(imageIndex, hotel.value.photos.length - 1));
+		showImageCarousel.value = true;
+	} else {
+		console.warn('No photos available for carousel');
+	}
+};
+
+const closeImageCarousel = () => {
+	showImageCarousel.value = false;
+};
+
+// Navigate back to search page with preserved search parameters
+const goBackToSearch = () => {
+	// Check if we have search parameters in the current route
+	const currentQuery = route.query;
+
+	if (currentQuery.city || currentQuery.checkin || currentQuery.checkout) {
+		// Navigate to search page with preserved parameters
+		router.push({
+			path: '/stays/search',
+			query: {
+				city: currentQuery.city,
+				checkin: currentQuery.checkin,
+				checkout: currentQuery.checkout,
+				adults: currentQuery.adults,
+				currency: currentQuery.currency,
+				guestNationality: currentQuery.guestNationality,
+				countryCode: currentQuery.countryCode
+			}
+		});
+	} else {
+		// Fallback to regular back navigation
+		router.go(-1);
+	}
 };
 
 // Watch for activeTab changes to update indicator
@@ -470,6 +603,22 @@ const ensureFirstTabActive = () => {
 // Initialize on mount
 onMounted(() => {
 	fetchHotelDetails();
+
+	// Check for search parameters in query string
+	const query = route.query;
+	if (query.checkin && query.checkout && query.countryCode) {
+		searchParams.value = {
+			checkin: query.checkin as string,
+			checkout: query.checkout as string,
+			adults: parseInt(query.adults as string) || 2,
+			currency: query.currency as string || 'USD',
+			guestNationality: query.guestNationality as string || 'US',
+			countryCode: query.countryCode as string,
+			city: query.city as string || ''
+		};
+
+
+	}
 
 	// Initialize tab indicator after DOM is ready with multiple attempts
 	const initializeIndicator = () => {
@@ -507,34 +656,9 @@ onUnmounted(() => {
 	padding: 32px;
 }
 
-.loading-state {
-	text-align: center;
-	padding: 60px 20px;
 
-	.loading-spinner {
-		width: 40px;
-		height: 40px;
-		border: 4px solid var(--neutral-300);
-		border-top: 4px solid var(--neutral-900);
-		border-radius: 50%;
-		animation: spin 1s linear infinite;
-		margin: 0 auto 16px;
-	}
 
-	p {
-		color: var(--body-color);
-		font-size: 16px;
-	}
-}
 
-@keyframes spin {
-	0% {
-		transform: rotate(0deg);
-	}
-	100% {
-		transform: rotate(360deg);
-	}
-}
 
 .error-message {
 	color: var(--headline-color);
@@ -617,11 +741,34 @@ onUnmounted(() => {
 			grid-row: 1 / 3;
 			grid-column: 1 / 2;
 
-			img {
+			.image-container {
+				position: relative;
 				width: 100%;
 				height: 100%;
-				object-fit: cover;
+				overflow: hidden;
 				border-radius: 12px;
+
+				img {
+					width: 100%;
+					height: 100%;
+					object-fit: cover;
+					transition: opacity 0.3s ease;
+					z-index: 2;
+					position: relative;
+					transition: all 0.3s ease;
+
+					&.loaded {
+						opacity: 1;
+					}
+
+					&:not(.loaded) {
+						opacity: 0;
+					}
+				}
+
+				.skeleton-placeholder {
+					border-radius: 12px;
+				}
 			}
 		}
 
@@ -631,11 +778,34 @@ onUnmounted(() => {
 			.grid-image {
 				position: relative;
 
-				img {
+				.image-container {
+					position: relative;
 					width: 100%;
 					height: 100%;
-					object-fit: cover;
+					overflow: hidden;
 					border-radius: 8px;
+
+					img {
+						width: 100%;
+						height: 100%;
+						object-fit: cover;
+						transition: opacity 0.3s ease;
+						z-index: 2;
+						position: relative;
+						transition: all 0.3s ease;
+
+						&.loaded {
+							opacity: 1;
+						}
+
+						&:not(.loaded) {
+							opacity: 0;
+						}
+					}
+
+					.skeleton-placeholder {
+						border-radius: 8px;
+					}
 				}
 
 				&:first-child {
@@ -1004,9 +1174,8 @@ onUnmounted(() => {
 	.tab-nav {
         display: flex;
         align-items: center;
-        gap: 16px;
+        gap: 4px;
         position: relative;
-        border-radius: 50px;
 
         .tab-indicator {
             position: absolute;
@@ -1092,92 +1261,7 @@ onUnmounted(() => {
 	}
 }
 
-.rooms-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-	gap: 24px;
 
-	.room-card {
-		border: 1px solid var(--neutral-300);
-		border-radius: 8px;
-		overflow: hidden;
-
-		.room-images {
-			img {
-				width: 100%;
-				height: 200px;
-				object-fit: cover;
-			}
-		}
-
-		.room-info {
-			padding: 16px;
-
-			h3 {
-				color: var(--headline-color);
-				margin-bottom: 8px;
-			}
-
-			.room-type {
-				color: var(--body-color);
-				font-size: 14px;
-				margin-bottom: 8px;
-			}
-
-			.room-description {
-				color: var(--body-color);
-				margin-bottom: 16px;
-			}
-
-			.room-rates {
-				h4 {
-					color: var(--headline-color);
-					margin-bottom: 12px;
-				}
-
-				.rate-card {
-					border: 1px solid var(--neutral-300);
-					border-radius: 4px;
-					padding: 12px;
-					margin-bottom: 8px;
-
-					.rate-info {
-						display: flex;
-						justify-content: space-between;
-						align-items: center;
-						margin-bottom: 8px;
-
-						.rate-name {
-							font-weight: 500;
-							color: var(--headline-color);
-						}
-
-						.rate-price {
-							font-weight: 600;
-							color: var(--headline-color);
-						}
-					}
-
-					.rate-details {
-						.meal-info {
-							display: flex;
-							gap: 12px;
-							flex-wrap: wrap;
-
-							span {
-								font-size: 12px;
-								background: var(--neutral-200);
-								padding: 2px 6px;
-								border-radius: 4px;
-								color: var(--body-color);
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-}
 
 .pricing-details {
 	.pricing-breakdown {
@@ -1231,6 +1315,42 @@ onUnmounted(() => {
 	color: var(--body-color);
 }
 
+.skeleton-placeholder {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	background: var(--neutral-200);
+	border-radius: 8px;
+	z-index: 1;
+}
+
+
+
+// Make hotel images clickable
+.hotel-images {
+	.main-image,
+	.grid-image {
+		cursor: pointer;
+		transition: transform 0.3s ease;
+
+		&:hover .image-container img {
+			transform: scale(1.02);
+		}
+	}
+
+	.more-photos {
+		cursor: pointer;
+		transition: all 0.3s ease;
+
+		&:hover .image-container img {
+			transform: scale(1.05);
+		}
+	}
+}
+
+// Responsive design
 @media (max-width: 768px) {
 	.hotel-header {
 		gap: 24px;
@@ -1305,8 +1425,6 @@ onUnmounted(() => {
 		grid-template-columns: 1fr;
 	}
 
-	.rooms-grid {
-		grid-template-columns: 1fr;
-	}
+
 }
 </style>

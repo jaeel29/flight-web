@@ -2,7 +2,12 @@
 export default defineNuxtConfig({
 	compatibilityDate: '2024-11-01',
 	devtools: { enabled: false },
-	modules: ['@nuxt/icon', '@vueuse/nuxt', '@nuxt/image', '@pinia/nuxt', '@vueuse/motion/nuxt'],
+	modules: ['@nuxt/icon', '@vueuse/nuxt', '@nuxt/image', '@pinia/nuxt', '@vueuse/motion/nuxt', 'nuxt-mapbox'],
+
+	// Mapbox configuration
+	mapbox: {
+		accessToken: process.env.MAPBOX_ACCESS_TOKEN || 'MAPBOX_TOKEN_REMOVED'
+	},
 
 	// Runtime configuration for API keys and environment variables
 	runtimeConfig: {

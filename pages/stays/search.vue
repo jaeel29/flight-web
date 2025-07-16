@@ -85,12 +85,73 @@
 				<!-- Search Results -->
 				<div v-if="hotels.length > 0 && !isLoading" key="results" class="search-results">
 					<div class="results-header">
-						<h2>{{ hotels.length }} Hotels Found in {{ searchParams.cityName }}</h2>
-						<!-- <p>{{ searchParams.cityName || 'All cities' }}</p> -->
+						<div class="results-info">
+							<h2>{{ hotels.length }} Hotels Found in {{ searchParams.cityName }}</h2>
+							<p class="results-note">Showing top {{ hotels.length }} hotels for better performance</p>
+						</div>
+
+						<!-- View Toggle -->
+						<div class="view-toggle">
+							<button
+								@click="toggleView('list')"
+								:class="['view-toggle-btn', { active: currentView === 'list' }]"
+							>
+								<Icon name="lucide:list" />
+								List only
+							</button>
+							<button
+								@click="toggleView('map')"
+								:class="['view-toggle-btn', { active: currentView === 'map' }]"
+							>
+								<Icon name="lucide:map" />
+								Map
+							</button>
+						</div>
 					</div>
 
-					<div class="hotels-grid">
-						<HotelCard v-for="hotel in hotels" :key="hotel.id" :hotel="hotel" @view-details="viewHotelDetails" />
+					<!-- List View -->
+					<div v-if="currentView === 'list'" class="hotels-grid">
+						<HotelCard
+							v-for="hotel in hotels"
+							:key="hotel.id"
+							:hotel="hotel"
+							:search-params="{
+								checkin: searchParams.checkin,
+								checkout: searchParams.checkout,
+								adults: searchParams.adults,
+								currency: 'USD',
+								guestNationality: 'US',
+								countryCode: resolvedCountryCode,
+								city: searchParams.cityName
+							}"
+							@view-details="viewHotelDetails"
+						/>
+					</div>
+
+					<!-- Map View -->
+					<div v-if="currentView === 'map'" class="hotels-map">
+						<!-- Debug info -->
+						<!-- <div v-if="hotels.length > 0" class="debug-info" style="background: #f0f0f0; padding: 10px; margin-bottom: 10px;">
+							<p><strong>Debug Info:</strong></p>
+							<p>Total hotels: {{ hotels.length }}</p>
+							<p>First hotel: {{ hotels[0]?.name }} ({{ hotels[0]?.latitude }}, {{ hotels[0]?.longitude }})</p>
+							<p>Sample hotel data: {{ JSON.stringify(hotels[0], null, 2) }}</p>
+						</div> -->
+
+						<ClientOnly>
+							<HotelMapView
+								:hotels="hotels"
+								:selected-hotel-id="selectedHotelId"
+								@hotel-selected="handleHotelSelected"
+								@view-details="handleViewDetails"
+							/>
+							<template #fallback>
+								<div class="map-loading">
+									<div class="loading-spinner"></div>
+									<p>Loading map...</p>
+								</div>
+							</template>
+						</ClientOnly>
 					</div>
 				</div>
 
@@ -108,13 +169,14 @@
 
 <script lang="ts" setup>
 import { ref, reactive, onMounted } from 'vue';
-import { useHead, useRouter } from '#imports';
+import { useHead, useRouter, useRoute } from '#imports';
 import { useHotels } from '~/composables/useHotels';
 import type { HotelSearchParams, Hotel } from '~/composables/useHotels';
 import type { PassengersType } from '~/types/search';
 import Button from '~/components/button.vue';
 import HotelCard from '~/components/hotelCard.vue';
 import HotelCardSkeleton from '~/components/hotelCardSkeleton.vue';
+import HotelMapView from '~/components/HotelMapView.vue';
 
 // SEO and meta
 useHead({
@@ -125,12 +187,14 @@ useHead({
 // Composables
 const { searchHotels: searchHotelsAPI } = useHotels();
 const router = useRouter();
+const route = useRoute();
 
 // Reactive state
 const isLoading = ref(false);
 const error = ref('');
 const hotels = ref<Hotel[]>([]);
 const searchCompleted = ref(false);
+const resolvedCountryCode = ref<string>('');
 
 // Search parameters
 const searchParams = reactive<HotelSearchParams>({
@@ -148,6 +212,10 @@ const passengers = ref<PassengersType>({
 	infantsOnLap: 0,
 	students: 0,
 });
+
+// View toggle state
+const currentView = ref<'list' | 'map'>('list');
+const selectedHotelId = ref<string | null>(null);
 
 // Set default dates (today and tomorrow)
 const setDefaultDates = () => {
@@ -219,6 +287,10 @@ const handleSearch = async () => {
 
 	console.log('📅 Frontend: Parsed dates - checkin:', checkin, 'checkout:', checkout);
 
+	// Update searchParams with the parsed dates
+	searchParams.checkin = checkin;
+	searchParams.checkout = checkout;
+
 	// Prepare search parameters for the new API
 	const searchData = {
 		cityName: searchParams.cityName,
@@ -227,6 +299,7 @@ const handleSearch = async () => {
 		adults: passengers.value.adults || 2,
 		currency: 'USD',
 		guestNationality: 'US',
+		limit: 20, // Limit to 20 hotels for better performance
 	};
 
 	console.log('✅ Frontend: Search data prepared:', JSON.stringify(searchData, null, 2));
@@ -241,9 +314,16 @@ const handleSearch = async () => {
 		console.log('🏨 Frontend: Hotels count:', response.data?.length || 0);
 
 		hotels.value = response.data || [];
+		// Store the countryCode from the response for use in hotel rates
+		if (response.searchParams?.countryCode) {
+			resolvedCountryCode.value = response.searchParams.countryCode;
+		}
 		searchCompleted.value = true;
 
 		console.log('✅ Frontend: Search completed successfully');
+
+		// Update the URL with search parameters for back navigation
+		updateSearchUrl();
 	} catch (err: any) {
 		// Handle different types of errors with user-friendly messages
 		if (err.statusCode === 504) {
@@ -277,7 +357,21 @@ const testQuickSearch = () => {
 
 // View hotel details
 const viewHotelDetails = (hotelId: string) => {
-	router.push(`/stays/${hotelId}`);
+	// Pass search parameters to hotel details page for room rates
+	const query = {
+		checkin: searchParams.checkin,
+		checkout: searchParams.checkout,
+		adults: searchParams.adults.toString(),
+		currency: 'USD',
+		guestNationality: 'US',
+		countryCode: resolvedCountryCode.value || '',
+		city: searchParams.cityName || ''
+	};
+
+	router.push({
+		path: `/stays/${hotelId}`,
+		query
+	});
 };
 
 // Clear error function
@@ -285,16 +379,93 @@ const clearError = () => {
 	error.value = '';
 };
 
+// View toggle functions
+const toggleView = (view: 'list' | 'map') => {
+	currentView.value = view;
+	if (view === 'map') {
+		console.log('Switching to map view');
+		console.log('Hotels data:', hotels.value.length);
+		console.log('Hotels sample:', hotels.value.slice(0, 3));
+	}
+};
+
+// Handle hotel selection from map
+const handleHotelSelected = (hotelId: string | null) => {
+	selectedHotelId.value = hotelId;
+};
+
+// Handle view hotel details
+const handleViewDetails = (hotel: Hotel) => {
+	viewHotelDetails(hotel.id);
+};
+
 // No need for image error handler since it's in the component
+
+// Restore search state from query parameters
+const restoreSearchState = () => {
+	const query = route.query;
+
+	console.log('🔄 Restoring search state from query:', query);
+
+	// Restore city name
+	if (query.city) {
+		searchParams.cityName = query.city as string;
+	}
+
+	// Restore dates
+	if (query.checkin && query.checkout) {
+		const checkin = query.checkin as string;
+		const checkout = query.checkout as string;
+		dateRange.value = `${checkin} → ${checkout}`;
+		searchParams.checkin = checkin;
+		searchParams.checkout = checkout;
+	}
+
+	// Restore adults count
+	if (query.adults) {
+		const adults = parseInt(query.adults as string) || 2;
+		searchParams.adults = adults;
+		passengers.value.adults = adults;
+	}
+
+	// Store country code if available
+	if (query.countryCode) {
+		resolvedCountryCode.value = query.countryCode as string;
+	}
+
+	// If we have the minimum required parameters, automatically search
+	if (searchParams.cityName && searchParams.checkin && searchParams.checkout) {
+		console.log('✅ Auto-searching with restored parameters');
+		handleSearch();
+	}
+};
+
+// Update search function to also update the URL
+const updateSearchUrl = () => {
+	const query = {
+		...route.query,
+		city: searchParams.cityName,
+		checkin: searchParams.checkin,
+		checkout: searchParams.checkout,
+		adults: searchParams.adults.toString(),
+		currency: 'USD',
+		guestNationality: 'US',
+		countryCode: resolvedCountryCode.value
+	};
+
+	// Update the URL without navigating
+	router.replace({ query });
+};
 
 // Initialize with example search
 onMounted(() => {
-	// Set default dates for better UX
-	setDefaultDates();
+	// First try to restore search state from query parameters
+	restoreSearchState();
 
-	// You can uncomment this to auto-search on page load
-	// searchParams.cityName = 'New York';
-	// handleSearch();
+	// If no search state was restored, set default dates
+	if (!dateRange.value) {
+		setDefaultDates();
+	}
 });
 </script>
 
@@ -384,8 +555,8 @@ onMounted(() => {
 					/* Bright fresh green */ rgba(15, 210, 130, 0.8) 95%,
 					/* Almost mint */ rgba(30, 220, 140, 0.8) 100% /* Vivid mint */
 				);
-				border-radius: 32px;
-				filter: blur(30px);
+				border-radius: 20px;
+				filter: blur(20px);
 				z-index: -1;
 				opacity: 0.8;
 			}
@@ -617,18 +788,67 @@ onMounted(() => {
 
 	.results-header {
 		margin-bottom: 32px;
-		text-align: center;
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
 
-		h2 {
-			font-family: var(--font-libre);
-			font-size: 24px;
-			color: var(--headline-color);
-			margin-bottom: 8px;
+		.results-info {
+			text-align: left;
+
+			h2 {
+				font-family: var(--font-libre);
+				font-size: 24px;
+				color: var(--headline-color);
+				margin-bottom: 8px;
+			}
+
+			p {
+				color: var(--neutral-600);
+				font-size: 14px;
+			}
+
+			.results-note {
+				color: var(--neutral-500);
+				font-size: 13px;
+				font-style: italic;
+			}
 		}
 
-		p {
-			color: var(--neutral-600);
-			font-size: 14px;
+		.view-toggle {
+			display: flex;
+			background: var(--neutral-200);
+			border-radius: 8px;
+			padding: 4px;
+
+			.view-toggle-btn {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				padding: 8px 16px;
+				background: none;
+				border: none;
+				border-radius: 6px;
+				cursor: pointer;
+				font-size: 14px;
+				font-weight: 500;
+				color: var(--body-color);
+				transition: all 0.2s ease;
+
+				&:hover {
+					background: var(--neutral-300);
+				}
+
+				&.active {
+					background: var(--white);
+					color: var(--headline-color);
+					box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+				}
+
+				svg {
+					width: 16px;
+					height: 16px;
+				}
+			}
 		}
 	}
 
@@ -639,6 +859,39 @@ onMounted(() => {
 
 		@media (max-width: 768px) {
 			grid-template-columns: 1fr;
+		}
+	}
+
+	.hotels-map {
+		height: 600px;
+		margin-top: 24px;
+		border-radius: 16px;
+		overflow: hidden;
+		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+
+		.map-loading {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			height: 100%;
+			background: var(--neutral-100);
+			color: var(--body-color);
+
+			.loading-spinner {
+				width: 24px;
+				height: 24px;
+				border: 2px solid var(--neutral-300);
+				border-top: 2px solid var(--primary-500);
+				border-radius: 50%;
+				animation: spin 1s linear infinite;
+				margin-bottom: 12px;
+			}
+
+			@keyframes spin {
+				0% { transform: rotate(0deg); }
+				100% { transform: rotate(360deg); }
+			}
 		}
 	}
 }
@@ -675,6 +928,30 @@ onMounted(() => {
 
 	.search-results {
 		padding: 32px 16px;
+
+		.results-header {
+			flex-direction: column;
+			gap: 16px;
+			align-items: stretch;
+
+			.results-info {
+				text-align: center;
+			}
+
+			.view-toggle {
+				justify-content: center;
+
+				.view-toggle-btn {
+					flex: 1;
+					justify-content: center;
+					max-width: 120px;
+				}
+			}
+		}
+
+		.hotels-map {
+			height: 400px;
+		}
 	}
 
 	.error-message {

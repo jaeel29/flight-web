@@ -44,8 +44,19 @@ export interface LiteAPIHotelDetailsResponse {
 }
 
 export const useHotelDetails = () => {
+  // Simple in-memory cache for hotel details
+  const hotelCache = new Map<string, { data: Hotel; timestamp: number }>();
+  const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes in milliseconds
+
   const getHotelDetails = async (hotelId: string): Promise<Hotel> => {
     try {
+      // Check if hotel is in cache and still valid
+      const cached = hotelCache.get(hotelId);
+      if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+        console.log('🚀 Frontend: Using cached hotel details for ID:', hotelId);
+        return cached.data;
+      }
+
       console.log('🔍 Frontend: Fetching hotel details for ID:', hotelId);
 
       const response = await $fetch<LiteAPIHotelDetailsResponse>(`/api/hotels/${hotelId}`);
@@ -62,41 +73,61 @@ export const useHotelDetails = () => {
       console.log('🔄 Frontend: Transforming hotel data:', {
         originalRating: hotelData.rating,
         imagesCount: hotelData.hotelImages?.length || 0,
-        facilitiesCount: hotelData.hotelFacilities?.length || 0
+        facilitiesCount: hotelData.hotelFacilities?.length || 0,
+        hasImages: !!hotelData.hotelImages,
+        hasName: !!hotelData.name,
+        hasAddress: !!hotelData.address
       });
+
+      // Validate required fields
+      if (!hotelData.id || !hotelData.name) {
+        console.error('❌ Frontend: Invalid hotel data - missing required fields:', {
+          hasId: !!hotelData.id,
+          hasName: !!hotelData.name,
+          data: hotelData
+        });
+        throw new Error('Invalid hotel data received from API');
+      }
 
       const transformedHotel: Hotel = {
         id: hotelData.id,
         name: hotelData.name,
-        latitude: hotelData.latitude,
-        longitude: hotelData.longitude,
-        star_rating: Math.min(Math.max(Math.round(hotelData.rating), 1), 5),
-        address: hotelData.address,
-        city: hotelData.city,
-        country: hotelData.country,
+        latitude: hotelData.latitude || 0,
+        longitude: hotelData.longitude || 0,
+        star_rating: Math.min(Math.max(Math.round(hotelData.rating || 3), 1), 5),
+        address: hotelData.address || '',
+        city: hotelData.city || '',
+        country: hotelData.country || '',
         zip_code: '', // Not provided in liteAPI response
-        main_photo_url: hotelData.hotelImages.find(img => img.defaultImage)?.url ||
-                       hotelData.hotelImages[0]?.url || '/images/hotels.png',
-        phone: hotelData.phone,
-        fax: hotelData.fax,
-        email: hotelData.email,
-        web: hotelData.web,
+        main_photo_url: hotelData.hotelImages?.find(img => img.defaultImage)?.url ||
+                       hotelData.hotelImages?.[0]?.url || '/images/hotels.png',
+        phone: hotelData.phone || '',
+        fax: hotelData.fax || '',
+        email: hotelData.email || '',
+        web: hotelData.web || '',
         // Transform hotelImages to photos array
-        photos: hotelData.hotelImages.map(img => img.url),
-        hotelFacilities: hotelData.hotelFacilities || hotelData.amenities,
+        photos: hotelData.hotelImages?.map(img => img.url) || [],
+        hotelFacilities: hotelData.hotelFacilities || hotelData.amenities || [],
         reviews: {
-          score: hotelData.rating,
+          score: hotelData.rating || 0,
           count: hotelData.reviewCount || 0,
-          comments: hotelData.hotelImportantInformation
+          comments: hotelData.hotelImportantInformation || []
         }
       };
+
+      // Cache the transformed hotel data
+      hotelCache.set(hotelId, {
+        data: transformedHotel,
+        timestamp: Date.now()
+      });
 
       console.log('✅ Frontend: Hotel details transformation complete:', {
         hotelId: transformedHotel.id,
         hotelName: transformedHotel.name,
         starRating: transformedHotel.star_rating,
         hasPhotos: (transformedHotel.photos?.length || 0) > 0,
-        hasFacilities: (transformedHotel.hotelFacilities?.length || 0) > 0
+        hasFacilities: (transformedHotel.hotelFacilities?.length || 0) > 0,
+        cached: true
       });
 
       return transformedHotel;

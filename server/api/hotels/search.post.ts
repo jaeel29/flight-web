@@ -164,7 +164,8 @@ export default defineEventHandler(async (event) => {
     checkout,
     adults = 2,
     currency = 'USD',
-    guestNationality = 'US'
+    guestNationality = 'US',
+    limit = 20
   } = body;
   let { countryCode } = body;
 
@@ -214,7 +215,8 @@ export default defineEventHandler(async (event) => {
     checkout,
     adults,
     currency,
-    guestNationality
+    guestNationality,
+    limit
   });
 
   console.log('🚀 Step 1: Getting hotels from liteAPI hotels endpoint');
@@ -312,14 +314,20 @@ export default defineEventHandler(async (event) => {
     });
 
     console.log('✅ Server: Transformation complete');
+
+    // Apply limit for better performance
+    const limitedHotels = transformedHotels.slice(0, limit);
+
     console.log('📊 Server: Returning response:', {
       totalHotels: transformedHotels.length,
-      firstHotel: transformedHotels[0]?.name || 'None'
+      limitedHotels: limitedHotels.length,
+      limit: limit,
+      firstHotel: limitedHotels[0]?.name || 'None'
     });
 
     return {
-      data: transformedHotels,
-      total: transformedHotels.length,
+      data: limitedHotels,
+      total: limitedHotels.length,
       searchParams: {
         cityName,
         countryCode,
@@ -327,7 +335,8 @@ export default defineEventHandler(async (event) => {
         checkout,
         adults,
         currency,
-        guestNationality
+        guestNationality,
+        limit
       }
     };
 

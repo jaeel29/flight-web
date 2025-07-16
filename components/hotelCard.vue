@@ -1,5 +1,5 @@
 <template>
-	<div class="hotel-card" @click.stop="$emit('view-details', hotel.id)" >
+	<div class="hotel-card" @click.stop="handleCardClick" @auxclick.stop="handleCardClick">
 		<div class="hotel-image">
 			<!-- Shimmer placeholder -->
 			<div v-if="isImageLoading" class="image-placeholder">
@@ -16,7 +16,7 @@
 
 			<div v-if="hotel.star_rating" class="hotel-rating">
 				<span class="stars">{{ '★'.repeat(hotel.star_rating) }}</span>
-				<span class="rating-text">{{ hotel.star_rating }} Star</span>
+				<!-- <span class="rating-text">{{ hotel.star_rating }}</span> -->
 			</div>
 		</div>
 
@@ -25,21 +25,28 @@
 				<h3>{{ hotel.name }}</h3>
 				<p class="hotel-location">
 					<Icon name="icons:location" size="18" />
-					{{ hotel.address }}
-					<span v-if="hotel.city">, {{ hotel.city }}</span>
-					<span v-if="hotel.country">, {{ hotel.country }}</span>
+					{{ hotel.address }}, {{ hotel?.city }}
 				</p>
+			</div>
 
-				<!-- <div class="hotel-details">
-					<div v-if="hotel.phone" class="detail-item">
-						<Icon name="icons:phone" />
-						<span>{{ hotel.phone }}</span>
+			<div class="price-container">
+				<Transition name="price-transition" mode="out-in">
+					<div v-if="isPriceLoading" key="skeleton" class="price-skeleton">
+						<div class="skeleton-price">
+							<div class="shimmer-effect"></div>
+						</div>
 					</div>
-					<div v-if="hotel.email" class="detail-item">
-						<Icon name="icons:email" />
-						<span>{{ hotel.email }}</span>
+					<div v-else-if="displayPrice" key="price" class="price-info">
+						<span class="price-value">
+							${{ displayPrice.amount }}
+						</span>
+						<span class="price-label">Price per night</span>
+						<span v-if="priceError" class="price-error">{{ priceError }}</span>
 					</div>
-				</div> -->
+					<div v-else key="no-price" class="price-info">
+						<span v-if="priceError" class="price-error">{{ priceError }}</span>
+					</div>
+				</Transition>
 			</div>
 
 			<!-- <div class="hotel-actions">
@@ -50,35 +57,116 @@
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import Button from '~/components/button.vue';
 import type { Hotel } from '~/composables/useLiteAPI';
+import type { PriceAmount } from '~/types/hotels';
+import { useHotelRates } from '~/composables/useHotelRates';
 
 // Props
-defineProps<{
+const props = defineProps<{
 	hotel: Hotel;
+	searchParams?: {
+		checkin: string;
+		checkout: string;
+		adults: number;
+		children?: number;
+		currency?: string;
+		guestNationality?: string;
+		countryCode?: string;
+		city?: string;
+	};
 }>();
 
 // Emits
-defineEmits<{
+const emit = defineEmits<{
 	click: [];
-	'view-details': [hotelId: string];
+	'view-details': [hotelId: string, event?: MouseEvent];
 }>();
 
-// Image loading state
-const isImageLoading = ref(true);
+// Handle card click with event
+const handleCardClick = (event: MouseEvent) => {
+	emit('view-details', props.hotel.id, event);
+};
 
-// Handle image load
+// Composables
+const { fetchSingleHotelRate } = useHotelRates();
+
+// State
+const isImageLoading = ref(true);
+const isPriceLoading = ref(false);
+const hotelPrice = ref<PriceAmount | null>(null);
+const priceError = ref<string | null>(null);
+
+// Computed
+const displayPrice = computed(() => {
+	if (hotelPrice.value) {
+		return {
+			amount: hotelPrice.value.amount,
+			currency: hotelPrice.value.currency
+		};
+	}
+	// Return null when no price is available
+	return null;
+});
+
+
+
+// Methods
 const onImageLoad = () => {
 	isImageLoading.value = false;
 };
 
-// Handle image error
 const onImageError = (event: Event) => {
 	const target = event.target as HTMLImageElement;
 	target.src = '/images/hotels.png';
 	isImageLoading.value = false;
 };
+
+const fetchPrice = async () => {
+	if (!props.searchParams) {
+		console.log('No search params provided for hotel rates');
+		return;
+	}
+
+	try {
+		isPriceLoading.value = true;
+		priceError.value = null;
+
+		const ratesRequest = {
+			checkin: props.searchParams.checkin,
+			checkout: props.searchParams.checkout,
+			currency: props.searchParams.currency || 'USD',
+			guestNationality: props.searchParams.guestNationality || 'US',
+			countryCode: props.searchParams.countryCode || 'US',
+			occupancies: [
+				{
+					adults: props.searchParams.adults,
+					...(props.searchParams.children && props.searchParams.children > 0
+						? { children: props.searchParams.children }
+						: {}
+					)
+				}
+			]
+		};
+
+		const price = await fetchSingleHotelRate(props.hotel.id, ratesRequest);
+		hotelPrice.value = price;
+
+	} catch (error: any) {
+		console.error('Error fetching hotel rates:', error);
+		priceError.value = error.message || 'Failed to load price';
+	} finally {
+		isPriceLoading.value = false;
+	}
+};
+
+// Lifecycle
+onMounted(() => {
+	if (props.searchParams) {
+		fetchPrice();
+	}
+});
 </script>
 
 <style scoped lang="scss">
@@ -159,7 +247,8 @@ const onImageError = (event: Event) => {
 
 			.stars {
 				color: #ffd700;
-				margin-right: 4px;
+				font-size: 12px;
+				/* margin-right: 4px; */
 			}
 		}
 	}
@@ -168,7 +257,9 @@ const onImageError = (event: Event) => {
 		padding: 24px;
 		flex: 1;
 		display: flex;
-		flex-direction: column;
+		/* flex-direction: column; */
+		gap: 24px;
+
 
 		.hotel-info-header {
 			flex: 1;
@@ -209,9 +300,88 @@ const onImageError = (event: Event) => {
 			}
 		}
 
-		.hotel-actions {
-			.cta {
-				width: 100%;
+		.price-container {
+
+			.price-skeleton {
+				display: flex;
+				flex-direction: column;
+				align-items: flex-end;
+				gap: 8px;
+
+				.skeleton-price {
+					position: relative;
+					width: 80px;
+					height: 26px;
+					background: var(--neutral-200);
+					border-radius: 40px;
+					overflow: hidden;
+
+					.shimmer-effect {
+						position: absolute;
+						top: 0;
+						left: 0;
+						right: 0;
+						bottom: 0;
+						background: linear-gradient(
+							90deg,
+							transparent,
+							rgba(255, 255, 255, 0.6),
+							transparent
+						);
+						animation: shimmer 1.5s infinite;
+					}
+				}
+
+
+			}
+
+			.price-info {
+				display: flex;
+				flex-direction: column;
+				align-items: flex-end;
+
+				.price-label {
+					font-size: 12px;
+					color: var(--neutral-600);
+				}
+
+				.price-value {
+					font-size: 22px;
+					font-weight: 600;
+					color: var(--headline-color);
+					transition: opacity 0.3s ease;
+				}
+
+				.price-error {
+					font-size: 11px;
+					color: var(--error-color, #dc2626);
+					margin-top: 2px;
+				}
+			}
+
+			// Transition styles
+			.price-transition-enter-active,
+			.price-transition-leave-active {
+				transition: all 0.4s ease;
+			}
+
+			.price-transition-enter-from {
+				opacity: 0;
+				filter: blur(8px);
+				transform: translateY(8px);
+			}
+
+			.price-transition-leave-to {
+				opacity: 0;
+				filter: blur(8px);
+				transform: translateY(-8px);
+			}
+
+			.price-transition-enter-to,
+			.price-transition-leave-from {
+				opacity: 1;
+				filter: blur(0px);
+				transform: translateY(0);
 			}
 		}
 	}
