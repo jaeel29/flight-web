@@ -571,7 +571,7 @@ const goBackToSearch = () => {
 	if (currentQuery.city || currentQuery.checkin || currentQuery.checkout) {
 		// Navigate to search page with preserved parameters
 		router.push({
-			path: '/stays/search',
+			path: '/stays',
 			query: {
 				city: currentQuery.city,
 				checkin: currentQuery.checkin,

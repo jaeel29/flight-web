@@ -23,7 +23,7 @@
 						Flights
 					</NuxtLink>
 					<NuxtLink
-						to="/stays/search"
+						to="/stays"
 						:class="['tab', { active: isStaysActive }]"
 						@click="updateBackground"
 					>
