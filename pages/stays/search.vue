@@ -91,19 +91,21 @@
 						</div>
 
 						<!-- View Toggle -->
-						<div class="view-toggle">
+						<div class="view-toggle" ref="viewToggleRef">
+							<div
+								class="view-toggle-indicator"
+								:style="viewToggleBackgroundStyle"
+							></div>
 							<button
 								@click="toggleView('list')"
 								:class="['view-toggle-btn', { active: currentView === 'list' }]"
 							>
-								<Icon name="lucide:list" />
-								List only
+								Cards
 							</button>
 							<button
 								@click="toggleView('map')"
 								:class="['view-toggle-btn', { active: currentView === 'map' }]"
 							>
-								<Icon name="lucide:map" />
 								Map
 							</button>
 						</div>
@@ -168,7 +170,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { useHead, useRouter, useRoute } from '#imports';
 import { useHotels } from '~/composables/useHotels';
 import type { HotelSearchParams, Hotel } from '~/composables/useHotels';
@@ -216,6 +218,15 @@ const passengers = ref<PassengersType>({
 // View toggle state
 const currentView = ref<'list' | 'map'>('list');
 const selectedHotelId = ref<string | null>(null);
+const viewToggleRef = ref<HTMLElement | null>(null);
+
+// View toggle background styling
+const viewToggleBackgroundStyle = ref({
+	transform: 'translateX(0px)',
+	width: '0px',
+	height: '0px',
+	opacity: '1'
+});
 
 // Set default dates (today and tomorrow)
 const setDefaultDates = () => {
@@ -379,9 +390,50 @@ const clearError = () => {
 	error.value = '';
 };
 
+// Get active view toggle index
+const getActiveViewToggleIndex = () => {
+	return currentView.value === 'list' ? 0 : 1;
+};
+
+// Update view toggle indicator position
+const updateViewToggleIndicator = () => {
+	nextTick(() => {
+		const container = viewToggleRef.value;
+		if (!container) {
+			console.warn('View toggle container not found');
+			return;
+		}
+
+		const toggleButtons = container.querySelectorAll('.view-toggle-btn');
+		const activeIndex = getActiveViewToggleIndex();
+		const activeButton = toggleButtons[activeIndex] as HTMLElement;
+
+		if (!activeButton) {
+			console.warn('No active view toggle button found for index:', activeIndex);
+			return;
+		}
+
+		const containerRect = container.getBoundingClientRect();
+		const buttonRect = activeButton.getBoundingClientRect();
+
+		// Calculate position accounting for container padding (4px)
+		const translateX = buttonRect.left - containerRect.left - 4;
+		const width = buttonRect.width;
+		const height = buttonRect.height;
+
+		viewToggleBackgroundStyle.value = {
+			transform: `translateX(${translateX}px)`,
+			width: `${width}px`,
+			height: `${height}px`,
+			opacity: '1'
+		};
+	});
+};
+
 // View toggle functions
 const toggleView = (view: 'list' | 'map') => {
 	currentView.value = view;
+	updateViewToggleIndicator();
 	if (view === 'map') {
 		console.log('Switching to map view');
 		console.log('Hotels data:', hotels.value.length);
@@ -457,6 +509,11 @@ const updateSearchUrl = () => {
 	router.replace({ query });
 };
 
+// Watch for currentView changes to update indicator
+watch(currentView, () => {
+	updateViewToggleIndicator();
+});
+
 // Initialize with example search
 onMounted(() => {
 	// First try to restore search state from query parameters
@@ -466,6 +523,27 @@ onMounted(() => {
 	if (!dateRange.value) {
 		setDefaultDates();
 	}
+
+	// Initialize view toggle indicator after DOM is ready
+	const initializeViewToggleIndicator = () => {
+		if (viewToggleRef.value) {
+			updateViewToggleIndicator();
+		} else {
+			setTimeout(initializeViewToggleIndicator, 50);
+		}
+	};
+
+	nextTick(() => {
+		setTimeout(initializeViewToggleIndicator, 100);
+	});
+
+	// Update view toggle indicator on window resize
+	window.addEventListener('resize', updateViewToggleIndicator);
+});
+
+// Cleanup on unmount
+onUnmounted(() => {
+	window.removeEventListener('resize', updateViewToggleIndicator);
 });
 </script>
 
@@ -816,9 +894,34 @@ onMounted(() => {
 
 		.view-toggle {
 			display: flex;
-			background: var(--neutral-200);
-			border-radius: 8px;
+			align-items: center;
+			gap: 4px;
+			position: relative;
+			border: 1px solid var(--neutral-200);
 			padding: 4px;
+			border-radius: 50px;
+
+			.view-toggle-indicator {
+				position: absolute;
+				top: 4px;
+				left: 4px;
+				background: var(--primary-500);
+				border-radius: 50px;
+				transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+				z-index: 1;
+				pointer-events: none;
+				transform-origin: left top;
+
+				&::before {
+					content: '';
+					position: absolute;
+					top: 0;
+					left: 0;
+					right: 0;
+					bottom: 0;
+					border-radius: 50px;
+				}
+			}
 
 			.view-toggle-btn {
 				display: flex;
@@ -827,21 +930,21 @@ onMounted(() => {
 				padding: 8px 16px;
 				background: none;
 				border: none;
-				border-radius: 6px;
+				border-radius: 50px;
 				cursor: pointer;
 				font-size: 14px;
 				font-weight: 500;
 				color: var(--body-color);
-				transition: all 0.2s ease;
+				transition: all 0.3s ease;
+				position: relative;
+				z-index: 2;
 
-				&:hover {
-					background: var(--neutral-300);
+				&:hover:not(.active) {
+					color: var(--headline-color);
 				}
 
 				&.active {
-					background: var(--white);
-					color: var(--headline-color);
-					box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+					color: var(--white);
 				}
 
 				svg {
@@ -863,11 +966,10 @@ onMounted(() => {
 	}
 
 	.hotels-map {
-		height: 600px;
+		height: 800px;
 		margin-top: 24px;
 		border-radius: 16px;
 		overflow: hidden;
-		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
 
 		.map-loading {
 			display: flex;
