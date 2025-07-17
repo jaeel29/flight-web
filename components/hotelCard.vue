@@ -170,6 +170,7 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+
 .hotel-card {
 	background: var(--white);
 	border-radius: 16px;
@@ -195,6 +196,16 @@ onMounted(() => {
 		position: relative;
 		height: 220px;
 		overflow: hidden;
+
+		// Tablet styles (below desktop breakpoint)
+		@media screen and (max-width: $br-desktop) {
+			height: 200px;
+		}
+
+		// Mobile styles (below tablet breakpoint)
+		@media screen and (max-width: $br-tablet) {
+			height: 180px;
+		}
 
 		.image-placeholder {
 			position: absolute;
@@ -245,10 +256,23 @@ onMounted(() => {
 			backdrop-filter: blur(4px);
 			z-index: 2;
 
+			// Mobile styles (below tablet breakpoint)
+			@media screen and (max-width: $br-tablet) {
+				top: 10px;
+				right: 10px;
+				padding: 4px 8px;
+				font-size: 11px;
+			}
+
 			.stars {
 				color: #ffd700;
 				font-size: 12px;
 				/* margin-right: 4px; */
+
+				// Mobile styles (below tablet breakpoint)
+				@media screen and (max-width: $br-tablet) {
+					font-size: 11px;
+				}
 			}
 		}
 	}
@@ -283,6 +307,38 @@ onMounted(() => {
 			font-weight: 400;
 		}
 
+		// Tablet styles (below desktop breakpoint)
+		@media screen and (max-width: $br-desktop) {
+			padding: 20px;
+			gap: 20px;
+
+			h3 {
+				font-size: 18px;
+				margin-bottom: 10px;
+			}
+
+			.hotel-location {
+				font-size: 13px;
+			}
+		}
+
+		// Mobile styles (below tablet breakpoint)
+		@media screen and (max-width: $br-tablet) {
+			padding: 16px;
+			gap: 16px;
+			flex-direction: column;
+
+			h3 {
+				font-size: 16px;
+				margin-bottom: 8px;
+			}
+
+			.hotel-location {
+				font-size: 12px;
+				gap: 4px;
+			}
+		}
+
 		.hotel-details {
 			margin-bottom: 20px;
 
@@ -301,6 +357,10 @@ onMounted(() => {
 		}
 
 		.price-container {
+			// Mobile styles (below tablet breakpoint)
+			@media screen and (max-width: $br-tablet) {
+				align-self: flex-start;
+			}
 
 			.price-skeleton {
 				display: flex;
@@ -340,6 +400,11 @@ onMounted(() => {
 				flex-direction: column;
 				align-items: flex-end;
 
+				// Mobile styles (below tablet breakpoint)
+				@media screen and (max-width: $br-tablet) {
+					align-items: flex-start;
+				}
+
 				.price-label {
 					font-size: 12px;
 					color: var(--neutral-600);
@@ -350,6 +415,16 @@ onMounted(() => {
 					font-weight: 600;
 					color: var(--headline-color);
 					transition: opacity 0.3s ease;
+
+					// Tablet styles (below desktop breakpoint)
+					@media screen and (max-width: $br-desktop) {
+						font-size: 20px;
+					}
+
+					// Mobile styles (below tablet breakpoint)
+					@media screen and (max-width: $br-tablet) {
+						font-size: 18px;
+					}
 				}
 
 				.price-error {

@@ -42,11 +42,12 @@ export default defineNuxtConfig({
 		autoImports: ['defineStore', 'storeToRefs'], // Optional: Enables auto-imports for Pinia
 	},
 	css: [
-		'~/assets/styles/reset.css',
-		'~/assets/styles/colors.css',
-		'~/assets/styles/main.css',
-		'~/assets/styles/typography.css',
-		'~/assets/styles/layout.css',
+		'~/assets/css/reset.css',
+		'~/assets/css/colors.css',
+		// '~/assets/css/breakpoints.scss',
+		'~/assets/css/main.css',
+		'~/assets/css/typography.css',
+		'~/assets/css/layout.css',
 		'~/assets/css/input.css',
 	],
 	icon: {
@@ -70,12 +71,16 @@ export default defineNuxtConfig({
 		],
 	},
 
+	vite: {
+		css: {
+		  preprocessorOptions: {
+			scss: {
+			  additionalData: '@import "~/assets/css/breakpoints.scss";'
+			}
+		  }
+		}
+	  }
+
 
 });
 
-// plugins: ['~/plugins/theme.client.ts'],
-// alias: {
-// 	'@assets': path.resolve(__dirname, 'assets'),
-// 	'@components': path.resolve(__dirname, 'components'),
-// },
-// css: ['@assets/styles/colors.css', '@assets/styles/reset.css', '@assets/styles/main.css'],

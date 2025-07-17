@@ -554,14 +554,20 @@ onUnmounted(() => {
 	.container {
 		max-width: 1200px;
 		margin: 0 auto;
+		padding: 0 24px;
         transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+		@media (max-width: $br-tablet) {
+			padding: 0 12px;
+		}
+
+		@media (max-width: $br-mobile) {
+			padding: 0 8px;
+		}
 	}
 }
 
 .search-header {
-	margin: 24px 0;
-	padding: 60px 24px 40px;
-	border: 1px solid var(--neutral-100);
 	background-color: var(--white);
 	border-radius: 32px;
 	min-height: 400px;
@@ -571,20 +577,49 @@ onUnmounted(() => {
 	align-items: center;
 	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
+	@media (max-width: $br-tablet) {
+		margin: 16px 0;
+		padding: 40px 20px 32px;
+		min-height: 350px;
+		border-radius: 24px;
+	}
+
+	@media (max-width: $br-mobile) {
+		margin: 12px 0;
+		padding: 32px 16px 24px;
+		min-height: 300px;
+		border-radius: 20px;
+	}
+
 	.header-content {
 		max-width: 1200px;
 		margin: 0 auto;
 		text-align: center;
 		margin-bottom: 40px;
 
+		@media (max-width: $br-tablet) {
+			margin-bottom: 32px;
+		}
+
+		@media (max-width: $br-mobile) {
+			margin-bottom: 24px;
+		}
+
 		h1 {
 			font-family: var(--font-libre);
 			font-size: 36px;
 			font-weight: 700;
 			color: var(--headline-color);
+			margin-bottom: 12px;
 
-			@media (max-width: 768px) {
-				font-size: 36px;
+			@media (max-width: $br-tablet) {
+				font-size: 32px;
+				margin-bottom: 10px;
+			}
+
+			@media (max-width: $br-mobile) {
+				font-size: 28px;
+				margin-bottom: 8px;
 			}
 		}
 
@@ -594,8 +629,12 @@ onUnmounted(() => {
 			margin: 0;
 			color: var(--body-color);
 
-			@media (max-width: 768px) {
-				font-size: 18px;
+			@media (max-width: $br-tablet) {
+				font-size: 15px;
+			}
+
+			@media (max-width: $br-mobile) {
+				font-size: 14px;
 			}
 		}
 	}
@@ -603,14 +642,22 @@ onUnmounted(() => {
 	.search-form {
 		max-width: 1200px;
 		margin: 0 auto;
-		padding: 20px;
 		z-index: 10;
+		width: 100%;
+
+		@media (max-width: $br-tablet) {
+			padding: 16px;
+		}
+
+		@media (max-width: $br-mobile) {
+			padding: 12px;
+		}
 
 		.search-inputs {
 			position: relative;
 			z-index: 0;
 			display: grid;
-			grid-template-columns: 2fr 1.5fr 1fr auto auto;
+			grid-template-columns: 2fr 1.5fr 1fr auto;
 			gap: 16px;
 			align-items: end;
 			padding: 24px;
@@ -623,15 +670,15 @@ onUnmounted(() => {
 				background: linear-gradient(
 					90deg,
 					rgba(0, 150, 180, 0.8) 0%,
-					/* Vivid primary teal */ rgba(0, 135, 190, 0.8) 15%,
-					/* Teal-blue transition */ rgba(0, 120, 200, 0.8) 30%,
-					/* Vibrant blue-teal */ rgba(0, 140, 185, 0.8) 45%,
-					/* Blue-teal blend */ rgba(0, 160, 170, 0.8) 55%,
-					/* Balanced teal */ rgba(0, 180, 150, 0.8) 65%,
-					/* Vivid green-teal */ rgba(0, 190, 135, 0.8) 75%,
-					/* Green-teal transition */ rgba(0, 200, 120, 0.8) 85%,
-					/* Bright fresh green */ rgba(15, 210, 130, 0.8) 95%,
-					/* Almost mint */ rgba(30, 220, 140, 0.8) 100% /* Vivid mint */
+					 rgba(0, 135, 190, 0.8) 15%,
+					 rgba(0, 120, 200, 0.8) 30%,
+					 rgba(0, 140, 185, 0.8) 45%,
+					 rgba(0, 160, 170, 0.8) 55%,
+					 rgba(0, 180, 150, 0.8) 65%,
+					 rgba(0, 190, 135, 0.8) 75%,
+					 rgba(0, 200, 120, 0.8) 85%,
+					 rgba(15, 210, 130, 0.8) 95%,
+					 rgba(30, 220, 140, 0.8) 100%
 				);
 				border-radius: 20px;
 				filter: blur(20px);
@@ -654,13 +701,27 @@ onUnmounted(() => {
 				z-index: -1;
 			}
 
-			@media (max-width: 968px) {
+			@media (max-width: $br-desktop) {
 				grid-template-columns: 1fr 1fr;
 				gap: 16px;
+				padding: 20px;
 			}
 
-			@media (max-width: 640px) {
+			@media (max-width: $br-tablet) {
 				grid-template-columns: 1fr;
+				gap: 16px;
+				padding: 20px;
+			}
+
+			@media (max-width: $br-mobile) {
+				grid-template-columns: 1fr;
+				gap: 12px;
+				padding: 16px;
+
+				&::before {
+					top: 0px;
+					left: 0px;
+				}
 			}
 
 			.input-group {
@@ -670,10 +731,18 @@ onUnmounted(() => {
 				position: relative;
 				z-index: 1;
 
+				@media (max-width: $br-mobile) {
+					gap: 6px;
+				}
+
 				label {
 					font-size: 14px;
 					font-weight: 500;
 					color: var(--neutral-600);
+
+					@media (max-width: $br-mobile) {
+						font-size: 13px;
+					}
 				}
 
 				// Ensure InputSearch components work properly
@@ -696,13 +765,28 @@ onUnmounted(() => {
 					z-index: 1000;
 				}
 			}
+
+			// Style the search button for better mobile experience
+			:deep(.btn) {
+				@media (max-width: $br-desktop) {
+					grid-column: 1 / -1;
+					justify-self: center;
+					min-width: 200px;
+					max-width: 300px;
+				}
+
+				@media (max-width: $br-mobile) {
+					width: 100%;
+					max-width: none;
+				}
+			}
 		}
 	}
 }
 
 .error-message {
 	margin: 32px auto;
-	padding: 8px;
+	padding: 16px;
 	background: rgba(220, 53, 69, 0.1);
 	border: 1px solid rgba(220, 53, 69, 0.2);
 	border-radius: 12px;
@@ -712,6 +796,20 @@ onUnmounted(() => {
 	gap: 8px;
 	position: relative;
     font-size: 14px;
+
+	@media (max-width: $br-tablet) {
+		margin: 24px auto;
+		padding: 12px;
+		font-size: 13px;
+	}
+
+	@media (max-width: $br-mobile) {
+		margin: 16px auto;
+		padding: 12px;
+		font-size: 13px;
+		align-items: flex-start;
+		gap: 6px;
+	}
 
 	& :deep(svg path) {
 		fill: rgba(220, 53, 69, 0.2);
@@ -728,6 +826,11 @@ onUnmounted(() => {
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		flex-shrink: 0;
+
+		@media (max-width: $br-mobile) {
+			padding: 4px;
+		}
 
 		& :deep(rect) {
 			fill: var(--neutral-900);
@@ -792,60 +895,56 @@ onUnmounted(() => {
 	transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-.debug-preview {
-	margin: 24px auto;
-	padding: 16px 24px;
-	background: #fff;
-	border-radius: 8px;
-	border: 1px solid var(--neutral-300);
-
-	.debug-content {
-		h3 {
-			font-family: var(--font-libre);
-			font-size: 20px;
-			color: var(--headline-color);
-			margin-bottom: 16px;
-		}
-
-		.debug-grid {
-			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-			gap: 12px;
-
-			.debug-item {
-				display: flex;
-				align-items: center;
-				gap: 8px;
-				font-size: 14px;
-				color: var(--neutral-700);
-
-				strong {
-					font-weight: 600;
-					color: var(--neutral-800);
-				}
-			}
-		}
-	}
-}
-
 .loading-state {
 	margin: 0 auto;
 	padding: 40px 24px;
 
+	@media (max-width: $br-tablet) {
+		padding: 32px 20px;
+	}
+
+	@media (max-width: $br-mobile) {
+		padding: 24px 16px;
+	}
+
 	.loading-header {
 		text-align: center;
 		margin-bottom: 32px;
+
+		@media (max-width: $br-tablet) {
+			margin-bottom: 24px;
+		}
+
+		@media (max-width: $br-mobile) {
+			margin-bottom: 20px;
+		}
 
 		h2 {
 			font-family: var(--font-libre);
 			font-size: 24px;
 			color: var(--headline-color);
 			margin-bottom: 8px;
+
+			@media (max-width: $br-tablet) {
+				font-size: 22px;
+			}
+
+			@media (max-width: $br-mobile) {
+				font-size: 20px;
+			}
 		}
 
 		p {
 			color: var(--body-color);
 			font-size: 16px;
+
+			@media (max-width: $br-tablet) {
+				font-size: 15px;
+			}
+
+			@media (max-width: $br-mobile) {
+				font-size: 14px;
+			}
 		}
 	}
 
@@ -854,15 +953,28 @@ onUnmounted(() => {
 		grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
 		gap: 24px;
 
-		@media (max-width: 768px) {
+		@media (max-width: $br-tablet) {
+			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+			gap: 20px;
+		}
+
+		@media (max-width: $br-mobile) {
 			grid-template-columns: 1fr;
+			gap: 16px;
 		}
 	}
 }
 
 .search-results {
 	margin: 0 auto;
-	padding: 40px 24px;
+
+	@media (max-width: $br-tablet) {
+		padding: 32px 20px;
+	}
+
+	@media (max-width: $br-mobile) {
+		padding: 24px 16px;
+	}
 
 	.results-header {
 		margin-bottom: 32px;
@@ -870,25 +982,59 @@ onUnmounted(() => {
 		justify-content: space-between;
 		align-items: flex-start;
 
+		@media (max-width: $br-tablet) {
+			flex-direction: column;
+			gap: 20px;
+			align-items: center;
+			text-align: center;
+			margin-bottom: 24px;
+		}
+
+		@media (max-width: $br-mobile) {
+			gap: 16px;
+			margin-bottom: 20px;
+		}
+
 		.results-info {
 			text-align: left;
+
+			@media (max-width: $br-tablet) {
+				text-align: center;
+			}
 
 			h2 {
 				font-family: var(--font-libre);
 				font-size: 24px;
 				color: var(--headline-color);
 				margin-bottom: 8px;
+
+				@media (max-width: $br-tablet) {
+					font-size: 22px;
+				}
+
+				@media (max-width: $br-mobile) {
+					font-size: 20px;
+					margin-bottom: 6px;
+				}
 			}
 
 			p {
 				color: var(--neutral-600);
 				font-size: 14px;
+
+				@media (max-width: $br-mobile) {
+					font-size: 13px;
+				}
 			}
 
 			.results-note {
 				color: var(--neutral-500);
 				font-size: 13px;
 				font-style: italic;
+
+				@media (max-width: $br-mobile) {
+					font-size: 12px;
+				}
 			}
 		}
 
@@ -900,6 +1046,16 @@ onUnmounted(() => {
 			border: 1px solid var(--neutral-200);
 			padding: 4px;
 			border-radius: 50px;
+			align-self: center;
+
+			@media (max-width: $br-tablet) {
+				align-self: center;
+			}
+
+			@media (max-width: $br-mobile) {
+				width: 100%;
+				max-width: 280px;
+			}
 
 			.view-toggle-indicator {
 				position: absolute;
@@ -939,6 +1095,13 @@ onUnmounted(() => {
 				position: relative;
 				z-index: 2;
 
+				@media (max-width: $br-mobile) {
+					flex: 1;
+					justify-content: center;
+					font-size: 13px;
+					padding: 10px 16px;
+				}
+
 				&:hover:not(.active) {
 					color: var(--headline-color);
 				}
@@ -950,6 +1113,11 @@ onUnmounted(() => {
 				svg {
 					width: 16px;
 					height: 16px;
+
+					@media (max-width: $br-mobile) {
+						width: 14px;
+						height: 14px;
+					}
 				}
 			}
 		}
@@ -960,8 +1128,14 @@ onUnmounted(() => {
 		grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
 		gap: 24px;
 
-		@media (max-width: 768px) {
+		@media (max-width: $br-tablet) {
+			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+			gap: 20px;
+		}
+
+		@media (max-width: $br-mobile) {
 			grid-template-columns: 1fr;
+			gap: 16px;
 		}
 	}
 
@@ -970,6 +1144,18 @@ onUnmounted(() => {
 		margin-top: 24px;
 		border-radius: 16px;
 		overflow: hidden;
+
+		@media (max-width: $br-tablet) {
+			height: 600px;
+			margin-top: 20px;
+			border-radius: 12px;
+		}
+
+		@media (max-width: $br-mobile) {
+			height: 400px;
+			margin-top: 16px;
+			border-radius: 8px;
+		}
 
 		.map-loading {
 			display: flex;
@@ -988,6 +1174,11 @@ onUnmounted(() => {
 				border-radius: 50%;
 				animation: spin 1s linear infinite;
 				margin-bottom: 12px;
+
+				@media (max-width: $br-mobile) {
+					width: 20px;
+					height: 20px;
+				}
 			}
 
 			@keyframes spin {
@@ -1003,61 +1194,68 @@ onUnmounted(() => {
 	text-align: center;
 	padding: 0 24px;
 
+	@media (max-width: $br-tablet) {
+		margin: 48px auto;
+		padding: 0 20px;
+	}
+
+	@media (max-width: $br-mobile) {
+		margin: 32px auto;
+		padding: 0 16px;
+	}
+
 	h3 {
 		color: var(--headline-color);
 		margin: 16px 0 12px;
 		font-size: 24px;
+
+		@media (max-width: $br-tablet) {
+			font-size: 22px;
+		}
+
+		@media (max-width: $br-mobile) {
+			font-size: 20px;
+			margin: 12px 0 8px;
+		}
 	}
 
 	p {
 		color: var(--neutral-600);
 		margin-bottom: 8px;
 		line-height: 1.5;
+
+		@media (max-width: $br-mobile) {
+			font-size: 14px;
+			margin-bottom: 6px;
+		}
 	}
 
 	.suggestion {
 		font-weight: 500;
 		color: var(--neutral-700);
+
+		@media (max-width: $br-mobile) {
+			font-size: 14px;
+		}
 	}
 }
 
-@media (max-width: 768px) {
-	.hotel-search-page {
-		.search-header {
-			padding: 40px 16px 32px;
-		}
-	}
+// Additional responsive improvements
+@media (max-width: $br-mobile) {
+	.search-header {
+		.search-form {
+			.search-inputs {
+				// Ensure all inputs stack vertically on mobile
+				display: flex;
+				flex-direction: column;
+				gap: 16px;
 
-	.search-results {
-		padding: 32px 16px;
-
-		.results-header {
-			flex-direction: column;
-			gap: 16px;
-			align-items: stretch;
-
-			.results-info {
-				text-align: center;
-			}
-
-			.view-toggle {
-				justify-content: center;
-
-				.view-toggle-btn {
-					flex: 1;
-					justify-content: center;
-					max-width: 120px;
+				.input-group {
+					width: 100%;
 				}
 			}
 		}
-
-		.hotels-map {
-			height: 400px;
-		}
-	}
-
-	.error-message {
-		margin: 16px;
 	}
 }
 </style>
+
