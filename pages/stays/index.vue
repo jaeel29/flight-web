@@ -86,8 +86,8 @@
 				<div v-if="hotels.length > 0 && !isLoading" key="results" class="search-results">
 					<div class="results-header">
 						<div class="results-info">
-							<h2>{{ hotels.length }} Hotels Found in {{ searchParams.cityName }}</h2>
-							<p class="results-note">Showing top {{ hotels.length }} hotels for better performance</p>
+							<h2>{{ visibleHotelsCount }} Hotels Found in {{ searchParams.cityName }}</h2>
+							<p class="results-note">Showing {{ visibleHotelsCount }} of {{ hotels.length }} hotels with available prices</p>
 						</div>
 
 						<!-- View Toggle -->
@@ -127,6 +127,7 @@
 								city: searchParams.cityName
 							}"
 							@view-details="viewHotelDetails"
+							@hotel-hidden="handleHotelHidden"
 						/>
 					</div>
 
@@ -158,10 +159,12 @@
 				</div>
 
 				<!-- No Results -->
-				<div v-if="searchCompleted && hotels.length === 0 && !isLoading" key="no-results" class="no-results">
+				<div v-if="searchCompleted && (hotels.length === 0 || visibleHotelsCount === 0) && !isLoading" key="no-results" class="no-results">
 					<Icon name="icons:search" size="48" />
-					<h3>No hotels found</h3>
-					<p>Try searching for a different city or check your spelling.</p>
+					<h3 v-if="hotels.length === 0">No hotels found</h3>
+					<h3 v-else>No hotels with available prices</h3>
+					<p v-if="hotels.length === 0">Try searching for a different city or check your spelling.</p>
+					<p v-else>All hotels found for this search don't have available prices for the selected dates. Try different dates or search criteria.</p>
 					<p class="suggestion">Popular destinations: New York, London, Paris, Tokyo</p>
 				</div>
 			</TransitionGroup>
@@ -170,7 +173,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue';
+import { ref, reactive, onMounted, onUnmounted, nextTick, watch, computed } from 'vue';
 import { useHead, useRouter, useRoute } from '#imports';
 import { useHotels } from '~/composables/useHotels';
 import type { HotelSearchParams, Hotel } from '~/composables/useHotels';
@@ -195,6 +198,7 @@ const route = useRoute();
 const isLoading = ref(false);
 const error = ref('');
 const hotels = ref<Hotel[]>([]);
+const hiddenHotels = ref<Set<string>>(new Set());
 const searchCompleted = ref(false);
 const resolvedCountryCode = ref<string>('');
 
@@ -227,6 +231,17 @@ const viewToggleBackgroundStyle = ref({
 	height: '0px',
 	opacity: '1'
 });
+
+// Computed property for visible hotels count
+const visibleHotelsCount = computed(() => {
+	return hotels.value.length - hiddenHotels.value.size;
+});
+
+// Handler for when a hotel gets hidden
+const handleHotelHidden = (hotelId: string) => {
+	hiddenHotels.value.add(hotelId);
+	console.log(`Hotel ${hotelId} hidden due to no price. Visible hotels: ${visibleHotelsCount.value}`);
+};
 
 // Set default dates (today and tomorrow)
 const setDefaultDates = () => {
@@ -317,6 +332,7 @@ const handleSearch = async () => {
 	isLoading.value = true;
 	error.value = '';
 	searchCompleted.value = false;
+	hiddenHotels.value.clear();
 
 	try {
 		console.log('🔍 Frontend: Calling searchHotelsAPI with:', searchData);
@@ -1125,7 +1141,7 @@ onUnmounted(() => {
 
 	.hotels-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+		grid-template-columns: repeat(3, 1fr);
 		gap: 24px;
 
 		@media (max-width: $br-tablet) {

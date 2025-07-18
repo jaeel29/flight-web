@@ -1350,16 +1350,23 @@ onUnmounted(() => {
 	}
 }
 
-// Responsive design
-@media (max-width: 768px) {
+// Import breakpoints
+@import '@/assets/css/breakpoints.scss';
+
+// Mobile styles
+@media (max-width: $br-mobile) {
+	.container {
+		padding: 16px;
+	}
+
 	.hotel-header {
-		gap: 24px;
-		margin-bottom: 30px;
+		gap: 20px;
+		margin-bottom: 24px;
 
 		.hotel-images {
 			grid-template-columns: 1fr 1fr;
-			grid-template-rows: 200px 100px;
-			max-height: 300px;
+			grid-template-rows: 180px 90px;
+			max-height: 270px;
 			width: 100%;
 
 			.main-image {
@@ -1386,12 +1393,31 @@ onUnmounted(() => {
 				.more-photos {
 					grid-row: 2;
 					grid-column: 2;
+					font-size: 11px;
+					padding: 8px;
 				}
 			}
 		}
 
 		.hotel-info {
 			text-align: left;
+
+			.hotel-name-location {
+				h1 {
+					font-size: 22px;
+				}
+			}
+
+			.reviews-section {
+				.review-score-badge {
+					width: 32px;
+					height: 32px;
+
+					.score {
+						font-size: 11px;
+					}
+				}
+			}
 		}
 
 		.hotel-pricing {
@@ -1417,14 +1443,122 @@ onUnmounted(() => {
 
 	.amenities-section {
 		.amenities-grid {
-			grid-template-columns: repeat(2, 1fr);
+			grid-template-columns: 1fr;
+			gap: 16px;
 		}
 	}
 
 	.overview-grid {
 		grid-template-columns: 1fr;
+		gap: 16px;
 	}
 
+	.hotel-tabs {
+		margin-top: 24px;
 
+		.tab-nav {
+			.tab-button {
+				padding: 6px 12px;
+				font-size: 13px;
+			}
+		}
+	}
+}
+
+// Tablet styles
+@media (min-width: #{$br-mobile + 1px}) and (max-width: $br-tablet) {
+	.container {
+		padding: 24px;
+	}
+
+	.hotel-header {
+		.hotel-images {
+			grid-template-columns: 2fr 1fr;
+			grid-template-rows: 220px 200px;
+			max-height: 420px;
+
+			.main-image {
+				grid-row: 1 / 3;
+				grid-column: 1 / 2;
+			}
+
+			.image-grid {
+				.grid-image {
+					&:first-child {
+						grid-row: 1;
+						grid-column: 2;
+					}
+
+					&:nth-child(2) {
+						grid-row: 2;
+						grid-column: 2;
+					}
+
+					&:nth-child(3) {
+						display: none;
+					}
+				}
+
+				.more-photos {
+					display: none;
+				}
+			}
+		}
+
+		.hotel-info {
+			.hotel-name-location {
+				h1 {
+					font-size: 26px;
+				}
+			}
+		}
+	}
+
+	.amenities-section {
+		.amenities-grid {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 18px 30px;
+		}
+	}
+
+	.overview-grid {
+		grid-template-columns: repeat(2, 1fr);
+		gap: 20px;
+	}
+}
+
+// Desktop styles
+@media (min-width: #{$br-desktop + 1px}) {
+	.container {
+		max-width: 1400px;
+		padding: 40px;
+	}
+
+	.hotel-header {
+		.hotel-images {
+			max-height: 450px;
+			grid-template-rows: 220px 220px;
+		}
+
+		.hotel-info {
+			.hotel-name-location {
+				h1 {
+					font-size: 32px;
+				}
+			}
+		}
+	}
+
+	.amenities-section {
+		.amenities-grid {
+			grid-template-columns: repeat(4, 1fr);
+			gap: 24px 50px;
+		}
+	}
+
+	.overview-grid {
+		grid-template-columns: repeat(3, 1fr);
+		gap: 32px;
+	}
 }
 </style>

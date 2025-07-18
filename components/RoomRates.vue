@@ -239,7 +239,7 @@ defineExpose({
 
 <style scoped lang="scss">
 .room-rates {
-
+	border: 1px solid red;
 
 	.room-rates-error {
 		display: flex;

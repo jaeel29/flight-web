@@ -1,5 +1,6 @@
 <template>
-	<div class="hotel-card" @click.stop="handleCardClick" @auxclick.stop="handleCardClick">
+	<Transition name="hotel-fade" appear>
+		<div v-if="shouldShowHotel" class="hotel-card" @click.stop="handleCardClick" @auxclick.stop="handleCardClick">
 		<div class="hotel-image">
 			<!-- Shimmer placeholder -->
 			<div v-if="isImageLoading" class="image-placeholder">
@@ -54,10 +55,11 @@
 			</div> -->
 		</div>
 	</div>
+	</Transition>
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, watch } from 'vue';
 import Button from '~/components/button.vue';
 import type { Hotel } from '~/composables/useLiteAPI';
 import type { PriceAmount } from '~/types/hotels';
@@ -82,6 +84,7 @@ const props = defineProps<{
 const emit = defineEmits<{
 	click: [];
 	'view-details': [hotelId: string, event?: MouseEvent];
+	'hotel-hidden': [hotelId: string];
 }>();
 
 // Handle card click with event
@@ -108,6 +111,28 @@ const displayPrice = computed(() => {
 	}
 	// Return null when no price is available
 	return null;
+});
+
+// Computed property to determine if hotel should be visible
+const shouldShowHotel = computed(() => {
+	// If there's no search params, show the hotel (no price fetch attempted)
+	if (!props.searchParams) {
+		return true;
+	}
+	// If price is loading, show the hotel
+	if (isPriceLoading.value) {
+		return true;
+	}
+	// If there's a price, show the hotel
+	if (hotelPrice.value) {
+		return true;
+	}
+	// If there's a price error OR no price after loading completed, hide the hotel
+	if (priceError.value || (!isPriceLoading.value && !hotelPrice.value)) {
+		return false;
+	}
+	// Default to showing the hotel (fallback case)
+	return true;
 });
 
 
@@ -161,6 +186,14 @@ const fetchPrice = async () => {
 	}
 };
 
+// Watch for hotel visibility changes
+watch(shouldShowHotel, (newValue, oldValue) => {
+	// If hotel was visible and now is hidden, emit the event
+	if (oldValue === true && newValue === false) {
+		emit('hotel-hidden', props.hotel.id);
+	}
+}, { immediate: false });
+
 // Lifecycle
 onMounted(() => {
 	if (props.searchParams) {
@@ -176,7 +209,7 @@ onMounted(() => {
 	border-radius: 16px;
 	overflow: hidden;
 	/* box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1); */
-	border: 1px solid var(--neutral-200);
+	/* border: 1px solid var(--neutral-200); */
 	transition: all 0.3s ease;
 	display: flex;
 	flex-direction: column;
@@ -470,5 +503,33 @@ onMounted(() => {
 	100% {
 		transform: translateX(100%);
 	}
+}
+
+// Hotel fade transition with blur effect
+.hotel-fade-enter-active {
+	transition: all 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.hotel-fade-leave-active {
+	transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.hotel-fade-enter-from {
+	opacity: 0;
+	transform: translateY(20px) scale(0.95);
+	filter: blur(8px);
+}
+
+.hotel-fade-leave-to {
+	opacity: 0;
+	transform: translateY(-10px) scale(0.98);
+	filter: blur(12px);
+}
+
+.hotel-fade-enter-to,
+.hotel-fade-leave-from {
+	opacity: 1;
+	transform: translateY(0) scale(1);
+	filter: blur(0px);
 }
 </style>
