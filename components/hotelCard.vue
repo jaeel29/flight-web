@@ -209,7 +209,7 @@ onMounted(() => {
 	border-radius: 16px;
 	overflow: hidden;
 	/* box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1); */
-	/* border: 1px solid var(--neutral-200); */
+	border: 1px solid var(--neutral-200);
 	transition: all 0.3s ease;
 	display: flex;
 	flex-direction: column;
@@ -217,6 +217,7 @@ onMounted(() => {
 
 	&:hover {
 		transform: translateY(-4px);
+		border-color: transparent;
 		box-shadow:
 			0 4px 8px rgba(41, 41, 41, 0.06),
 			0 2px 4px rgba(41, 41, 41, 0.04),

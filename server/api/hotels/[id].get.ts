@@ -1,9 +1,21 @@
 // server/api/hotels/[id].get.ts
+
+// Simple server-side cache for hotel details
+const hotelCache = new Map<string, { data: any; timestamp: number }>();
+const CACHE_DURATION = 10 * 60 * 1000; // 10 minutes
+
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
   const hotelId = getRouterParam(event, 'id');
 
   console.log('📨 Server: Received hotel details request for ID:', hotelId);
+  
+  // Check cache first
+  const cached = hotelCache.get(hotelId);
+  if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+    console.log('⚡ Server: Using cached hotel details for ID:', hotelId);
+    return cached.data;
+  }
 
   if (!hotelId) {
     throw createError({
@@ -22,6 +34,8 @@ export default defineEventHandler(async (event) => {
 
   console.log('🔍 Server: Fetching hotel details for ID:', hotelId);
   console.log('🔑 Server: Using API key:', config.liteApiKey.substring(0, 20) + '...');
+  console.log('🌐 Server: API URL:', `${config.liteApiBaseUrl}/data/hotel`);
+  console.log('⏱️ Server: Request timeout set to 30 seconds');
 
   try {
     // Make request to liteAPI hotel details endpoint with timeout configuration
@@ -33,11 +47,11 @@ export default defineEventHandler(async (event) => {
       },
       query: {
         hotelId: hotelId,
-        timeout: 10  // Increased from 4 to 10 seconds
+        timeout: 20  // Increased to 20 seconds for slower responses
       },
-      timeout: 15000, // Reduced from 30 to 15 seconds
-      retry: 1, // Reduced from 2 to 1 retry
-      retryDelay: 500, // Reduced from 1000 to 500ms
+      timeout: 30000, // Increased to 30 seconds
+      retry: 2, // Increased back to 2 retries
+      retryDelay: 2000, // Increased to 2000ms for better spacing
     });
 
     console.log('📦 Server: liteAPI hotel details response received:', {
@@ -57,6 +71,13 @@ export default defineEventHandler(async (event) => {
     }
 
     console.log('✅ Server: Hotel details successfully fetched');
+    
+    // Cache the successful response
+    hotelCache.set(hotelId, {
+      data: response,
+      timestamp: Date.now()
+    });
+    
     return response;
 
   } catch (error: any) {
@@ -73,6 +94,11 @@ export default defineEventHandler(async (event) => {
     // Handle timeout errors specifically
     if (error.name === 'TimeoutError' || error.message?.includes('timeout') || error.code === 'TIMEOUT') {
       console.error('⏱️ Server: Request timeout - liteAPI took too long to respond');
+      console.error('⏱️ Server: Timeout details:', {
+        timeout: '30 seconds',
+        retries: 2,
+        hotelId: hotelId
+      });
       throw createError({
         statusCode: 504,
         statusMessage: 'Hotel details are taking longer than expected to load. Please try again.',

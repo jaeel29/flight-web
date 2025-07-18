@@ -53,9 +53,9 @@
 								/>
 							</div>
 
+							<!-- :disabled="isLoading || !searchParams.cityName" -->
 						<Button
 							@click="handleSearch"
-							:disabled="isLoading || !searchParams.cityName"
 							label="Search"
 							size="large"
 							variant="primary"
@@ -913,7 +913,6 @@ onUnmounted(() => {
 
 .loading-state {
 	margin: 0 auto;
-	padding: 40px 24px;
 
 	@media (max-width: $br-tablet) {
 		padding: 32px 20px;
@@ -966,7 +965,7 @@ onUnmounted(() => {
 
 	.skeleton-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+		grid-template-columns: repeat(3, 1fr);
 		gap: 24px;
 
 		@media (max-width: $br-tablet) {

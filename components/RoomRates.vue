@@ -56,7 +56,7 @@
 
 					<div class="pricing-options">
 						<div
-							v-for="(rate, index) in roomType.rates.slice(0, 2)"
+							v-for="rate in roomType.rates.slice(0, 2)"
 							:key="rate.rateId"
 							class="pricing-option"
 						>
@@ -80,7 +80,12 @@
 										<div class="price-includes">Incl tax & fees</div>
 									</div>
 
-									<Button class="book-button" variant="primary" label="Book" />
+									<Button
+										class="book-button"
+										variant="primary"
+										label="Book"
+										@click="handleBookRoom(rate, roomType)"
+									/>
 								</div>
 							</div>
 						</div>
@@ -110,9 +115,10 @@
 
 <script lang="ts" setup>
 import { ref, onMounted, nextTick } from 'vue';
+import { useRouter } from 'vue-router';
 import { useHotelRates } from '~/composables/useHotelRates';
 import type { Hotel } from '~/composables/useHotels';
-import type { HotelRatesData } from '~/types/hotels';
+import type { HotelRatesData, HotelRate, RoomType } from '~/types/hotels';
 import Button from '~/components/button.vue';
 import RoomRatesSkeleton from '~/components/RoomRatesSkeleton.vue';
 
@@ -135,6 +141,7 @@ const props = defineProps<Props>();
 
 // Composables
 const { fetchHotelRates } = useHotelRates();
+const router = useRouter();
 
 // Room rates state
 const roomRatesLoading = ref(false);
@@ -216,6 +223,79 @@ const getRefundableStatus = (cancellationPolicies: any): { isRefundable: boolean
 	}
 };
 
+// Handle booking a room
+const handleBookRoom = (rate: HotelRate, roomType: RoomType) => {
+	// Debug logs
+	console.log('🔍 handleBookRoom called with:', { rate, roomType })
+	console.log('🔍 roomRatesData.value:', roomRatesData.value)
+	console.log('🔍 sessionId:', roomRatesData.value?.sessionId)
+	console.log('🔍 rateId:', rate.rateId)
+	console.log('🔍 offerId:', roomType.offerId)
+	console.log('🔍 hotel data:', props.hotel)
+
+	// Prepare room data for checkout with complete hotel information
+	const roomData = {
+		rateId: rate.rateId, // Keep for display purposes
+		offerId: roomType.offerId, // This is what LiteAPI prebook needs
+		hotelName: props.hotel?.name || '',
+		name: rate.name,
+		price: {
+			amount: rate.retailRate.total[0]?.amount || 0,
+			currency: rate.retailRate.total[0]?.currency || 'USD'
+		},
+		taxesAndFees: rate.retailRate.taxesAndFees?.[0]?.amount || 0,
+		cancellationPolicy: getRefundableStatus(rate.cancellationPolicies).text,
+		sessionId: roomRatesData.value?.sessionId || '',
+		boardType: rate.boardType,
+		boardName: rate.boardName,
+		maxOccupancy: rate.maxOccupancy,
+		adultCount: rate.adultCount,
+		childCount: rate.childCount,
+		// Add complete hotel information
+		address: props.hotel?.address || props.hotel?.city || '',
+		starRating: props.hotel?.star_rating || 4,
+		imageUrl: props.hotel?.main_photo_url || '/images/hotels.png',
+		city: props.hotel?.city || '',
+		country: props.hotel?.country || '',
+		// Add hotel ID for reference
+		hotelId: props.hotel?.id || props.hotelId || '',
+		// Add review information if available
+		reviewScore: props.hotel?.reviews?.score || null,
+		reviewCount: props.hotel?.reviews?.count || null
+	};
+
+	console.log('🔍 Prepared roomData:', roomData)
+	console.log('🔍 roomData.offerId:', roomData.offerId)
+	console.log('🔍 roomType.offerId:', roomType.offerId)
+
+	// Validate required fields before navigation
+	if (!roomData.offerId) {
+		console.error('❌ Missing offerId')
+		alert('Error: Missing offer ID. Please try again.')
+		return
+	}
+
+	// SessionId is optional - warn if missing but don't block
+	if (!roomData.sessionId) {
+		console.warn('⚠️ SessionId not available, will proceed without it')
+	}
+
+	// Navigate to checkout page with room data
+	console.log('🚀 Navigating to checkout with roomData:', roomData)
+	router.push({
+		path: '/stays/checkout',
+		query: {
+			room: JSON.stringify(roomData),
+			checkin: props.searchParams.checkin,
+			checkout: props.searchParams.checkout,
+			guests: props.searchParams.adults.toString(),
+			currency: props.searchParams.currency,
+			guestNationality: props.searchParams.guestNationality,
+			countryCode: props.searchParams.countryCode
+		}
+	});
+};
+
 // Handle image error
 const onImageError = (event: Event) => {
 	const target = event.target as HTMLImageElement;
@@ -239,7 +319,6 @@ defineExpose({
 
 <style scoped lang="scss">
 .room-rates {
-	border: 1px solid red;
 
 	.room-rates-error {
 		display: flex;

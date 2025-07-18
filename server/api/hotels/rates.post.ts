@@ -76,6 +76,14 @@ export default defineEventHandler(async (event) => {
 
     console.log('📦 Server: LiteAPI rates response received:', response);
     console.log('🏨 Server: Hotel rates count:', response.data?.length || 0);
+    console.log('🔑 Server: SessionId from response:', response.sessionId);
+
+    // Ensure sessionId is properly propagated to each hotel data
+    if (response.sessionId && response.data) {
+      response.data.forEach(hotelData => {
+        hotelData.sessionId = response.sessionId;
+      });
+    }
 
     return response;
 

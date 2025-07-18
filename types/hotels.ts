@@ -86,6 +86,7 @@ export interface RoomType {
 export interface HotelRatesData {
 	hotelId: string;
 	roomTypes: RoomType[];
+	sessionId?: string;
 }
 
 export interface DailyWeather {
@@ -120,6 +121,7 @@ export interface HotelRatesResponse {
 	guestLevel: number;
 	sandbox: boolean;
 	weather: Weather[];
+	sessionId?: string;
 }
 
 // Occupancy interface for the rates request

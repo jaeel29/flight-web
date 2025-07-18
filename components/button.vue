@@ -1,5 +1,5 @@
 <template>
-	<button :class="['cta', sizeClass, variantClass]">
+	<button :class="['cta', sizeClass, variantClass]" :disabled="disabled">
 		{{ label }}
 	</button>
 </template>
@@ -11,6 +11,7 @@ const props = defineProps<{
 	label: string;
 	variant?: 'primary' | 'outline' | 'danger' | 'success';
 	size?: 'small' | 'medium' | 'large';
+	disabled?: boolean;
 }>();
 
 // ✅ Default to "primary" variant
@@ -34,6 +35,13 @@ const sizeClass = computed(() => `cta-${props.size || 'medium'}`);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	transition: all 0.3s ease-in-out;
+
+	/* ✅ Disabled state */
+	&:disabled {
+		background: var(--neutral-200);
+		color: var(--neutral-600);
+		cursor: not-allowed;
+	}
 }
 
 /* ✅ Variants */
@@ -42,7 +50,7 @@ const sizeClass = computed(() => `cta-${props.size || 'medium'}`);
 	color: var(--white);
 	border: none;
 
-	&:hover {
+	&:hover:not(:disabled) {
 		background: linear-gradient(180deg, #28292e 0%, #26292f 100%), #ffffff;
 	}
 }
@@ -52,7 +60,7 @@ const sizeClass = computed(() => `cta-${props.size || 'medium'}`);
 	color: var(--neutral-900);
 	border: 1px solid var(--neutral-300);
 
-	&:hover {
+	&:hover:not(:disabled) {
 		border-color: transparent;
 		color: var(--neutral-800);
 
@@ -67,7 +75,7 @@ const sizeClass = computed(() => `cta-${props.size || 'medium'}`);
 	color: white;
 	border: none;
 
-	&:hover {
+	&:hover:not(:disabled) {
 		background: #d9363e;
 	}
 }
@@ -77,7 +85,7 @@ const sizeClass = computed(() => `cta-${props.size || 'medium'}`);
 	color: white;
 	border: none;
 
-	&:hover {
+	&:hover:not(:disabled) {
 		background: #389e0d;
 	}
 }
