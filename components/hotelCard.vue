@@ -16,8 +16,7 @@
 			/>
 
 			<div v-if="hotel.star_rating" class="hotel-rating">
-				<span class="stars">{{ '★'.repeat(hotel.star_rating) }}</span>
-				<!-- <span class="rating-text">{{ hotel.star_rating }}</span> -->
+				<Rating :modelValue="hotel.star_rating" size="16" />
 			</div>
 		</div>
 
@@ -282,13 +281,11 @@ onMounted(() => {
 			position: absolute;
 			top: 12px;
 			right: 12px;
-			background: rgba(0, 0, 0, 0.8);
-			color: var(--white);
-			padding: 6px 10px;
-			border-radius: 6px;
-			font-size: 12px;
-			backdrop-filter: blur(4px);
 			z-index: 2;
+			padding: 8px 12px;
+			border-radius: 40px;
+			background: rgba(0, 0, 0, 0.7);
+			backdrop-filter: blur(4px);
 
 			// Mobile styles (below tablet breakpoint)
 			@media screen and (max-width: $br-tablet) {
@@ -296,17 +293,6 @@ onMounted(() => {
 				right: 10px;
 				padding: 4px 8px;
 				font-size: 11px;
-			}
-
-			.stars {
-				color: #ffd700;
-				font-size: 12px;
-				/* margin-right: 4px; */
-
-				// Mobile styles (below tablet breakpoint)
-				@media screen and (max-width: $br-tablet) {
-					font-size: 11px;
-				}
 			}
 		}
 	}

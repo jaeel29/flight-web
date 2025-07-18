@@ -60,7 +60,7 @@
 					<!-- Hotel Information -->
 					<div class="hotel-info">
 						<div class="hotel-rating">
-							<span class="stars">{{ '★'.repeat(hotel.star_rating) }}</span>
+							<Rating :modelValue="hotel.star_rating" size="24" />
 						</div>
 
 						<div class="hotel-name-location">

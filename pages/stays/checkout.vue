@@ -195,10 +195,10 @@
               </div>
 
               <!-- Billing Address Section -->
-              <div class="form-subsection">
+              <!-- <div class="form-subsection">
                 <h3>Billing Address</h3>
                 <div class="form-grid">
-                  <!-- Street Address -->
+
                   <div class="form-group address-street">
                     <Input
                       v-model="paymentInfo.billingAddress.street"
@@ -208,7 +208,6 @@
                     />
                   </div>
 
-                  <!-- City -->
                   <div class="form-group">
                     <Input
                       v-model="paymentInfo.billingAddress.city"
@@ -218,7 +217,6 @@
                     />
                   </div>
 
-                  <!-- State -->
                   <div class="form-group">
                     <Input
                       v-model="paymentInfo.billingAddress.state"
@@ -228,7 +226,6 @@
                     />
                   </div>
 
-                  <!-- Postal Code -->
                   <div class="form-group">
                     <Input
                       v-model="paymentInfo.billingAddress.postalCode"
@@ -238,7 +235,6 @@
                     />
                   </div>
 
-                  <!-- Country -->
                   <div class="form-group">
                     <label for="country">Country *</label>
                     <select
@@ -257,7 +253,7 @@
                     </select>
                   </div>
                 </div>
-              </div>
+              </div> -->
 
               <!-- Complete Payment Button -->
               <Button
@@ -290,14 +286,7 @@
               <div class="hotel-details">
                 <!-- Star Rating Display -->
                 <div class="hotel-rating">
-                  <div class="stars">
-                    <Icon
-                      v-for="star in (selectedRoom.starRating || 4)"
-                      :key="star"
-                      name="lucide:star"
-                      class="star-icon filled"
-                    />
-                  </div>
+                  <Rating :modelValue="selectedRoom.starRating || 4" :size="20" />
                 </div>
 
                 <!-- Hotel Name and Address -->
@@ -454,11 +443,11 @@ const guestInfo = ref({
 
 // Payment information form data
 const paymentInfo = ref({
-  cardNumber: '',
-  expiryMonth: '',
-  expiryYear: '',
-  cvv: '',
-  cardholderName: '',
+  cardNumber: '1234 5678 9012 3456',
+  expiryMonth: '12',
+  expiryYear: '2025',
+  cvv: '123',
+  cardholderName: 'Jaber Elferkh',
   billingAddress: {
     street: '',
     city: '',
@@ -508,12 +497,7 @@ const isPaymentFormValid = computed(() => {
          paymentInfo.value.expiryMonth &&
          paymentInfo.value.expiryYear &&
          paymentInfo.value.cvv &&
-         paymentInfo.value.cardholderName &&
-         paymentInfo.value.billingAddress.street &&
-         paymentInfo.value.billingAddress.city &&
-         paymentInfo.value.billingAddress.state &&
-         paymentInfo.value.billingAddress.postalCode &&
-         paymentInfo.value.billingAddress.country
+         paymentInfo.value.cardholderName
 })
 
 // =========================== UTILITY FUNCTIONS ===========================
@@ -1181,18 +1165,6 @@ onMounted(() => {
 
     .hotel-rating {
       margin-bottom: 8px;
-
-      .stars {
-        display: flex;
-        gap: 2px;
-
-        .star-icon {
-          width: 16px;
-          height: 16px;
-          color: #f59e0b;
-          fill: currentColor;
-        }
-      }
     }
 
     .hotel-info {
