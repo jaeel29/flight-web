@@ -7,17 +7,16 @@
 				</NuxtLink>
 
 				<!-- Desktop Tabs Section -->
-				<div class="tabs desktop-tabs" ref="tabsContainer">
-					<!-- Moving background element -->
+				<!-- <div class="tabs desktop-tabs" ref="tabsContainer">
 					<div class="tab-background" :style="backgroundStyle"></div>
 
-					<NuxtLink to="/" :class="['tab', { active: isFlightsActive }]" @click="updateBackground">
-						<Icon name="icons:plane" size="20" mode="svg" />
-						Flights
-					</NuxtLink>
-					<NuxtLink to="/stays" :class="['tab', { active: isStaysActive }]" @click="updateBackground">
+					<NuxtLink to="/" :class="['tab', { active: isStaysActive }]" @click="updateBackground">
 						<Icon name="icons:location" size="20" mode="svg" />
 						Stays
+					</NuxtLink>
+					<NuxtLink to="/flights" :class="['tab', { active: isFlightsActive }]" @click="updateBackground">
+						<Icon name="icons:plane" size="20" mode="svg" />
+						Flights
 					</NuxtLink>
 					<NuxtLink to="/cars" :class="['tab', { active: isCarsActive }]" @click="updateBackground">
 						<Icon name="icons:plane-2" size="20" mode="svg" />
@@ -27,11 +26,11 @@
 						<Icon name="icons:extras" size="20" mode="svg" />
 						Experiences
 					</NuxtLink>
-				</div>
+				</div> -->
 
 				<div class="ctas">
 					<!-- Burger Menu Button (Mobile/Tablet) -->
-					<div>
+					<!-- <div>
 						<button
 							v-if="!isMobileMenuOpen"
 							class="burger-menu-btn"
@@ -43,7 +42,7 @@
 						<button v-else class="burger-menu-btn" @click="toggleMobileMenu" :class="{ active: isMobileMenuOpen }">
 							<Icon name="lucide:x" size="20" mode="svg" />
 						</button>
-					</div>
+					</div> -->
 
 					<div :class="['theme', { 'theme-dark': theme === 'dark' }]" @click="toggleTheme">
 						<Icon v-if="theme === 'dark'" name="icons:light-mode" size="20" mode="svg" />
@@ -53,15 +52,15 @@
 			</nav>
 
 			<!-- Mobile Menu -->
-			<div class="mobile-menu" :class="{ active: isMobileMenuOpen }">
+			<!-- <div class="mobile-menu" :class="{ active: isMobileMenuOpen }">
 				<div class="mobile-menu-content">
-					<NuxtLink to="/" :class="['mobile-tab', { active: isFlightsActive }]" @click="closeMobileMenu">
-						<Icon name="icons:plane" size="20" mode="svg" />
-						Flights
-					</NuxtLink>
-					<NuxtLink to="/stays" :class="['mobile-tab', { active: isStaysActive }]" @click="closeMobileMenu">
+					<NuxtLink to="/" :class="['mobile-tab', { active: isStaysActive }]" @click="closeMobileMenu">
 						<Icon name="icons:location" size="20" mode="svg" />
 						Stays
+					</NuxtLink>
+					<NuxtLink to="/flights" :class="['mobile-tab', { active: isFlightsActive }]" @click="closeMobileMenu">
+						<Icon name="icons:plane" size="20" mode="svg" />
+						Flights
 					</NuxtLink>
 					<NuxtLink to="/cars" :class="['mobile-tab', { active: isCarsActive }]" @click="closeMobileMenu">
 						<Icon name="icons:plane-2" size="20" mode="svg" />
@@ -72,7 +71,7 @@
 						Experiences
 					</NuxtLink>
 				</div>
-			</div>
+			</div> -->
 		</div>
 	</header>
 </template>
@@ -98,14 +97,14 @@ const backgroundStyle = ref({
 	opacity: '0',
 });
 
-// Check if flights tab should be active (for index or /flight routes)
+// Check if flights tab should be active (for /flights routes only)
 const isFlightsActive = computed(() => {
-	return route.path === '/' || route.path === '/flight' || route.path.startsWith('/flights');
+	return route.path === '/flights' || route.path.startsWith('/flights/');
 });
 
-// Check if stays tab should be active (for stays-related routes)
+// Check if stays tab should be active (for home page and stays-related routes)
 const isStaysActive = computed(() => {
-	return route.path.startsWith('/stays');
+	return route.path === '/' || route.path.startsWith('/stays/') || route.path.startsWith('/hotel/');
 });
 
 // Check if cars tab should be active
@@ -129,8 +128,8 @@ const closeMobileMenu = () => {
 
 // Get active tab index
 const getActiveTabIndex = () => {
-	if (isFlightsActive.value) return 0;
-	if (isStaysActive.value) return 1;
+	if (isStaysActive.value) return 0;
+	if (isFlightsActive.value) return 1;
 	if (isCarsActive.value) return 2;
 	if (isExperiencesActive.value) return 3;
 	return 0;

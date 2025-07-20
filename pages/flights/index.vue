@@ -1,64 +1,82 @@
 <template>
-	<div class="flights-wrapper">
-		<div class="flights-header">
-			<div class="search-form">
-				<form :class="['search-form-content', { 'has-error': errors.depart || errors.arrival }]" @submit.prevent="handleSubmit">
-					<InputSearch
-						label="From"
-						v-model="formData.depart"
-						icon="location"
-						placeholder="Leaving from"
-						type="airport"
-						:error="errors.depart"
-						@update:error="errors.depart = $event"
-					/>
-
-					<!-- <div class="from-to-icon">
-							<Icon name="icons:from-to" size="30" mode="svg" />
-						</div> -->
-
-					<InputSearch
-						label="To"
-						v-model="formData.arrival"
-						icon="location"
-						placeholder="Leaving to"
-						type="airport"
-						:error="errors.arrival"
-						@update:error="errors.arrival = $event"
-					/>
-
-					<InputSearch label="Dates" icon="calendar-2" v-model="formData.dates" type="datePicker" class="dates" />
-
-					<InputSearch label="Passengers" v-model="formData.passengers" icon="users" type="passengers" />
-
-					<button :class="['search-cta', { 'has-error ': errors.depart || errors.arrival }]">
-						<Icon name="icons:search" size="22" mode="svg" />
-						<span>Search</span>
-					</button>
-				</form>
-			</div>
-		</div>
-
-		<div class="flights-content">
-			<div class="header">
-				<p class="header__search-number">618 of 1895 flights</p>
-				<div class="header__right-actions">
-					<div class="sort">
-						<Icon name="icons:sort" size="18" mode="svg" />
-						<p>Sort by</p>
+	<div class="wrapper">
+		<div class="home-content">
+			<div class="search-wrapper">
+				<div class="search">
+					<div class="search-content">
+						<h1>Book Your Flight with Ease</h1>
+						<p>Exclusive deals on top airlines.</p>
 					</div>
 
-					<Icon name="icons:down-arrow" size="18" mode="svg" />
+					<div class="search-form">
+						<form :class="['search-form-content', { 'has-error': errors.depart || errors.arrival }]" @submit.prevent="handleSubmit">
+							<div class="from-to">
+								<InputSearch
+									label="From"
+									v-model="formData.depart"
+									icon="location"
+									placeholder="Leaving from"
+									type="airport"
+									:error="errors.depart"
+									@update:error="errors.depart = $event"
+								/>
+
+								<div class="from-to-icon">
+									<Icon name="icons:from-to" size="30" mode="svg" />
+								</div>
+
+								<InputSearch
+									label="To"
+									v-model="formData.arrival"
+									icon="location"
+									placeholder="Leaving to"
+									type="airport"
+									:error="errors.arrival"
+									@update:error="errors.arrival = $event"
+								/>
+							</div>
+
+							<InputSearch label="Dates" icon="calendar-2" v-model="formData.dates" type="datePicker" />
+
+							<InputSearch label="Passengers" v-model="formData.passengers" icon="users" type="passengers" />
+
+							<button :class="['search-cta', { 'has-error ': errors.depart || errors.arrival }]">
+								<Icon name="icons:search" size="22" mode="svg" />
+							</button>
+						</form>
+					</div>
 				</div>
 			</div>
 
-			<div class="list-wrapper">
-				<Filter />
+			<!-- <div class="image-wrapper">
+			<NuxtImg src="/images/hero-image.png" alt="Hero image" class="image" />
+		</div> -->
 
-				<div class="list-flights">
-					<template v-for="(flight, index) in roundtripFlights" :key="index">
-						<FlightCard :flight="flight" />
-					</template>
+			<div class="hotels-banner" :class="{ 'image-loaded': imageLoaded }">
+				<div class="hotels-content">
+					<h3>The Annual Vacation Sale: Save 25%+</h3>
+					<p>
+						Members save 25% or more on select hotels until Mar 31. And now more choices to get there with Southwest Airlines on Expedia.
+					</p>
+
+					<Button label="Unlock deals" variant="primary" />
+				</div>
+			</div>
+
+			<div class="hotels-wrapper">
+				<div class="hotels-header">
+					<h5>Recommended hotels</h5>
+
+					<div class="arrows">
+						<Icon name="icons:arrow-left" size="32" mode="svg" @click="scrollPrev" />
+						<Icon name="icons:arrow-right" size="32" mode="svg" @click="scrollNext" />
+					</div>
+				</div>
+
+				<div class="slider-container">
+					<div ref="sliderRef" class="slider-track">
+						<HotelCardTwo v-for="(hotel, index) in hotels" :key="index" :hotel="hotel" />
+					</div>
 				</div>
 			</div>
 		</div>
@@ -66,13 +84,60 @@
 </template>
 
 <script lang="ts" setup>
-import { useState } from 'nuxt/app';
-import { ref } from 'vue';
-import Filter from '~/components/filter.vue';
-import FlightCard from '~/components/flightCard.vue';
-import { roundtripFlights } from '~/data/flights';
+import { onClickOutside } from '@vueuse/core';
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import Button from '~/components/button.vue';
+import HotelCardTwo from '~/components/hotelCardTwo.vue';
+import InputSearch from '~/components/inputSearch.vue';
+import { hotels } from '~/data/hotelsData';
 
-const formData = useState('flightSearch', () => ({
+const route = useRouter();
+
+const sliderRef = ref<HTMLDivElement | null>(null);
+const imageLoaded = ref(false);
+
+const scrollByCard = (direction: 'next' | 'prev') => {
+	const container = sliderRef.value;
+	if (!container) return;
+
+	const card = container.querySelector('.hotel-card-wrapper') as HTMLElement;
+	if (!card) return;
+
+	const cardWidth = card.offsetWidth;
+	const style = getComputedStyle(container);
+	const gap = parseInt(style.columnGap || style.gap || '16', 10);
+	const fullWidth = cardWidth + gap;
+
+	const currentScroll = container.scrollLeft;
+	const index = Math.round(currentScroll / fullWidth);
+	const newIndex = direction === 'next' ? index + 1 : index - 1;
+
+	container.scrollTo({
+		left: newIndex * fullWidth,
+		behavior: 'smooth',
+	});
+};
+
+const scrollNext = () => scrollByCard('next');
+const scrollPrev = () => scrollByCard('prev');
+
+const toTarget = useTemplateRef<HTMLElement>('toTarget');
+const fromSearchState = ref(false);
+
+// const formData = useState('flightSearch', () => ({
+// 	depart: '',
+// 	arrival: '',
+// 	dates: '',
+// 	passengers: {
+// 		adults: 1,
+// 		infantsOnLap: 0,
+// 		students: 0,
+// 		children: [{ age: 0 }],
+// 	},
+// }));
+
+const formData = ref({
 	depart: '',
 	arrival: '',
 	dates: '',
@@ -82,55 +147,211 @@ const formData = useState('flightSearch', () => ({
 		students: 0,
 		children: [{ age: 0 }],
 	},
-}));
+});
+
+const adults = computed(() => formData.value.passengers.adults);
+const infantsOnLap = computed(() => formData.value.passengers.infantsOnLap);
+const students = computed(() => formData.value.passengers.students);
+
+const passengersCount = computed(() => (adults.value || 0) + (infantsOnLap.value || 0) + (students.value || 0));
+
+const passenger = computed({
+	get: () => `${passengersCount.value} travelers`,
+	set: (value) => {
+		if (typeof value === 'object') {
+			formData.value.passengers = value;
+		}
+	},
+});
 
 const errors = ref({
 	depart: '',
 	arrival: '',
 });
 
-definePageMeta({
-	layout: 'search',
+// ✅ Load from localStorage when component mounts
+onMounted(() => {
+	const savedData = localStorage.getItem('flightSearch');
+	if (savedData) {
+		const parsedData = JSON.parse(savedData);
+		formData.value = parsedData; // Restore state
+	}
+
+	// Preload the hotels banner image
+	const img = new Image();
+	img.onload = () => {
+		imageLoaded.value = true;
+	};
+	img.onerror = () => {
+		// If image fails to load, still show the placeholder
+		imageLoaded.value = false;
+	};
+	img.src = '/images/hotels.png';
 });
+
+// ✅ Watch for changes and update localStorage
+watch(
+	formData,
+	(newData) => {
+		localStorage.setItem('flightSearch', JSON.stringify(newData));
+	},
+	{ deep: true }
+);
+
+// const toggleFromSearch = () => {
+// 	fromSearchState.value = !fromSearchState.value;
+// };
+
+onClickOutside(toTarget, (event) => {
+	fromSearchState.value = false;
+});
+
+const handleSubmit = () => {
+	errors.value.depart = formData.value.depart.trim() ? '' : 'Departure location is required';
+	errors.value.arrival = formData.value.arrival.trim() ? '' : 'Arrival location is required';
+
+	// Prevent form submission if errors exist
+	if (errors.value.depart || errors.value.arrival) {
+		return;
+	}
+
+	const { depart, arrival, dates, passengers } = formData.value;
+
+	// Extract travel dates
+	const [departureDate, returnDate] = dates.split(' → ');
+
+	// Format passenger details
+	const passengersQuery = {
+		adults: passengers.adults,
+		students: passengers.students,
+		children: passengers.children.length > 0 ? passengers.children.map((child) => child.age).join('-') : undefined,
+	};
+
+	// Generate query parameters
+	const queryParams = {
+		from: depart,
+		to: arrival,
+		departure: departureDate,
+		return: returnDate,
+		...passengersQuery,
+		ucs: '1gs63jp',
+		sort: 'bestflight_a',
+	};
+
+	console.log('Redirecting with query:', queryParams);
+
+	// Navigate to `/flights` with query parameters
+	route.push({ path: '/flights', query: queryParams });
+};
+
+const studentss = { name: 'Jaber', age: 26, job: 'Designer' };
+
+const keys = Object.keys(studentss);
+console.log(keys); // ['name', 'age', 'job']
+
+for (const key of Object.keys(studentss)) {
+	console.log(key, '||', studentss[key as keyof typeof studentss]);
+}
 </script>
 
 <style scoped lang="scss">
-.flights-wrapper {
-	width: 100%;
-	flex: 1;
+.wrapper {
+	height: 100%;
 	padding: 24px;
-	padding-top: 32px;
+	transition: all 0.3s ease-out;
+	min-height: 100vh;
+	transition: all 0.6s ease-out;
+	padding-bottom: 40px;
+
+	@media (max-width: 600px) {
+	}
 }
 
-.flights-header {
+.home-content {
 	max-width: 1200px;
 	margin: 0 auto;
+	display: flex;
+	flex-direction: column;
+	gap: 40px;
+}
 
-	.search-form {
+.search-wrapper {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding-top: 80px;
+	position: relative;
+	z-index: 10;
+
+	@media (max-width: 600px) {
+		padding-top: 28px;
+	}
+}
+
+.search {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 40px;
+	flex: 1;
+
+	&-content {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+
+		h1 {
+			color: var(--headline-color);
+			font-family: var(--font-libre);
+			font-size: 38px;
+			font-style: italic;
+			line-height: normal;
+			text-align: center;
+		}
+
+		p {
+			color: var(--body-color);
+			text-align: center;
+			font-size: 20px;
+			line-height: normal;
+		}
+	}
+
+	&-form {
 		width: 100%;
-		padding: 16px;
+		padding: 24px;
 		border-radius: 16px;
 		border: 1px solid #f0f0f0;
 		background-color: var(--white);
 		box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
-		margin-bottom: 24px;
 
-		.search-form-content {
+		&-content {
 			display: flex;
 			align-items: flex-end;
 			gap: 16px;
 			flex-wrap: wrap;
 
-			& > * {
-				flex: 1;
-
-				:deep(.content) {
-					width: 100%;
-				}
-			}
-
 			&.has-error {
 				align-items: flex-start;
+			}
+
+			.from-to,
+			.passengers-seats {
+				display: flex;
+				align-items: flex-end;
+				gap: 6px;
+			}
+
+			.from-to-icon {
+				width: 36px;
+				height: 36px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+			}
+
+			.passengers-seats {
+				gap: 12px;
 			}
 
 			&.has-error .from-to {
@@ -153,14 +374,6 @@ definePageMeta({
 				transition: all 0.4s ease-out;
 				border: 0;
 
-				display: flex;
-				align-items: center;
-				gap: 6px;
-
-				color: var(--white);
-				font-size: 16px;
-				font-weight: 400;
-
 				&.has-error {
 					margin-top: 26px;
 				}
@@ -178,151 +391,205 @@ definePageMeta({
 				}
 			}
 		}
+	}
 
-		@media (max-width: 600px) {
-			/* border: 1px solid red; */
-			gap: 40px;
-			width: 100%;
+	@media (max-width: 600px) {
+		/* border: 1px solid red; */
+		gap: 40px;
+		width: 100%;
 
-			&-content {
-				h1 {
-					font-size: 28px;
-				}
-
-				p {
-					font-size: 16px;
-				}
+		&-content {
+			h1 {
+				font-size: 28px;
 			}
 
-			&-form {
-				/* background-color: lightcyan; */
+			p {
+				font-size: 16px;
+			}
+		}
 
-				&-content {
-					/* border: 2px solid orange; */
+		&-form {
+			/* background-color: lightcyan; */
+
+			&-content {
+				/* border: 2px solid orange; */
+				flex-direction: column;
+				align-items: stretch;
+
+				.from-to {
 					flex-direction: column;
 					align-items: stretch;
+				}
 
-					.from-to {
-						flex-direction: column;
-						align-items: stretch;
-					}
+				.passengers-seats {
+					align-items: stretch;
+				}
 
-					.passengers-seats {
-						align-items: stretch;
-					}
+				.search-cta {
+					width: 100%;
+					margin-top: 12px;
+				}
 
-					.search-cta {
-						width: 100%;
-						margin-top: 12px;
-					}
-
-					.from-to-icon {
-						display: none;
-					}
+				.from-to-icon {
+					display: none;
 				}
 			}
 		}
 	}
 }
 
-.flights-content {
+.image-wrapper {
+	width: 100%;
 	max-width: 1200px;
 	margin: 0 auto;
+	overflow: hidden;
+	position: absolute;
+	bottom: 0;
+	left: 50%;
+	transform: translateX(-50%);
+	pointer-events: none;
+
+	.image {
+		width: 100%;
+	}
 }
 
-.header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	margin-bottom: 16px;
+.hotels-banner {
+	background: var(--neutral-200);
+	background-size: cover;
+	border-radius: 32px;
+	height: 600px;
+	position: relative;
+	transition: all 0.6s ease-out;
+	overflow: hidden;
+
+	&::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: -100%;
+		width: 100%;
+		height: 100%;
+		background: linear-gradient(
+			90deg,
+			transparent,
+			rgba(255, 255, 255, 0.9),
+			transparent
+		);
+		animation: shimmer 2s infinite;
+		transition: opacity 0.6s ease-out;
+	}
+
+	&.image-loaded {
+		background-image: url('/images/hotels.png');
+
+		&::before {
+			opacity: 0;
+		}
+	}
+
+	.hotels-content {
+		padding: 24px;
+		max-width: 440px;
+		/* background-color: var(--white); */
+		background-color: #edf1e9;
+		color: var(--neutral-900);
+		border-radius: 16px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		position: absolute;
+		bottom: 20px;
+		left: 20px;
+
+		h3 {
+			font-family: var(--font-libre);
+			font-size: 20px;
+			font-weight: 500;
+		}
+
+		p {
+			font-size: 14px;
+			font-weight: 400;
+			color: var(--neutral-700);
+			width: 94%;
+		}
+
+		button {
+			align-self: flex-start;
+			margin-top: 20px;
+		}
+	}
 }
 
-.list-wrapper {
-	display: flex;
-	gap: 16px;
-	height: 100%;
-	padding-bottom: 20px;
-
-	/* border: 1px solid red; */
-}
-
-.filter-header {
-	width: 100%;
-	padding: 24px;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	border-bottom: 1.5px solid var(--neutral-200);
-}
-
-.title {
-	font-weight: 600;
-	font-size: 18px;
-	line-height: 22px;
-	color: var(--neutral-900);
-}
-
-.reset {
-	font-weight: 500;
-	font-size: 14px;
-	color: #3279e5;
-	cursor: pointer;
-	transition: all 0.5s ease-out;
-}
-
-.reset:hover {
-	text-decoration: underline;
-}
-
-.filter-content {
-	padding: 24px;
-}
-
-.list-flights {
+.hotels-wrapper {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
-	/* padding: 24px; */
-	flex: 1;
-	/* height: 3000px; */
+	gap: 16px;
+
+	.hotels-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+
+		h5 {
+			font-size: 24px;
+			font-weight: 500;
+		}
+
+		.arrows {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+
+			& > * {
+				cursor: pointer;
+				transition: all 0.3s ease-out;
+
+				&:hover {
+					transform: scale(1.1);
+				}
+			}
+		}
+	}
+
+	/* .hotels {
+		display: flex;
+		gap: 12px;
+		overflow-x: auto;
+		border-radius: 24px;
+	} */
+
+	.slider-container {
+		position: relative;
+		overflow: hidden;
+	}
+
+	.slider-track {
+		display: flex;
+		overflow-x: auto;
+		scroll-behavior: smooth;
+		gap: 16px;
+		border-radius: 16px;
+		/* border: 1px solid red; */
+	}
+
+	/* Optional: Hide scrollbars */
+	.slider-track::-webkit-scrollbar {
+		display: none;
+	}
+	.slider-track {
+		-ms-overflow-style: none;
+		scrollbar-width: none;
+	}
 }
 
-.header__search-number {
-	font-weight: 400;
-	font-size: 14px;
-	line-height: 18px;
-
-	color: var(--neutral-600);
-}
-
-.header__right-actions {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	padding: 6px 10px;
-	border-radius: 8px;
-	cursor: pointer;
-}
-
-.header__right-actions:hover {
-	background-color: var(--neutral-200);
-}
-
-.sort {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-}
-
-.sort p {
-	font-weight: 500;
-	font-size: 14px;
-	color: var(--neutral-900);
-}
-
-.test {
-	height: 1500px;
-	background-color: yellow;
-	width: 100%;
+@keyframes shimmer {
+	0% {
+		left: -100%;
+	}
+	100% {
+		left: 100%;
+	}
 }
 </style>

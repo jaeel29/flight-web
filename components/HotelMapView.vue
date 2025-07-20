@@ -17,13 +17,13 @@
 </template>
 
 <script setup lang="ts">
-import type { Hotel } from '~/composables/useHotels'
+import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/list-hotels'
 import { computed, ref, createApp, onUnmounted } from 'vue'
 import mapboxgl from 'mapbox-gl'
 import PriceMarker from '~/components/priceMarker.vue'
 
 interface Props {
-  hotels: Hotel[]
+  hotels: LiteAPIHotelData[]
   selectedHotelId?: string | null
 }
 
@@ -116,7 +116,7 @@ const mapOptions = computed(() => {
 })
 
 // Cluster hotels based on zoom level and proximity
-const getClusteredHotels = (hotels: Hotel[], zoom: number) => {
+const getClusteredHotels = (hotels: LiteAPIHotelData[], zoom: number) => {
   if (zoom >= 12) {
     // Show individual markers when zoomed in
     return hotels.map(hotel => ({
@@ -164,11 +164,11 @@ const getClusteredHotels = (hotels: Hotel[], zoom: number) => {
         name: `${nearbyHotels.length} hotels`,
         latitude: avgLat,
         longitude: avgLng,
-        star_rating: Math.round(nearbyHotels.reduce((sum, h) => sum + h.star_rating, 0) / nearbyHotels.length),
+        star_rating: Math.round(nearbyHotels.reduce((sum, h) => sum + (h.stars || 0), 0) / nearbyHotels.length),
         address: `${nearbyHotels.length} hotels in this area`,
         city: hotel.city,
         country: hotel.country,
-        main_photo_url: hotel.main_photo_url,
+        main_photo_url: hotel.main_photo,
         isCluster: true,
         clusterCount: nearbyHotels.length,
         clusterHotels: nearbyHotels,
@@ -258,11 +258,11 @@ const createCustomMarkers = () => {
       // Required props for PriceMarker
       hotelId: hotel.id,
       hotelName: hotel.name,
-      imageUrl: hotel.main_photo_url || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400',
+      imageUrl: hotel.main_photo || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400',
       address: hotel.address,
       distance: `${Math.round(Math.random() * 5 + 1)} km from center`,
-      rating: hotel.star_rating,
-      ratingText: hotel.star_rating >= 4 ? 'Excellent' : hotel.star_rating >= 3 ? 'Good' : 'Average',
+      rating: hotel.stars || 0,
+      ratingText: (hotel.stars || 0) >= 4 ? 'Excellent' : (hotel.stars || 0) >= 3 ? 'Good' : 'Average',
       reviewCount: Math.round(Math.random() * 500 + 50),
       city: hotel.city,
       country: hotel.country,

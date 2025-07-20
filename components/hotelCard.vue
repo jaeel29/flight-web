@@ -8,15 +8,15 @@
 			</div>
 
 			<img
-				:src="hotel.main_photo_url || '/images/hotels.png'"
+				:src="hotel.main_photo || '/images/hotels.png'"
 				:alt="hotel.name"
 				@error="onImageError"
 				@load="onImageLoad"
 				:class="{ 'image-loaded': !isImageLoading }"
 			/>
 
-			<div v-if="hotel.star_rating" class="hotel-rating">
-				<Rating :modelValue="hotel.star_rating" size="16" />
+			<div v-if="hotel.stars" class="hotel-rating">
+				<Rating :modelValue="hotel.stars" size="16" />
 			</div>
 		</div>
 
@@ -59,14 +59,13 @@
 
 <script lang="ts" setup>
 import { ref, onMounted, computed, watch } from 'vue';
-import Button from '~/components/button.vue';
-import type { Hotel } from '~/composables/useLiteAPI';
-import type { PriceAmount } from '~/types/hotels';
-import { useHotelRates } from '~/composables/useHotelRates';
+import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/list-hotels';
+import { useHotelRates } from '~/composables/liteapi';
+import type { HotelRatesRequest, PriceAmount } from '~/types/liteAPI/rates/hotels-rates';
 
 // Props
 const props = defineProps<{
-	hotel: Hotel;
+	hotel: LiteAPIHotelData;
 	searchParams?: {
 		checkin: string;
 		checkout: string;
@@ -92,7 +91,7 @@ const handleCardClick = (event: MouseEvent) => {
 };
 
 // Composables
-const { fetchSingleHotelRate } = useHotelRates();
+const { rates, getMinimumPrice, fetchHotelRates } = useHotelRates();
 
 // State
 const isImageLoading = ref(true);
@@ -134,8 +133,6 @@ const shouldShowHotel = computed(() => {
 	return true;
 });
 
-
-
 // Methods
 const onImageLoad = () => {
 	isImageLoading.value = false;
@@ -143,6 +140,7 @@ const onImageLoad = () => {
 
 const onImageError = (event: Event) => {
 	const target = event.target as HTMLImageElement;
+	console.log(`🖼️ Image failed to load for ${props.hotel.name}: ${target.src}`);
 	target.src = '/images/hotels.png';
 	isImageLoading.value = false;
 };
@@ -157,7 +155,28 @@ const fetchPrice = async () => {
 		isPriceLoading.value = true;
 		priceError.value = null;
 
-		const ratesRequest = {
+		console.log('🔍 Fetching price for hotel:', props.hotel.id, props.hotel.name);
+
+		// Check if rates already exist
+		if (rates.value?.data) {
+			console.log('📊 Existing rates data found, hotels count:', rates.value.data.length);
+			console.log('🏨 Available hotel IDs in rates:', rates.value.data.map(h => h.hotelId));
+
+			const price = getMinimumPrice(props.hotel.id);
+			console.log('💰 Price from getMinimumPrice:', price);
+
+			if (price) {
+				hotelPrice.value = price;
+				console.log('✅ Price set successfully:', price);
+				return;
+			} else {
+				console.log('❌ No price found for hotel ID:', props.hotel.id);
+			}
+		}
+
+		// Fetch rates if not available
+		const ratesRequest: HotelRatesRequest = {
+			hotelIds: [props.hotel.id],
 			checkin: props.searchParams.checkin,
 			checkout: props.searchParams.checkout,
 			currency: props.searchParams.currency || 'USD',
@@ -174,11 +193,28 @@ const fetchPrice = async () => {
 			]
 		};
 
-		const price = await fetchSingleHotelRate(props.hotel.id, ratesRequest);
-		hotelPrice.value = price;
+		console.log('🚀 Fetching new rates with request:', ratesRequest);
+		const response = await fetchHotelRates(ratesRequest);
+
+		if (response?.data) {
+			console.log('📦 Rates response received, hotels count:', response.data.length);
+			console.log('🏨 Hotel IDs in response:', response.data.map(h => h.hotelId));
+
+			const price = getMinimumPrice(props.hotel.id);
+			console.log('💰 Price after fetch:', price);
+
+			hotelPrice.value = price;
+			if (!price) {
+				console.log('⚠️ No price found after fetch for hotel:', props.hotel.id);
+				priceError.value = 'No rates available for this hotel';
+			}
+		} else {
+			console.log('❌ No rates data received');
+			priceError.value = 'No rates data received';
+		}
 
 	} catch (error: any) {
-		console.error('Error fetching hotel rates:', error);
+		console.error('❌ Error fetching hotel rates:', error);
 		priceError.value = error.message || 'Failed to load price';
 	} finally {
 		isPriceLoading.value = false;
@@ -192,6 +228,36 @@ watch(shouldShowHotel, (newValue, oldValue) => {
 		emit('hotel-hidden', props.hotel.id);
 	}
 }, { immediate: false });
+
+// Watch for rates changes to update price
+watch(
+	() => rates.value,
+	(newRates) => {
+		console.log('👀 Rates watcher triggered:', {
+			hasNewRates: !!newRates?.data,
+			ratesDataLength: newRates?.data?.length || 0,
+			hasSearchParams: !!props.searchParams,
+			hasHotelPrice: !!hotelPrice.value,
+			isPriceLoading: isPriceLoading.value,
+			hotelId: props.hotel.id
+		});
+
+		if (newRates?.data && props.searchParams && !hotelPrice.value && !isPriceLoading.value) {
+			console.log('🔄 Attempting to get price from watcher for hotel:', props.hotel.id);
+			const price = getMinimumPrice(props.hotel.id);
+			console.log('💰 Price from watcher getMinimumPrice:', price);
+
+			if (price) {
+				hotelPrice.value = price;
+				priceError.value = null;
+				console.log('✅ Price set from watcher:', price);
+			} else {
+				console.log('❌ No price found in watcher for hotel:', props.hotel.id);
+			}
+		}
+	},
+	{ immediate: true }
+);
 
 // Lifecycle
 onMounted(() => {

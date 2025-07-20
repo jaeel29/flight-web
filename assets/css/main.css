@@ -1,3 +1,10 @@
+/* ===== CONTAINER VARIABLES ===== */
+:root {
+}
+
+
+
+/* ===== FONTS ===== */
 @font-face {
 	font-family: 'Inter';
 	src: url('/fonts/Inter-VariableFont_opsz,wght.ttf') format('truetype');
@@ -33,10 +40,10 @@ body {
 		'ss01' 1,
 		/* 'tnum' 1, */
 
-		
+
 		'calt' 1,
 		'liga' 1;
-		
+
 }
 
 .red {

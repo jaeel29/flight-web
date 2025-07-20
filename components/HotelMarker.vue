@@ -29,7 +29,7 @@
 
       <!-- Image Section -->
       <div class="hotel-card-image">
-        <img :src="hotel.image || '/default-hotel.jpg'" :alt="hotel.name" />
+        <img :src="hotel.main_photo || '/default-hotel.jpg'" :alt="hotel.name" />
         
         <!-- Action buttons -->
         <div class="action-buttons">
@@ -66,11 +66,11 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { onClickOutside } from '@vueuse/core'
-import type { Hotel } from '~/composables/useHotels'
+import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/list-hotels'
 import mapboxgl from 'mapbox-gl'
 
 interface Props {
-  hotel: Hotel
+  hotel: LiteAPIHotelData
   isSelected?: boolean
   coordinates: [number, number]
   map?: mapboxgl.Map
@@ -91,10 +91,9 @@ const showPopup = ref(false)
 const popupElement = ref<HTMLElement | null>(null)
 let mapboxMarker: mapboxgl.Marker | null = null
 
-// Format price for display
+// Format price for display (placeholder since price comes from rates API)
 const formattedPrice = computed(() => {
-  if (!props.hotel.price) return 'N/A'
-  return `$${Math.round(props.hotel.price).toLocaleString()}`
+  return 'Loading...'
 })
 
 // Handle marker click

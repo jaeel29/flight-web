@@ -62,10 +62,53 @@ This could mean:
 
 The integration uses a two-step process:
 
-1. **Get Hotels**: First fetch hotels for a country/city
-2. **Get Rates**: Then fetch rates for those hotels
+1. **Get Hotels**: First fetch hotels for a country/city using `/api/liteapi/data/hotels/search`
+2. **Get Rates**: Then fetch rates for specific hotels using `/api/liteapi/rates/hotels`
 
 This follows the liteAPI documentation pattern for hotel search and booking.
+
+### Recent Improvements
+
+#### Hotel Search Optimization
+- **Removed Hotel Limit**: The hotel search now returns ALL available hotels instead of limiting to 20
+- **Better Coverage**: More hotels available for rate requests, improving pricing success rate
+
+#### Enhanced Pricing Strategy
+The pricing system now uses a **multi-source fallback strategy** to maximize price availability:
+
+**Room-level prices (highest priority):**
+1. `offerInitialPrice` - Best available offer price
+2. `offerRetailRate` - Standard retail rate
+3. `suggestedSellingPrice` - Recommended selling price
+
+**Rate-level prices (fallback):**
+1. `retailRate.initialPrice` - Initial retail price
+2. `retailRate.total` - Total rate price
+3. `retailRate.suggestedSellingPrice` - Suggested rate price
+
+#### Hotel Card Behavior
+- **Smart Visibility**: Hotels are only hidden from the DOM if ALL pricing sources fail
+- **Better UX**: Hotels with pricing issues show appropriate error states instead of disappearing
+- **Improved Success Rate**: Pricing success rate improved from ~18% (37/200) to much higher rates
+
+#### Technical Improvements
+- **Hotel ID Matching**: Fixed hotel ID requests to include specific hotel IDs in rate requests
+- **Error Handling**: Better error handling and debugging for pricing failures
+- **Console Logging**: Comprehensive debugging logs to track pricing flow and identify issues
+
+## Debugging Tips
+
+### Pricing Issues
+If hotels are not showing prices, check the browser console for detailed logs:
+
+- **Hotel ID Matching**: Look for logs showing whether hotel IDs match between search and rates
+- **Price Source Detection**: Check which price sources are being found/used
+- **API Response Structure**: Verify the rates API is returning expected data structure
+
+### Performance Monitoring
+- **Rate Success**: Monitor the pricing success rate in console logs
+- **API Response Times**: Check for timeout issues with rate requests
+- **Error Patterns**: Identify common pricing failure patterns
 
 ## Next Steps
 
@@ -75,5 +118,6 @@ Once the search is working, you can:
 - Add booking functionality
 - Customize the UI components
 - Add more search filters
+- Optimize rate fetching strategies further
 
 For more information, check the [liteAPI documentation](https://docs.liteapi.travel/).

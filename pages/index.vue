@@ -1,595 +1,680 @@
 <template>
-	<div class="wrapper">
-		<div class="home-content">
-			<div class="search-wrapper">
-				<div class="search">
-					<div class="search-content">
-						<h1>Book Your Flight with Ease</h1>
-						<p>Exclusive deals on top airlines.</p>
+	<div class="hotel-search-page">
+		<div class="container-wrapper">
+			<TransitionGroup name="container-item" tag="div">
+				<!-- Error Message -->
+				<Transition key="error" name="error-fade">
+					<div v-if="error" class="error-section">
+						<div class="container">
+							<div class="error-message">
+								<Icon name="icons:cancel" mode="svg" size="24" />
+								{{ error }}
+
+								<Icon name="icons:close" mode="svg" size="20" class="error-dismiss" @click="clearError" />
+							</div>
+						</div>
 					</div>
+				</Transition>
 
-					<div class="search-form">
-						<form :class="['search-form-content', { 'has-error': errors.depart || errors.arrival }]" @submit.prevent="handleSubmit">
-							<div class="from-to">
-								<InputSearch
-									label="From"
-									v-model="formData.depart"
-									icon="location"
-									placeholder="Leaving from"
-									type="airport"
-									:error="errors.depart"
-									@update:error="errors.depart = $event"
-								/>
+				<!-- Search Header -->
+				<div key="search-header" class="search-header">
+					<div class="container">
+						<div class="header-content">
+							<h1>Find Hotels</h1>
+							<p>Discover amazing stays for your next trip</p>
+						</div>
 
-								<div class="from-to-icon">
-									<Icon name="icons:from-to" size="30" mode="svg" />
+						<!-- Search Form -->
+						<div class="search-form">
+							<div class="search-inputs" @keydown.enter="handleSearch">
+								<div class="input-group">
+									<label>Destination</label>
+									<input
+										type="text"
+										v-model="searchParams.cityName"
+										placeholder="Enter city name (e.g., New York, London)"
+										class="input-base"
+										@keydown.enter="handleSearch"
+									/>
 								</div>
 
-								<InputSearch
-									label="To"
-									v-model="formData.arrival"
-									icon="location"
-									placeholder="Leaving to"
-									type="airport"
-									:error="errors.arrival"
-									@update:error="errors.arrival = $event"
-								/>
+								<div class="input-group">
+									<InputSearch
+										v-model="dateRange"
+										type="datePicker"
+										icon="calendar"
+										placeholder="Check-in and check-out dates"
+										label="Travel dates"
+									/>
+								</div>
+
+								<div class="input-group">
+									<InputSearch
+										v-model="passengers"
+										type="passengers"
+										icon="users"
+										placeholder="Select guests"
+										label="Guests"
+									/>
+								</div>
+
+								<!-- :disabled="isLoading || !searchParams.cityName" -->
+								<Button @click="handleSearch" label="Search" size="large" variant="primary">
+									<Icon v-if="isLoading" name="icons:clock" class="loading-icon" size="24" />
+									<Icon v-else name="icons:search" size="24" />
+									{{ isLoading ? 'Searching...' : 'Search Hotels' }}
+								</Button>
+
+								<!-- Quick test button -->
+								<!-- <Button @click="testQuickSearch" type="button" label="Test NYC" size="large" variant="danger" /> -->
 							</div>
-
-							<InputSearch label="Dates" icon="calendar-2" v-model="formData.dates" type="datePicker" />
-
-							<InputSearch label="Passengers" v-model="formData.passengers" icon="users" type="passengers" />
-
-							<button :class="['search-cta', { 'has-error ': errors.depart || errors.arrival }]">
-								<Icon name="icons:search" size="22" mode="svg" />
-							</button>
-						</form>
-					</div>
-				</div>
-			</div>
-
-			<!-- <div class="image-wrapper">
-			<NuxtImg src="/images/hero-image.png" alt="Hero image" class="image" />
-		</div> -->
-
-			<div class="hotels-banner" :class="{ 'image-loaded': imageLoaded }">
-				<div class="hotels-content">
-					<h3>The Annual Vacation Sale: Save 25%+</h3>
-					<p>
-						Members save 25% or more on select hotels until Mar 31. And now more choices to get there with Southwest Airlines on Expedia.
-					</p>
-
-					<Button label="Unlock deals" variant="primary" />
-				</div>
-			</div>
-
-			<div class="hotels-wrapper">
-				<div class="hotels-header">
-					<h5>Recommended hotels</h5>
-
-					<div class="arrows">
-						<Icon name="icons:arrow-left" size="32" mode="svg" @click="scrollPrev" />
-						<Icon name="icons:arrow-right" size="32" mode="svg" @click="scrollNext" />
+						</div>
 					</div>
 				</div>
 
-				<div class="slider-container">
-					<div ref="sliderRef" class="slider-track">
-						<HotelCardTwo v-for="(hotel, index) in hotels" :key="index" :hotel="hotel" />
-					</div>
-				</div>
-			</div>
+
+			</TransitionGroup>
 		</div>
 	</div>
 </template>
 
 <script lang="ts" setup>
-import { onClickOutside } from '@vueuse/core';
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, reactive, onMounted } from 'vue';
+import { useHead, useRouter, useRoute, navigateTo } from '#imports';
+import type { HotelSearchParams } from '~/types/liteAPI/search-params';
+import type { PassengersType } from '~/types/search';
 import Button from '~/components/button.vue';
-import HotelCardTwo from '~/components/hotelCardTwo.vue';
-import InputSearch from '~/components/inputSearch.vue';
-import { hotels } from '~/data/hotelsData';
 
-const route = useRouter();
+// SEO and meta
+useHead({
+	title: 'Search Hotels - Find Your Perfect Stay',
+	meta: [{ name: 'description', content: 'Search and discover hotels worldwide with liteAPI.' }],
+});
 
-const sliderRef = ref<HTMLDivElement | null>(null);
-const imageLoaded = ref(false);
+// Composables
+const router = useRouter();
+const route = useRoute();
 
-const scrollByCard = (direction: 'next' | 'prev') => {
-	const container = sliderRef.value;
-	if (!container) return;
+// Reactive state
+const isLoading = ref(false);
+const error = ref('');
 
-	const card = container.querySelector('.hotel-card-wrapper') as HTMLElement;
-	if (!card) return;
+// Search parameters
+const searchParams = reactive<HotelSearchParams>({
+	cityName: '',
+	checkin: '',
+	checkout: '',
+	adults: 2,
+});
 
-	const cardWidth = card.offsetWidth;
-	const style = getComputedStyle(container);
-	const gap = parseInt(style.columnGap || style.gap || '16', 10);
-	const fullWidth = cardWidth + gap;
+// Form inputs
+const dateRange = ref('');
+const passengers = ref<PassengersType>({
+	adults: 2,
+	children: [],
+	infantsOnLap: 0,
+	students: 0,
+});
 
-	const currentScroll = container.scrollLeft;
-	const index = Math.round(currentScroll / fullWidth);
-	const newIndex = direction === 'next' ? index + 1 : index - 1;
+// Set default dates (today and tomorrow)
+const setDefaultDates = () => {
+	const today = new Date();
+	const tomorrow = new Date(today);
+	tomorrow.setDate(tomorrow.getDate() + 1);
 
-	container.scrollTo({
-		left: newIndex * fullWidth,
-		behavior: 'smooth',
-	});
+	const checkinDate = today.toISOString().split('T')[0];
+	const checkoutDate = tomorrow.toISOString().split('T')[0];
+
+	dateRange.value = `${checkinDate} → ${checkoutDate}`;
 };
 
-const scrollNext = () => scrollByCard('next');
-const scrollPrev = () => scrollByCard('prev');
+// Search function
+const handleSearch = async () => {
+	console.log('🚀 Frontend: handleSearch called');
+	console.log('📍 Frontend: searchParams:', JSON.stringify(searchParams, null, 2));
+	console.log('📅 Frontend: dateRange:', dateRange.value);
+	console.log('👥 Frontend: passengers:', JSON.stringify(passengers.value, null, 2));
 
-const toTarget = useTemplateRef<HTMLElement>('toTarget');
-const fromSearchState = ref(false);
-
-// const formData = useState('flightSearch', () => ({
-// 	depart: '',
-// 	arrival: '',
-// 	dates: '',
-// 	passengers: {
-// 		adults: 1,
-// 		infantsOnLap: 0,
-// 		students: 0,
-// 		children: [{ age: 0 }],
-// 	},
-// }));
-
-const formData = ref({
-	depart: '',
-	arrival: '',
-	dates: '',
-	passengers: {
-		adults: 1,
-		infantsOnLap: 0,
-		students: 0,
-		children: [{ age: 0 }],
-	},
-});
-
-const adults = computed(() => formData.value.passengers.adults);
-const infantsOnLap = computed(() => formData.value.passengers.infantsOnLap);
-const students = computed(() => formData.value.passengers.students);
-
-const passengersCount = computed(() => (adults.value || 0) + (infantsOnLap.value || 0) + (students.value || 0));
-
-const passenger = computed({
-	get: () => `${passengersCount.value} travelers`,
-	set: (value) => {
-		if (typeof value === 'object') {
-			formData.value.passengers = value;
-		}
-	},
-});
-
-const errors = ref({
-	depart: '',
-	arrival: '',
-});
-
-// ✅ Load from localStorage when component mounts
-onMounted(() => {
-	const savedData = localStorage.getItem('flightSearch');
-	if (savedData) {
-		const parsedData = JSON.parse(savedData);
-		formData.value = parsedData; // Restore state
-	}
-
-	// Preload the hotels banner image
-	const img = new Image();
-	img.onload = () => {
-		imageLoaded.value = true;
-	};
-	img.onerror = () => {
-		// If image fails to load, still show the placeholder
-		imageLoaded.value = false;
-	};
-	img.src = '/images/hotels.png';
-});
-
-// ✅ Watch for changes and update localStorage
-watch(
-	formData,
-	(newData) => {
-		localStorage.setItem('flightSearch', JSON.stringify(newData));
-	},
-	{ deep: true }
-);
-
-// const toggleFromSearch = () => {
-// 	fromSearchState.value = !fromSearchState.value;
-// };
-
-onClickOutside(toTarget, (event) => {
-	fromSearchState.value = false;
-});
-
-const handleSubmit = () => {
-	errors.value.depart = formData.value.depart.trim() ? '' : 'Departure location is required';
-	errors.value.arrival = formData.value.arrival.trim() ? '' : 'Arrival location is required';
-
-	// Prevent form submission if errors exist
-	if (errors.value.depart || errors.value.arrival) {
+	if (!searchParams.cityName || searchParams.cityName.trim() === '') {
+		error.value = 'Please enter a city name';
+		console.log('❌ Frontend: No city name provided');
 		return;
 	}
 
-	const { depart, arrival, dates, passengers } = formData.value;
+	if (!dateRange.value || dateRange.value.trim() === '') {
+		error.value = 'Please select check-in and check-out dates';
+		console.log('❌ Frontend: No dates provided');
+		return;
+	}
 
-	// Extract travel dates
-	const [departureDate, returnDate] = dates.split(' → ');
+	// Parse date range into checkin and checkout dates
+	let checkin = '';
+	let checkout = '';
 
-	// Format passenger details
-	const passengersQuery = {
-		adults: passengers.adults,
-		students: passengers.students,
-		children: passengers.children.length > 0 ? passengers.children.map((child) => child.age).join('-') : undefined,
+	try {
+		// Handle both formats: "YYYY-MM-DD → YYYY-MM-DD" and "YYYY-MM-DD to YYYY-MM-DD"
+		if (dateRange.value.includes(' → ')) {
+			const dates = dateRange.value.split(' → ');
+			checkin = dates[0].trim();
+			checkout = dates[1].trim();
+		} else if (dateRange.value.includes(' to ')) {
+			const dates = dateRange.value.split(' to ');
+			checkin = dates[0].trim();
+			checkout = dates[1].trim();
+		} else {
+			// Fallback: use today and tomorrow if parsing fails
+			const today = new Date();
+			const tomorrow = new Date(today);
+			tomorrow.setDate(tomorrow.getDate() + 1);
+
+			checkin = today.toISOString().split('T')[0];
+			checkout = tomorrow.toISOString().split('T')[0];
+
+			console.log('⚠️ Frontend: Could not parse date range, using default dates');
+		}
+	} catch (err) {
+		// Fallback dates
+		const today = new Date();
+		const tomorrow = new Date(today);
+		tomorrow.setDate(tomorrow.getDate() + 1);
+
+		checkin = today.toISOString().split('T')[0];
+		checkout = tomorrow.toISOString().split('T')[0];
+
+		console.log('⚠️ Frontend: Date parsing failed, using default dates');
+	}
+
+	console.log('📅 Frontend: Parsed dates - checkin:', checkin, 'checkout:', checkout);
+
+	// Update searchParams with the parsed dates
+	searchParams.checkin = checkin;
+	searchParams.checkout = checkout;
+	searchParams.adults = passengers.value.adults || 2;
+
+	// Prepare search parameters for the new API
+	const searchData = {
+		cityName: searchParams.cityName,
+		checkin,
+		checkout,
+		adults: searchParams.adults,
+		currency: 'USD',
+		guestNationality: 'US',
 	};
 
-	// Generate query parameters
-	const queryParams = {
-		from: depart,
-		to: arrival,
-		departure: departureDate,
-		return: returnDate,
-		...passengersQuery,
-		ucs: '1gs63jp',
-		sort: 'bestflight_a',
-	};
+	console.log('✅ Frontend: Search data prepared:', JSON.stringify(searchData, null, 2));
+	isLoading.value = true;
+	error.value = '';
 
-	console.log('Redirecting with query:', queryParams);
+	try {
+		console.log('🔍 Frontend: Redirecting to search page with params:', searchData);
 
-	// Navigate to `/flights` with query parameters
-	route.push({ path: '/flights', query: queryParams });
+		// Don't set countryCode here - let the backend resolve it dynamically
+		// The server will use the liteAPI places endpoint to determine the country
+
+		// Redirect to search page with query parameters - add timestamp to prevent caching
+		const query = {
+			city: searchParams.cityName,
+			checkin: searchParams.checkin,
+			checkout: searchParams.checkout,
+			adults: searchParams.adults.toString(),
+			currency: 'USD',
+			guestNationality: 'US',
+			// Add timestamp to force fresh navigation and prevent caching issues
+			t: Date.now().toString(),
+		};
+
+		// Use navigateTo with replace: true to avoid caching issues
+		await navigateTo(
+			{
+				path: '/hotel/search',
+				query,
+			},
+			{ replace: false }
+		);
+
+		console.log('✅ Frontend: Redirected to search page');
+	} catch (err: any) {
+		// Handle different types of errors with user-friendly messages
+		if (err.statusCode === 504) {
+			error.value =
+				'The search is taking longer than expected. Please try again or search for a different destination.';
+		} else if (err.statusCode === 503) {
+			error.value =
+				'Unable to connect to the hotel search service. Please check your internet connection and try again.';
+		} else if (err.statusCode === 400) {
+			error.value = 'Please check your search criteria and try again.';
+		} else {
+			error.value = err.message || 'Failed to search hotels. Please try again.';
+		}
+		console.error('💥 Frontend: Search error:', err);
+	} finally {
+		isLoading.value = false;
+		console.log('🏁 Frontend: Search process finished');
+	}
 };
 
-const studentss = { name: 'Jaber', age: 26, job: 'Designer' };
+// Quick test function
+const testQuickSearch = () => {
+	searchParams.cityName = 'New York';
+	// Use default dates
+	setDefaultDates();
+	passengers.value.adults = 2;
 
-const keys = Object.keys(studentss);
-console.log(keys); // ['name', 'age', 'job']
+	handleSearch();
+};
 
-for (const key of Object.keys(studentss)) {
-	console.log(key, '||', studentss[key as keyof typeof studentss]);
-}
+// Clear error function
+const clearError = () => {
+	error.value = '';
+};
+
+// Clear form function to prevent state persistence
+const clearForm = () => {
+	searchParams.cityName = '';
+	searchParams.checkin = '';
+	searchParams.checkout = '';
+	searchParams.adults = 2;
+	dateRange.value = '';
+	passengers.value = {
+		adults: 2,
+		children: [],
+		infantsOnLap: 0,
+		students: 0,
+	};
+	error.value = '';
+	// Reset to default dates
+	setDefaultDates();
+};
+
+// No need for image error handler since it's in the component
+
+// Initialize with default dates
+onMounted(() => {
+	// Set default dates
+	if (!dateRange.value) {
+		setDefaultDates();
+	}
+});
+
+// Clear form when page is activated (user navigates back)
+// onActivated(() => {
+// 	console.log('🔄 Index page activated - clearing form to prevent stale data');
+// 	clearForm();
+// });
 </script>
 
 <style scoped lang="scss">
-.wrapper {
-	height: 100%;
-	padding: 24px;
-	transition: all 0.3s ease-out;
+.hotel-search-page {
 	min-height: 100vh;
-	transition: all 0.6s ease-out;
-	padding-bottom: 40px;
 
-	@media (max-width: 600px) {
+	.container-wrapper {
+		transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+	}
+
+	// Consistent 1200px container for all sections
+	.container {
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 0 24px;
+
+		@media (max-width: $br-tablet) {
+			padding: 0 20px;
+		}
+
+		@media (max-width: $br-mobile) {
+			padding: 0 16px;
+		}
+	}
+
+
+
+	// Section spacing
+	.error-section {
+		padding: 40px 0;
+
+		@media (max-width: $br-tablet) {
+			padding: 32px 0;
+		}
+
+		@media (max-width: $br-mobile) {
+			padding: 24px 0;
+		}
 	}
 }
 
-.home-content {
-	max-width: 1200px;
+.search-header {
+	width: 100%;
 	margin: 0 auto;
+	min-height: 600px;
 	display: flex;
 	flex-direction: column;
-	gap: 40px;
-}
-
-.search-wrapper {
-	display: flex;
-	align-items: center;
 	justify-content: center;
-	padding-top: 80px;
-	position: relative;
-	z-index: 10;
-
-	@media (max-width: 600px) {
-		padding-top: 28px;
-	}
-}
-
-.search {
-	display: flex;
-	flex-direction: column;
 	align-items: center;
-	gap: 40px;
-	flex: 1;
+	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+	background-color: var(--bg-surface-secondary);
 
-	&-content {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
+	@media (max-width: $br-tablet) {
+		margin: 16px 0;
+		padding: 40px 20px 32px;
+		min-height: 350px;
+		border-radius: 24px;
+	}
+
+	@media (max-width: $br-mobile) {
+		margin: 12px 0;
+		padding: 32px 16px 24px;
+		min-height: 300px;
+		border-radius: 20px;
+	}
+
+	.header-content {
+		text-align: center;
+		margin-bottom: 40px;
+
+		@media (max-width: $br-tablet) {
+			margin-bottom: 32px;
+		}
+
+		@media (max-width: $br-mobile) {
+			margin-bottom: 24px;
+		}
 
 		h1 {
-			color: var(--headline-color);
 			font-family: var(--font-libre);
-			font-size: 38px;
-			font-style: italic;
-			line-height: normal;
-			text-align: center;
+			font-size: 36px;
+			font-weight: 700;
+			color: var(--headline-color);
+			margin-bottom: 12px;
+
+			@media (max-width: $br-tablet) {
+				font-size: 32px;
+				margin-bottom: 10px;
+			}
+
+			@media (max-width: $br-mobile) {
+				font-size: 28px;
+				margin-bottom: 8px;
+			}
 		}
 
 		p {
-			color: var(--body-color);
-			text-align: center;
-			font-size: 20px;
-			line-height: normal;
+			font-size: 16px;
+			opacity: 0.9;
+			margin: 0;
+			color: var(--neutral-600);
+
+			@media (max-width: $br-tablet) {
+				font-size: 15px;
+			}
+
+			@media (max-width: $br-mobile) {
+				font-size: 14px;
+			}
 		}
 	}
 
-	&-form {
+	.search-form {
+		z-index: 10;
 		width: 100%;
-		padding: 24px;
-		border-radius: 16px;
-		border: 1px solid #f0f0f0;
-		background-color: var(--white);
-		box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
 
-		&-content {
-			display: flex;
-			align-items: flex-end;
+		@media (max-width: $br-tablet) {
+			padding: 16px;
+		}
+
+		@media (max-width: $br-mobile) {
+			padding: 12px;
+		}
+
+		.search-inputs {
+			position: relative;
+			z-index: 0;
+			display: grid;
+			grid-template-columns: 2fr 1.5fr 1fr auto;
 			gap: 16px;
-			flex-wrap: wrap;
+			align-items: end;
+			padding: 24px;
 
-			&.has-error {
-				align-items: flex-start;
+			&::before {
+				content: '';
+				position: absolute;
+				width: 100%;
+				height: 100%;
+				background: linear-gradient(
+					90deg,
+					rgba(255, 21, 68, 0.8) 15%,
+					rgba(255, 134, 20, 0.8) 50%,
+					rgba(237, 225, 9, 0.8) 100%,
+				);
+				border-radius: 20px;
+				filter: blur(20px);
+				z-index: -1;
+				opacity: 0.8;
 			}
 
-			.from-to,
-			.passengers-seats {
-				display: flex;
-				align-items: flex-end;
-				gap: 6px;
+			&::after {
+				content: '';
+				position: absolute;
+				top: 0;
+				left: 0;
+				right: 0;
+				bottom: 0;
+				background: var(--white);
+				box-shadow:
+					0px 2px 8px 0px rgba(39, 36, 41, 0.1),
+					0px 0px 2px 0px rgba(39, 36, 41, 0.1);
+				border-radius: 24px;
+				z-index: -1;
 			}
 
-			.from-to-icon {
-				width: 36px;
-				height: 36px;
-				display: flex;
-				align-items: center;
-				justify-content: center;
+			@media (max-width: $br-desktop) {
+				grid-template-columns: 1fr 1fr;
+				gap: 16px;
+				padding: 20px;
 			}
 
-			.passengers-seats {
+			@media (max-width: $br-tablet) {
+				grid-template-columns: 1fr;
+				gap: 16px;
+				padding: 20px;
+			}
+
+			@media (max-width: $br-mobile) {
+				grid-template-columns: 1fr;
 				gap: 12px;
+				padding: 16px;
+
+				&::before {
+					top: 0px;
+					left: 0px;
+				}
 			}
 
-			&.has-error .from-to {
-				align-items: start;
-			}
-
-			&.has-error .from-to .from-to-icon {
-				align-self: center;
-			}
-
-			.search-cta {
-				width: 48px;
-				height: 48px;
-				border-radius: 10px;
-				background-color: var(--neutral-900);
+			.input-group {
 				display: flex;
-				align-items: center;
-				justify-content: center;
-				cursor: pointer;
-				transition: all 0.4s ease-out;
-				border: 0;
+				flex-direction: column;
+				gap: 8px;
+				position: relative;
+				z-index: 1;
 
-				&.has-error {
-					margin-top: 26px;
+				@media (max-width: $br-mobile) {
+					gap: 6px;
 				}
 
-				:deep(svg) {
-					transition: all 0.4s ease-out;
-				}
+				label {
+					font-size: 14px;
+					font-weight: 500;
+					color: var(--neutral-600);
 
-				&:hover {
-					background-color: var(--neutral-800);
-
-					:deep(svg) {
-						transform: scale(1.12);
+					@media (max-width: $br-mobile) {
+						font-size: 13px;
 					}
 				}
-			}
-		}
-	}
 
-	@media (max-width: 600px) {
-		/* border: 1px solid red; */
-		gap: 40px;
-		width: 100%;
-
-		&-content {
-			h1 {
-				font-size: 28px;
-			}
-
-			p {
-				font-size: 16px;
-			}
-		}
-
-		&-form {
-			/* background-color: lightcyan; */
-
-			&-content {
-				/* border: 2px solid orange; */
-				flex-direction: column;
-				align-items: stretch;
-
-				.from-to {
-					flex-direction: column;
-					align-items: stretch;
-				}
-
-				.passengers-seats {
-					align-items: stretch;
-				}
-
-				.search-cta {
+				// Ensure InputSearch components work properly
+				:deep(.input-search) {
 					width: 100%;
-					margin-top: 12px;
+
+					.content .input {
+						background: white;
+						/* border: 1px solid var(--neutral-300); */
+
+						&:focus {
+							/* border-color: #667eea; */
+							/* box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); */
+						}
+					}
 				}
 
-				.from-to-icon {
-					display: none;
+				// Ensure dropdown appears above other elements
+				:deep(.dropdown) {
+					z-index: 1000;
+				}
+			}
+
+			// Style the search button for better mobile experience
+			:deep(.btn) {
+				@media (max-width: $br-desktop) {
+					grid-column: 1 / -1;
+					justify-self: center;
+					min-width: 200px;
+					max-width: 300px;
+				}
+
+				@media (max-width: $br-mobile) {
+					width: 100%;
+					max-width: none;
 				}
 			}
 		}
 	}
 }
 
-.image-wrapper {
-	width: 100%;
-	max-width: 1200px;
-	margin: 0 auto;
-	overflow: hidden;
-	position: absolute;
-	bottom: 0;
-	left: 50%;
-	transform: translateX(-50%);
-	pointer-events: none;
-
-	.image {
-		width: 100%;
-	}
-}
-
-.hotels-banner {
-	background: var(--neutral-200);
-	background-size: cover;
-	border-radius: 32px;
-	height: 600px;
-	position: relative;
-	transition: all 0.6s ease-out;
-	overflow: hidden;
-
-	&::before {
-		content: '';
-		position: absolute;
-		top: 0;
-		left: -100%;
-		width: 100%;
-		height: 100%;
-		background: linear-gradient(
-			90deg,
-			transparent,
-			rgba(255, 255, 255, 0.9),
-			transparent
-		);
-		animation: shimmer 2s infinite;
-		transition: opacity 0.6s ease-out;
-	}
-
-	&.image-loaded {
-		background-image: url('/images/hotels.png');
-
-		&::before {
-			opacity: 0;
-		}
-	}
-
-	.hotels-content {
-		padding: 24px;
-		max-width: 440px;
-		/* background-color: var(--white); */
-		background-color: #edf1e9;
-		color: var(--neutral-900);
-		border-radius: 16px;
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		position: absolute;
-		bottom: 20px;
-		left: 20px;
-
-		h3 {
-			font-family: var(--font-libre);
-			font-size: 20px;
-			font-weight: 500;
-		}
-
-		p {
-			font-size: 14px;
-			font-weight: 400;
-			color: var(--neutral-700);
-			width: 94%;
-		}
-
-		button {
-			align-self: flex-start;
-			margin-top: 20px;
-		}
-	}
-}
-
-.hotels-wrapper {
+.error-message {
+	padding: 16px;
+	background: rgba(220, 53, 69, 0.1);
+	border: 1px solid rgba(220, 53, 69, 0.2);
+	border-radius: 12px;
+	color: #dc3545;
 	display: flex;
-	flex-direction: column;
-	gap: 16px;
+	align-items: center;
+	gap: 8px;
+	position: relative;
+	font-size: 14px;
 
-	.hotels-header {
+	@media (max-width: $br-tablet) {
+		margin: 24px auto;
+		padding: 12px;
+		font-size: 13px;
+	}
+
+	@media (max-width: $br-mobile) {
+		margin: 16px auto;
+		padding: 12px;
+		font-size: 13px;
+		align-items: flex-start;
+		gap: 6px;
+	}
+
+	& :deep(svg path) {
+		fill: rgba(220, 53, 69, 0.2);
+		stroke: #dc3545;
+	}
+
+	.error-dismiss {
+		background: none;
+		border: none;
+		padding: 2px;
+		margin-left: auto;
+		cursor: pointer;
+		transition: all 0.2s ease;
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		justify-content: center;
+		flex-shrink: 0;
 
-		h5 {
-			font-size: 24px;
-			font-weight: 500;
+		@media (max-width: $br-mobile) {
+			padding: 4px;
 		}
 
-		.arrows {
-			display: flex;
-			align-items: center;
-			gap: 8px;
-
-			& > * {
-				cursor: pointer;
-				transition: all 0.3s ease-out;
-
-				&:hover {
-					transform: scale(1.1);
-				}
-			}
+		& :deep(rect) {
+			fill: var(--neutral-900);
 		}
-	}
 
-	/* .hotels {
-		display: flex;
-		gap: 12px;
-		overflow-x: auto;
-		border-radius: 24px;
-	} */
-
-	.slider-container {
-		position: relative;
-		overflow: hidden;
-	}
-
-	.slider-track {
-		display: flex;
-		overflow-x: auto;
-		scroll-behavior: smooth;
-		gap: 16px;
-		border-radius: 16px;
-		/* border: 1px solid red; */
-	}
-
-	/* Optional: Hide scrollbars */
-	.slider-track::-webkit-scrollbar {
-		display: none;
-	}
-	.slider-track {
-		-ms-overflow-style: none;
-		scrollbar-width: none;
+		& :deep(path) {
+			stroke: var(--white);
+		}
 	}
 }
 
-@keyframes shimmer {
-	0% {
-		left: -100%;
-	}
-	100% {
-		left: 100%;
+// Error message transition styles
+.error-fade-enter-active {
+	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.error-fade-leave-active {
+	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.error-fade-enter-from {
+	opacity: 0;
+	transform: scale(0.8) translateY(-10px);
+	filter: blur(10px);
+}
+
+.error-fade-leave-to {
+	opacity: 0;
+	transform: scale(0.9) translateY(-5px);
+	filter: blur(10px);
+}
+
+.error-fade-enter-to,
+.error-fade-leave-from {
+	opacity: 1;
+	transform: scale(1) translateY(0);
+	filter: blur(0);
+}
+
+// Container item transition styles
+.container-item-enter-active {
+	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.container-item-leave-active {
+	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.container-item-enter-from {
+	opacity: 0;
+	transform: translateY(20px);
+	filter: blur(10px);
+}
+
+.container-item-leave-to {
+	opacity: 0;
+	transform: translateY(-10px);
+	filter: blur(10px);
+}
+
+.container-item-move {
+	transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+// Additional responsive improvements
+@media (max-width: $br-mobile) {
+	.search-header {
+		.search-form {
+			.search-inputs {
+				// Ensure all inputs stack vertically on mobile
+				display: flex;
+				flex-direction: column;
+				gap: 16px;
+
+				.input-group {
+					width: 100%;
+				}
+			}
+		}
 	}
 }
 </style>

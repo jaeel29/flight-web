@@ -75,7 +75,8 @@ export default defineNuxtConfig({
 		css: {
 		  preprocessorOptions: {
 			scss: {
-			  additionalData: '@import "~/assets/css/breakpoints.scss";'
+				additionalData: '@use "~/assets/css/breakpoints.scss" as *;'
+
 			}
 		  }
 		}

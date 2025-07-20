@@ -30,6 +30,8 @@
 
 	--surface-bg-flights: var(--neutral-100);
 	--surface-bg-flight-card: var(--white);
+
+	--bg-surface-secondary: #f7f4ec;
 }
 
 /* Dark Mode */
@@ -64,6 +66,9 @@
 
 	--surface-bg-flights: var(--neutral-200);
 	--surface-bg-flight-card: var(--neutral-100);
+
+	--bg-surface-secondary: #f7f4ec;
+	/* background-color: #f7f4ec; */
 }
 
 
