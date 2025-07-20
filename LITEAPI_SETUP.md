@@ -60,12 +60,24 @@ This could mean:
 
 ## API Structure
 
-The integration uses a two-step process:
+### ⚠️ Current Implementation (Non-Standard)
+The current integration uses a **two-step process** which deviates from the official liteAPI workflow:
 
 1. **Get Hotels**: First fetch hotels for a country/city using `/api/liteapi/data/hotels/search`
 2. **Get Rates**: Then fetch rates for specific hotels using `/api/liteapi/rates/hotels`
 
-This follows the liteAPI documentation pattern for hotel search and booking.
+### ✅ Official liteAPI Workflow (Recommended)
+According to the [official liteAPI workflow](https://docs.liteapi.travel/reference/workflow), the proper flow should be:
+
+1. **Search & Rates**: Use `/hotels-rates` endpoint directly to get hotels with rates in one call
+2. **Pre-booking**: Use `/rates-prebook` for checkout sessions
+3. **Final Booking**: Use `/rates-book` to complete reservations
+
+### 🔧 Migration Plan
+To align with the official workflow, consider updating to:
+- Replace the current 2-step process with a single `/hotels-rates` call
+- This would eliminate the pricing issues and improve performance
+- Follow the [GitHub example](https://github.com/liteapi-travel/build-website-example) for reference
 
 ### Recent Improvements
 
