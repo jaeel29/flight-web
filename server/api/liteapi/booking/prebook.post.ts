@@ -1,3 +1,5 @@
+import { PrebookResponse } from "~/types/liteAPI/booking/make/prebook"
+
 export default defineEventHandler(async (event) => {
   try {
     const body = await readBody(event)
@@ -16,34 +18,18 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Validate required fields
-    if (!body.offerId || !body.guestInfo) {
-      console.error('❌ Missing required fields:', { offerId: !!body.offerId, guestInfo: !!body.guestInfo })
+    // Validate required fields - only offerId is required according to LiteAPI docs
+    if (!body.offerId) {
+      console.error('❌ Missing required field:', { offerId: !!body.offerId })
       throw createError({
         statusCode: 400,
-        statusMessage: 'Missing required fields: offerId or guestInfo'
+        statusMessage: 'Missing required field: offerId'
       })
     }
 
-    // Validate guest info
-    const { firstName, lastName, email, phone } = body.guestInfo
-    if (!firstName || !lastName || !email || !phone) {
-      console.error('❌ Missing guest information:', { firstName: !!firstName, lastName: !!lastName, email: !!email, phone: !!phone })
-      throw createError({
-        statusCode: 400,
-        statusMessage: 'Missing required guest information'
-      })
-    }
-
-    // Prepare request body for LiteAPI
+    // Prepare request body for LiteAPI - only offerId is required
     const requestBody: any = {
-      offerId: body.offerId,
-      guestInfo: {
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        email: email.trim(),
-        phone: phone.trim()
-      }
+      offerId: body.offerId
     }
 
     // Add sessionId if provided (optional)
@@ -51,16 +37,9 @@ export default defineEventHandler(async (event) => {
       requestBody.sessionId = body.sessionId
     }
 
-    // Add special requests if provided
-    if (body.specialRequests) {
-      requestBody.specialRequests = body.specialRequests.trim()
-    }
-
     console.log('🔄 Creating prebook with LiteAPI:', {
       offerId: body.offerId,
-      sessionId: body.sessionId || 'not provided',
-      guestName: `${firstName} ${lastName}`,
-      email: email
+      sessionId: body.sessionId || 'not provided'
     })
 
     console.log('🚀 Sending request to LiteAPI prebook endpoint')
@@ -85,18 +64,51 @@ export default defineEventHandler(async (event) => {
 
     console.log('✅ Prebook created successfully:', {
       prebookId: response.data?.prebookId,
-      status: response.data?.status
+      hotelId: response.data?.hotelId,
+      price: response.data?.price,
+      currency: response.data?.currency
     })
 
+    // Return response matching PrebookResponse interface
     return {
-      success: true,
       data: {
+        // Core booking identifiers
         prebookId: response.data.prebookId,
-        status: response.data.status,
-        sessionId: response.data.sessionId,
-        expiresAt: response.data.expiresAt,
-        bookingDetails: response.data.bookingDetails
-      }
+        offerId: response.data.offerId,
+        hotelId: response.data.hotelId,
+
+        // Currency and basic info
+        currency: response.data.currency,
+        termsAndConditions: response.data.termsAndConditions,
+
+        // Room and rate information
+        roomTypes: response.data.roomTypes,
+
+        // Pricing information
+        suggestedSellingPrice: response.data.suggestedSellingPrice,
+        commission: response.data.commission,
+        price: response.data.price,
+        priceType: response.data.priceType,
+        priceDifferencePercent: response.data.priceDifferencePercent,
+
+        // Add-ons and vouchers
+        addonsTotalAmount: response.data.addonsTotalAmount,
+        voucherTotalAmount: response.data.voucherTotalAmount,
+        voucherCode: response.data.voucherCode,
+        addonsRequest: response.data.addonsRequest,
+
+        // Booking changes and flags
+        isPackageRate: response.data.isPackageRate,
+        cancellationChanged: response.data.cancellationChanged,
+        boardChanged: response.data.boardChanged,
+
+        // Supplier and transaction details
+        supplier: response.data.supplier,
+        supplierId: response.data.supplierId,
+        transactionId: response.data.transactionId,
+        secretKey: response.data.secretKey
+      },
+      guestLevel: response.guestLevel
     }
 
   } catch (error: any) {

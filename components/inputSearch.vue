@@ -278,7 +278,7 @@ onClickOutside(toTarget, closeDropdown);
 		font-size: 14px;
 		line-height: 18px;
 		letter-spacing: -0.02em;
-		color: var(--neutral-600);
+		color: var(--neutral-900);
 	}
 
 	.content {

@@ -32,7 +32,7 @@
 									<input
 										type="text"
 										v-model="searchParams.cityName"
-										placeholder="Enter city name (e.g., New York, London)"
+										placeholder="Where are you going?"
 										class="input-base"
 										@keydown.enter="handleSearch"
 									/>
@@ -71,8 +71,6 @@
 						</div>
 					</div>
 				</div>
-
-
 			</TransitionGroup>
 		</div>
 	</div>
@@ -80,7 +78,7 @@
 
 <script lang="ts" setup>
 import { ref, reactive, onMounted } from 'vue';
-import { useHead, useRouter, useRoute, navigateTo } from '#imports';
+import { useHead, useRouter, useRoute, navigateTo, definePageMeta } from '#imports';
 import type { HotelSearchParams } from '~/types/liteAPI/search-params';
 import type { PassengersType } from '~/types/search';
 import Button from '~/components/button.vue';
@@ -89,6 +87,10 @@ import Button from '~/components/button.vue';
 useHead({
 	title: 'Search Hotels - Find Your Perfect Stay',
 	meta: [{ name: 'description', content: 'Search and discover hotels worldwide with liteAPI.' }],
+});
+
+definePageMeta({
+	layout: 'home',
 });
 
 // Composables
@@ -305,11 +307,18 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .hotel-search-page {
-	min-height: 100vh;
+	height: 100vh;
+	background-image: url('/images/hero-bg.png');
+	background-size: cover;
+
 
 	.container-wrapper {
 		transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+		height: 100%;
 
+		& > div {
+			height: 100%;
+		}
 	}
 
 	// Consistent 1200px container for all sections
@@ -317,6 +326,7 @@ onMounted(() => {
 		max-width: 1200px;
 		margin: 0 auto;
 		padding: 0 24px;
+		height: 100%;
 
 		@media (max-width: $br-tablet) {
 			padding: 0 20px;
@@ -326,8 +336,6 @@ onMounted(() => {
 			padding: 0 16px;
 		}
 	}
-
-
 
 	// Section spacing
 	.error-section {
@@ -345,6 +353,7 @@ onMounted(() => {
 
 .search-header {
 	width: 100%;
+	height: 100%;
 	margin: 0 auto;
 	min-height: 600px;
 	display: flex;
@@ -352,7 +361,15 @@ onMounted(() => {
 	justify-content: center;
 	align-items: center;
 	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-	background-color: var(--bg-surface-secondary);
+	/* background-color: var(--bg-surface-secondary); */
+
+	.container {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+	}
 
 	@media (max-width: $br-tablet) {
 		margin: 16px 0;
@@ -416,7 +433,7 @@ onMounted(() => {
 
 	.search-form {
 		z-index: 10;
-		width: 100%;
+		width: 80%;
 
 		@media (max-width: $br-tablet) {
 			padding: 16px;
@@ -431,7 +448,7 @@ onMounted(() => {
 			z-index: 0;
 			display: grid;
 			grid-template-columns: 2fr 1.5fr 1fr auto;
-			gap: 16px;
+			gap: 8px;
 			align-items: end;
 			padding: 24px;
 
@@ -440,11 +457,16 @@ onMounted(() => {
 				position: absolute;
 				width: 100%;
 				height: 100%;
-				background: linear-gradient(
+				/* background: linear-gradient(
 					90deg,
 					rgba(255, 21, 68, 0.8) 15%,
 					rgba(255, 134, 20, 0.8) 50%,
-					rgba(237, 225, 9, 0.8) 100%,
+					rgba(237, 225, 9, 0.8) 100%
+				); */
+				background: linear-gradient(
+					90deg,
+					rgba(255, 255, 255, 0.2) 0%,
+					rgba(255, 255, 255, 0.1) 100%
 				);
 				border-radius: 20px;
 				filter: blur(20px);
@@ -459,10 +481,11 @@ onMounted(() => {
 				left: 0;
 				right: 0;
 				bottom: 0;
-				background: var(--white);
-				box-shadow:
+				background: rgba(255, 255, 255, 0.9);
+				backdrop-filter: blur(4px);
+				/* box-shadow:
 					0px 2px 8px 0px rgba(39, 36, 41, 0.1),
-					0px 0px 2px 0px rgba(39, 36, 41, 0.1);
+					0px 0px 2px 0px rgba(39, 36, 41, 0.1); */
 				border-radius: 24px;
 				z-index: -1;
 			}
@@ -504,7 +527,7 @@ onMounted(() => {
 				label {
 					font-size: 14px;
 					font-weight: 500;
-					color: var(--neutral-600);
+					color: var(--neutral-900);
 
 					@media (max-width: $br-mobile) {
 						font-size: 13px;

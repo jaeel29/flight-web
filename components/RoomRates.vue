@@ -2,90 +2,97 @@
 	<div class="room-rates" id="rooms">
 		<div class="room-rates-container">
 			<h2>Rooms</h2>
-			<!-- Loading state for room rates -->
-			<RoomRatesSkeleton v-if="roomRatesLoading" />
+					<!-- Loading state for room rates -->
+		<RoomRatesSkeleton v-if="props.roomRatesLoading" />
 
-			<!-- Room rates error -->
-			<div v-else-if="roomRatesError" class="room-rates-error">
-				<p>{{ roomRatesError }}</p>
-				<button @click="fetchRoomRates" class="retry-button">Try Again</button>
-			</div>
+		<!-- Room rates error -->
+		<div v-else-if="props.roomRatesError" class="room-rates-error">
+			<p>{{ props.roomRatesError }}</p>
+			<p class="retry-message">Please refresh the page to try again.</p>
+		</div>
 
-			<!-- Room rates content -->
-			<div
-				v-else-if="roomRatesData && roomRatesData.roomTypes && roomRatesData.roomTypes.length > 0"
-				class="room-rates-content"
-			>
-				<div v-for="roomType in roomRatesData.roomTypes" :key="roomType.roomTypeId" class="room-type-card">
-					<div class="room-type-header">
-						<div class="room-type-image">
-							<img
-								:src="hotel?.data?.hotelImages?.[0]?.url || '/images/hotels.png'"
-								:alt="roomType.rates[0]?.name || 'Room'"
-								@error="onImageError"
-							/>
-						</div>
+				<!-- Room rates content -->
+		<div
+			v-else-if="props.roomRatesData && props.roomRatesData.roomTypes && props.roomRatesData.roomTypes.length > 0"
+			class="room-rates-content"
+		>
+			<!-- Group all rates by room name across all room types -->
+			<div v-for="(rateGroup, roomName) in groupAllRatesByName(props.roomRatesData.roomTypes)" :key="String(roomName)" class="room-type-card">
+				<div class="room-type-header">
+					<div class="room-type-image">
+						<img
+							src="/images/hotels.png"
+							:alt="String(roomName)"
+							@error="onImageError"
+						/>
+					</div>
 
-						<div class="room-type-info">
-							<h3 class="room-type-name">{{ roomType.rates[0]?.name || 'Standard Room' }}</h3>
-							<div class="room-type-details">
-								<div class="room-detail-item">
-									<Icon name="lucide:bed" class="room-detail-icon" />
-									<span>{{ roomType.rates[0]?.adultCount || 2 }} Guests</span>
-								</div>
-								<div class="room-detail-item">
-									<Icon name="lucide:maximize" class="room-detail-icon" />
-									<span>22 m²</span>
-								</div>
-								<div class="room-detail-item">
-									<Icon name="lucide:bath" class="room-detail-icon" />
-									<span>Private Bathroom</span>
-								</div>
-								<div class="room-detail-item">
-									<Icon name="lucide:wifi" class="room-detail-icon" />
-									<span>Wi-Fi (Free)</span>
-								</div>
-								<div class="room-detail-item">
-									<Icon name="lucide:shower-head" class="room-detail-icon" />
-									<span>Shower</span>
-								</div>
+					<div class="room-type-info">
+						<h3 class="room-type-name">{{ String(roomName) }}</h3>
+						<div class="room-type-details">
+							<div class="room-detail-item">
+								<Icon name="lucide:bed" class="room-detail-icon" />
+								<span>{{ rateGroup.rates[0]?.rate.adultCount || 2 }} Guests</span>
+							</div>
+							<div class="room-detail-item">
+								<Icon name="lucide:maximize" class="room-detail-icon" />
+								<span>22 m²</span>
+							</div>
+							<div class="room-detail-item">
+								<Icon name="lucide:bath" class="room-detail-icon" />
+								<span>Private Bathroom</span>
+							</div>
+							<div class="room-detail-item">
+								<Icon name="lucide:wifi" class="room-detail-icon" />
+								<span>Wi-Fi (Free)</span>
+							</div>
+							<div class="room-detail-item">
+								<Icon name="lucide:shower-head" class="room-detail-icon" />
+								<span>Shower</span>
 							</div>
 						</div>
 					</div>
+				</div>
 
-					<!-- Room rates pricing -->
-					<div class="room-rates-pricing">
-						<!-- <div class="pricing-header">
-						<h4>Prices for {{ calculateNights(searchParams.checkin, searchParams.checkout) }} nights • 1 room • {{ searchParams.adults }} adults:</h4>
-					</div> -->
+				<!-- Room rates pricing -->
+				<div class="room-rates-pricing">
+					<div class="pricing-options">
+						<div v-for="rateData in rateGroup.rates.slice(0, getDealsToShow(String(roomName), rateGroup.rates.length))" :key="rateData.rate.rateId" class="pricing-option">
+							<div class="pricing-option-content">
+								<div class="pricing-left">
+									<div class="board-name">
+										<Icon name="lucide:utensils" size="16" mode="svg" />
+										<span class="board-name-text">{{ rateData.rate.boardName || 'Room Only' }}</span>
+									</div>
+								</div>
 
-						<div class="pricing-options">
-							<div v-for="rate in roomType.rates.slice(0, 2)" :key="rate.rateId" class="pricing-option">
-								<div class="pricing-option-content">
-									<div class="pricing-left">
-										<div class="cancellation-policy">
-											<Icon
-												:name="
-													getRefundableStatus(rate.cancellationPolicies).isRefundable
-														? 'lucide:check-circle'
-														: 'lucide:x-circle'
-												"
-												size="16"
-												mode="svg"
-											/>
-											<span class="cancellation-policy-text">{{
-												getRefundableStatus(rate.cancellationPolicies).text
-											}}</span>
-										</div>
+								<div class="pricing-right">
+									<!-- Commission Tag -->
+									<div v-if="rateData.rate.commission && rateData.rate.commission.length > 0" class="commission-tag">
+										{{ formatCurrency(rateData.rate.commission[0].amount, rateData.rate.commission[0].currency) }} Commission
 									</div>
 
-									<div class="pricing-right">
+									<div class="price-section">
 										<div class="price-details">
+											<!-- Initial Price (strikethrough if different from total) -->
+											<div
+												v-if="rateData.rate.retailRate.initialPrice && rateData.rate.retailRate.initialPrice[0] &&
+													   rateData.rate.retailRate.initialPrice[0].amount !== rateData.rate.retailRate.total[0]?.amount"
+												class="initial-price"
+											>
+												{{
+													formatCurrency(
+														rateData.rate.retailRate.initialPrice[0]?.amount || 0,
+														rateData.rate.retailRate.initialPrice[0]?.currency || 'USD'
+													)
+												}}
+											</div>
+
 											<div class="total-price">
 												{{
 													formatCurrency(
-														rate.retailRate.total[0]?.amount || 0,
-														rate.retailRate.total[0]?.currency || 'USD'
+														rateData.rate.retailRate.total[0]?.amount || 0,
+														rateData.rate.retailRate.total[0]?.currency || 'USD'
 													)
 												}}
 												<span class="price-label">Total</span>
@@ -93,9 +100,9 @@
 											<div class="per-night-price">
 												{{
 													formatCurrency(
-														(rate.retailRate.total[0]?.amount || 0) /
-															calculateNights(searchParams.checkin, searchParams.checkout),
-														rate.retailRate.total[0]?.currency || 'USD'
+														(rateData.rate.retailRate.total[0]?.amount || 0) /
+															calculateNights(props.checkin, props.checkout),
+														rateData.rate.retailRate.total[0]?.currency || 'USD'
 													)
 												}}
 												/ night
@@ -107,23 +114,30 @@
 											class="book-button"
 											variant="primary"
 											label="Book"
-											@click="handleBookRoom(rate, roomType)"
+											@click="handleBookRoom(rateData.rate, rateData.roomType)"
 										/>
 									</div>
 								</div>
 							</div>
 						</div>
+					</div>
 
-						<!-- Show more deals -->
-						<div v-if="roomType.rates.length > 2" class="show-more-deals">
-							<button class="show-more-button">
-								Show {{ roomType.rates.length - 2 }} more deals
+					<!-- Show more deals -->
+					<div v-if="rateGroup.rates.length > 2" class="show-more-deals">
+						<button class="show-more-button" @click="toggleRoomDeals(String(roomName))">
+							<template v-if="!isRoomExpanded(String(roomName))">
+								Show {{ rateGroup.rates.length - 2 }} more deals
 								<Icon name="lucide:chevron-down" />
-							</button>
-						</div>
+							</template>
+							<template v-else>
+								Show less
+								<Icon name="lucide:chevron-up" />
+							</template>
+						</button>
 					</div>
 				</div>
 			</div>
+		</div>
 
 			<!-- No room rates available -->
 			<div v-else class="no-room-rates">
@@ -141,215 +155,143 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, nextTick } from 'vue';
-import { useRouter } from 'vue-router';
-import { useHotelRates } from '~/composables/liteapi';
-import type { HotelDetailResponse } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
-import type { HotelData, Rate, RoomType } from '~/types/liteAPI/search/hotels-rates';
+import { ref } from 'vue';
+import type { HotelData, Rate, RoomType } from '~/types/liteAPI/rates/hotels-rates';
 import Button from '~/components/button.vue';
 import RoomRatesSkeleton from '~/components/RoomRatesSkeleton.vue';
+import { formatCurrency, calculateNights } from '~/utils/booking';
 
-// Props
+// ============================================================================
+// COMPONENT PROPS
+// ============================================================================
 interface Props {
-	hotel: HotelDetailResponse | null;
-	hotelId: string;
-	searchParams: {
-		checkin: string;
-		checkout: string;
-		adults: number;
-		currency: string;
-		guestNationality: string;
-		countryCode: string;
-		city: string;
-	};
+	/** Room rates data passed from parent component */
+	roomRatesData: HotelData | null;
+	/** Loading state for room rates */
+	roomRatesLoading: boolean;
+	/** Error message for room rates */
+	roomRatesError: string;
+	/** Check-in date for nights calculation */
+	checkin: string;
+	/** Check-out date for nights calculation */
+	checkout: string;
 }
 
 const props = defineProps<Props>();
 
-// Composables
-const { fetchHotelRates } = useHotelRates();
-const router = useRouter();
+// Define emit events
+const emit = defineEmits<{
+	'book-room': [data: { rate: Rate; roomType: RoomType }];
+}>();
 
-// Room rates state
-const roomRatesLoading = ref(false);
-const roomRatesError = ref('');
-const roomRatesData = ref<HotelData | null>(null);
+// ============================================================================
+// REACTIVE STATE
+// ============================================================================
 
-// Fetch room rates
-const fetchRoomRates = async () => {
-	if (
-		!props.hotelId ||
-		!props.searchParams.checkin ||
-		!props.searchParams.checkout ||
-		!props.searchParams.countryCode
-	) {
-		console.log('⚠️ Missing required parameters for room rates fetch');
-		return;
-	}
+// Show more deals state - tracks which rooms have their deals expanded
+const expandedRooms = ref<{ [key: string]: boolean }>({});
 
-	roomRatesLoading.value = true;
-	roomRatesError.value = '';
+// ============================================================================
+// UTILITY FUNCTIONS
+// ============================================================================
 
-	try {
-		console.log('🔍 Fetching room rates for hotel:', props.hotelId);
-		console.log('📅 Search params:', props.searchParams);
+/**
+ * Group all room rates by room name across all room types
+ * @param roomTypes - Array of room types
+ * @returns Object with room names as keys and objects containing rates and room type info as values
+ */
+const groupAllRatesByName = (roomTypes: RoomType[]) => {
+	const groupedRates: { [key: string]: { rates: Array<{ rate: Rate; roomType: RoomType }> } } = {};
 
-		const response = await fetchHotelRates({
-			checkin: props.searchParams.checkin,
-			checkout: props.searchParams.checkout,
-			countryCode: props.searchParams.countryCode,
-			currency: props.searchParams.currency,
-			guestNationality: props.searchParams.guestNationality,
-			occupancies: [{ adults: props.searchParams.adults }],
+	// Iterate through all room types and collect all rates
+	roomTypes.forEach(roomType => {
+		roomType.rates.forEach(rate => {
+			const roomName = rate.name || 'Standard Room';
+
+			if (!groupedRates[roomName]) {
+				groupedRates[roomName] = {
+					rates: []
+				};
+			}
+
+			// Store both the rate and its associated room type
+			groupedRates[roomName].rates.push({
+				rate,
+				roomType
+			});
 		});
-
-		console.log('📦 Room rates response:', response);
-
-		// Find the current hotel's rates in the response
-		if (!response) {
-			console.log('❌ No response received');
-			return;
-		}
-		const currentHotelRates = response.data?.find((data) => data.hotelId === props.hotelId);
-
-		if (currentHotelRates) {
-			roomRatesData.value = currentHotelRates;
-			console.log('✅ Room rates loaded successfully');
-		} else {
-			console.log('⚠️ No rates found for this hotel');
-			roomRatesData.value = null;
-		}
-	} catch (err: any) {
-		console.error('❌ Error fetching room rates:', err);
-		roomRatesError.value = err.message || 'Failed to load room rates';
-	} finally {
-		roomRatesLoading.value = false;
-	}
-};
-
-// Utility function to format currency
-const formatCurrency = (amount: number, currency: string): string => {
-	const formatter = new Intl.NumberFormat('en-US', {
-		style: 'currency',
-		currency: currency,
-		minimumFractionDigits: 0,
-		maximumFractionDigits: 0,
 	});
-	return formatter.format(amount);
-};
 
-// Utility function to calculate number of nights
-const calculateNights = (checkin: string, checkout: string): number => {
-	const checkinDate = new Date(checkin);
-	const checkoutDate = new Date(checkout);
-	const timeDiff = checkoutDate.getTime() - checkinDate.getTime();
-	return Math.ceil(timeDiff / (1000 * 3600 * 24));
-};
-
-// Utility function to get refundable status
-const getRefundableStatus = (cancellationPolicies: any): { isRefundable: boolean; text: string } => {
-	if (!cancellationPolicies) return { isRefundable: false, text: 'Non-refundable' };
-
-	const { refundableTag } = cancellationPolicies;
-	if (refundableTag === 'RFN') {
-		return { isRefundable: true, text: 'Free cancellation' };
-	} else {
-		return { isRefundable: false, text: 'Non-refundable' };
-	}
-};
-
-// Handle booking a room
-const handleBookRoom = (rate: Rate, roomType: RoomType) => {
-	// Debug logs
-	console.log('🔍 handleBookRoom called with:', { rate, roomType });
-	console.log('🔍 roomRatesData.value:', roomRatesData.value);
-	console.log('🔍 sessionId: Not available in HotelData type');
-	console.log('🔍 rateId:', rate.rateId);
-	console.log('🔍 offerId:', roomType.offerId);
-	console.log('🔍 hotel data:', props.hotel);
-
-	// Prepare room data for checkout with complete hotel information
-	const roomData = {
-		rateId: rate.rateId, // Keep for display purposes
-		offerId: roomType.offerId, // This is what LiteAPI prebook needs
-		hotelName: props.hotel?.data?.name || '',
-		name: rate.name,
-		price: {
-			amount: rate.retailRate.total[0]?.amount || 0,
-			currency: rate.retailRate.total[0]?.currency || 'USD',
-		},
-		taxesAndFees: rate.retailRate.taxesAndFees?.[0]?.amount || 0,
-		cancellationPolicy: getRefundableStatus(rate.cancellationPolicies).text,
-		sessionId: '', // Session ID will be available from response but not in HotelData type
-		boardType: rate.boardType,
-		boardName: rate.boardName,
-		maxOccupancy: rate.maxOccupancy,
-		adultCount: rate.adultCount,
-		childCount: rate.childCount,
-		// Add complete hotel information
-		address: props.hotel?.data?.address || props.hotel?.data?.city || '',
-		starRating: props.hotel?.data?.starRating || 4,
-		imageUrl: props.hotel?.data?.hotelImages?.[0]?.url || '/images/hotels.png',
-		city: props.hotel?.data?.city || '',
-		country: props.hotel?.data?.country || '',
-		// Add hotel ID for reference
-		hotelId: props.hotel?.data?.id || props.hotelId || '',
-		// Add review information if available
-		reviewScore: props.hotel?.data?.rating || null,
-		reviewCount: props.hotel?.data?.reviewCount || null,
-	};
-
-	console.log('🔍 Prepared roomData:', roomData);
-	console.log('🔍 roomData.offerId:', roomData.offerId);
-	console.log('🔍 roomType.offerId:', roomType.offerId);
-
-	// Validate required fields before navigation
-	if (!roomData.offerId) {
-		console.error('❌ Missing offerId');
-		alert('Error: Missing offer ID. Please try again.');
-		return;
-	}
-
-	// SessionId is optional - warn if missing but don't block
-	if (!roomData.sessionId) {
-		console.warn('⚠️ SessionId not available, will proceed without it');
-	}
-
-	// Navigate to checkout page with room data
-	console.log('🚀 Navigating to checkout with roomData:', roomData);
-	router.push({
-		path: '/hotel/checkout',
-		query: {
-			room: JSON.stringify(roomData),
-			checkin: props.searchParams.checkin,
-			checkout: props.searchParams.checkout,
-			guests: props.searchParams.adults.toString(),
-			currency: props.searchParams.currency,
-			guestNationality: props.searchParams.guestNationality,
-			countryCode: props.searchParams.countryCode,
-		},
+	// Sort each group by price (ascending)
+	Object.keys(groupedRates).forEach(roomName => {
+		groupedRates[roomName].rates.sort((a, b) => {
+			const priceA = a.rate.retailRate.total[0]?.amount || 0;
+			const priceB = b.rate.retailRate.total[0]?.amount || 0;
+			return priceA - priceB;
+		});
 	});
+
+	return groupedRates;
 };
 
-// Handle image error
+/**
+ * Handle image loading errors by setting fallback image
+ * @param event - Image error event
+ */
 const onImageError = (event: Event) => {
 	const target = event.target as HTMLImageElement;
 	target.src = '/images/hotels.png';
 };
 
-// Fetch room rates when component is mounted and search params are available
-onMounted(() => {
-	if (props.searchParams.checkin && props.searchParams.checkout && props.searchParams.countryCode) {
-		nextTick(() => {
-			fetchRoomRates();
-		});
-	}
-});
+/**
+ * Toggle the expanded state for a specific room
+ * @param roomName - Name of the room to toggle
+ */
+const toggleRoomDeals = (roomName: string) => {
+	expandedRooms.value[roomName] = !expandedRooms.value[roomName];
+};
 
-// Expose fetchRoomRates for parent component
-defineExpose({
-	fetchRoomRates,
-});
+/**
+ * Check if a room's deals are expanded
+ * @param roomName - Name of the room to check
+ * @returns Boolean indicating if room deals are expanded
+ */
+const isRoomExpanded = (roomName: string) => {
+	return expandedRooms.value[roomName] || false;
+};
+
+/**
+ * Get the number of deals to show for a room
+ * @param roomName - Name of the room
+ * @param totalDeals - Total number of deals available
+ * @returns Number of deals to display
+ */
+const getDealsToShow = (roomName: string, totalDeals: number) => {
+	return isRoomExpanded(roomName) ? totalDeals : 2;
+};
+
+/**
+ * Handle room booking - emits the event to parent component
+ * @param rate - Selected room rate
+ * @param roomType - Room type information
+ */
+const handleBookRoom = (rate: Rate, roomType: RoomType) => {
+	if (!roomType.offerId) {
+		alert('Error: Missing offer ID. Please try again.');
+		return;
+	}
+
+	// Emit the book room event to parent with the necessary data
+	emit('book-room', {
+		rate,
+		roomType
+	});
+};
+
+// ============================================================================
+// COMPONENT SETUP COMPLETE
+// ============================================================================
+// This component is now a pure presentation component that receives all data via props
 </script>
 
 <style scoped lang="scss">
@@ -377,20 +319,12 @@ defineExpose({
 		justify-content: center;
 		padding: 40px;
 		color: var(--body-color);
+		text-align: center;
 
-		.retry-button {
-			background: var(--primary-500);
-			color: var(--white);
-			border: none;
-			padding: 8px 16px;
-			border-radius: 6px;
-			cursor: pointer;
+		.retry-message {
 			margin-top: 12px;
-			transition: background-color 0.3s ease;
-
-			&:hover {
-				background: var(--primary-600);
-			}
+			font-size: 14px;
+			color: var(--neutral-600);
 		}
 	}
 
@@ -491,38 +425,60 @@ defineExpose({
 				.pricing-option-content {
 					display: flex;
 					justify-content: space-between;
-					/* align-items: center; */
 					padding: 20px;
 
 					.pricing-left {
 
-						.cancellation-policy {
+						.board-name {
 							display: flex;
 							align-items: center;
 							gap: 8px;
 
-							.cancellation-policy-text {
+							.board-name-text {
 								font-size: 14px;
 								color: var(--neutral-900);
-								font-weight: 400;
-								border-bottom: 1px dotted var(--neutral-600);
+								font-weight: 500;
 							}
 
 							:deep(svg path),
 							:deep(svg rect),
 							:deep(svg circle) {
 								stroke: var(--primary-500);
+								fill: var(--primary-100);
 							}
 						}
 					}
 
 					.pricing-right {
 						display: flex;
-						align-items: center;
-						gap: 20px;
+						flex-direction: column;
+						align-items: flex-end;
+						gap: 8px;
+
+						.commission-tag {
+							background: var(--primary-100);
+							color: var(--primary-700);
+							padding: 4px 8px;
+							border-radius: 6px;
+							font-size: 12px;
+							font-weight: 500;
+						}
+
+						.price-section {
+							display: flex;
+							align-items: center;
+							gap: 20px;
+						}
 
 						.price-details {
 							text-align: right;
+
+							.initial-price {
+								font-size: 16px;
+								color: var(--neutral-500);
+								text-decoration: line-through;
+								margin-bottom: 4px;
+							}
 
 							.total-price {
 								font-size: 20px;
@@ -583,6 +539,7 @@ defineExpose({
 					svg {
 						width: 16px;
 						height: 16px;
+						transition: transform 0.2s ease;
 					}
 				}
 			}
@@ -655,21 +612,29 @@ defineExpose({
 						gap: 16px;
 
 						.pricing-left {
-							.cancellation-policy {
+							.board-name {
 								justify-content: center;
 							}
 						}
 
 						.pricing-right {
-							justify-content: space-between;
-							gap: 16px;
+							align-items: stretch;
 
-							.price-details {
-								text-align: left;
+							.commission-tag {
+								align-self: center;
 							}
 
-							.book-button {
-								flex-shrink: 0;
+							.price-section {
+								justify-content: space-between;
+								gap: 16px;
+
+								.price-details {
+									text-align: left;
+								}
+
+								.book-button {
+									flex-shrink: 0;
+								}
 							}
 						}
 					}

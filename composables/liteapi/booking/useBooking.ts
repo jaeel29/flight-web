@@ -1,13 +1,27 @@
+import { readonly, ref } from 'vue';
+
 import type { BookResponse } from '~/types/liteAPI/booking/make/book';
-import { ref, readonly } from 'vue';
 
 export interface BookingRequest {
   prebookId: string;
-  paymentInfo: {
-    paymentMethod?: string;
-    transactionId?: string;
-    amount: number;
+  holder: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
   };
+  guests: Array<{
+    firstName: string;
+    lastName: string;
+    email?: string;
+    phone?: string;
+    occupancyNumber?: number;
+    remarks?: string;
+  }>;
+  paymentMethod?: string;
+  transactionId?: string;
+  remarks?: string;
+  clientReference?: string;
 }
 
 export const useBooking = () => {
@@ -24,9 +38,10 @@ export const useBooking = () => {
     try {
       console.log('🔍 Confirming booking with request:', {
         prebookId: request.prebookId,
-        amount: request.paymentInfo.amount,
-        paymentMethod: request.paymentInfo.paymentMethod,
-        hasTransactionId: !!request.paymentInfo.transactionId
+        holder: `${request.holder.firstName} ${request.holder.lastName}`,
+        guestsCount: request.guests.length,
+        paymentMethod: request.paymentMethod,
+        hasTransactionId: !!request.transactionId
       });
 
       const response = await $fetch<BookResponse>('/api/liteapi/booking/book', {
@@ -42,13 +57,13 @@ export const useBooking = () => {
 
       bookingData.value = response;
       bookingId.value = response.data?.bookingId || null;
-      confirmationNumber.value = response.data?.hotelConfirmationCode || 
+      confirmationNumber.value = response.data?.hotelConfirmationCode ||
                                  `CONF-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
       return response;
 
     } catch (err: any) {
       console.error('❌ Error confirming booking:', err);
-      
+
       // Handle specific booking errors
       if (err.statusCode === 400 && err.message?.includes('expired')) {
         error.value = 'Your booking session has expired. Please start over.';

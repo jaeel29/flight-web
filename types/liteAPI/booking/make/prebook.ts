@@ -10,6 +10,19 @@ export interface PrebookResponse {
   guestLevel: number;
 }
 
+
+export interface PrebookRequest {
+  offerId: string;
+  guestInfo: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+  };
+  sessionId?: string;
+  specialRequests?: string;
+}
+
 // ======================================
 // MAIN DATA CONTAINERS (High Level)
 // ======================================

@@ -1,93 +1,172 @@
 <template>
-	<div class="hotel-details-page">
-		<div class="loading-state" v-if="isLoading">
-			<div class="loading-container">
-				<HotelDetailsSkeleton />
+	<div class="hotel-page-wrapper">
+		<div class="hotel-details-page">
+			<div class="loading-state" v-if="isLoading">
+				<div class="loading-container">
+					<HotelDetailsSkeleton />
+				</div>
 			</div>
-		</div>
 
-		<div class="error-message" v-if="error">
-			<div class="error-container">
-				<h3>Error Loading Hotel</h3>
-				<p>{{ error }}</p>
-				<Button @click="$router.go(-1)" label="Go Back" />
+			<div class="error-message" v-if="error">
+				<div class="error-container">
+					<h3>Error Loading Hotel</h3>
+					<p>{{ error }}</p>
+					<Button @click="$router.go(-1)" label="Go Back" />
+				</div>
 			</div>
-		</div>
 
+			<!-- {{ hotel }} -->
+			<!-- Hotel Details -->
+			<div v-if="hotel && hotel.data?.name" class="hotel-details">
+				<div class="hotel-details-container">
+					<!-- Back Navigation -->
+					<div class="back-nav-container">
+						<div class="back-nav" @click="goBackToSearch">
+							<button class="back-button">
+								<Icon name="lucide:arrow-left" class="back-icon" size="14" />
+								Go back to search
+							</button>
+						</div>
+					</div>
 
-		<!-- {{ hotel }} -->
-		<!-- Hotel Details -->
-		<div v-if="hotel && !isLoading && hotel.data?.name" class="hotel-details">
-			<div class="hotel-details-container">
-				<!-- Back Navigation -->
-				<div class="back-nav-container">
-					<div class="back-nav" @click="goBackToSearch">
-						<button class="back-button">
-							<Icon name="lucide:arrow-left" class="back-icon" size="14" />
-							Go back to search
+					<!-- Hotel Header -->
+					<HotelHeader :hotel="hotel" @open-image-carousel="openImageCarousel" @show-all-photos="showAllPhotos" />
+
+					<!-- Hotel Information Tabs -->
+					<div ref="tabNavRef" class="tab-nav" :class="{ 'tab-nav--visible': showTabNav }">
+						<div class="tab-indicator" :style="backgroundStyle"></div>
+						<button
+							v-for="tab in tabs"
+							:key="tab.id"
+							@click="scrollToSection(tab.id)"
+							:class="{ active: activeTab === tab.id }"
+							class="tab-button"
+						>
+							{{ tab.label }}
 						</button>
 					</div>
+
+					<div class="divider"></div>
+
+					<HotelDescription :description="hotel?.data?.hotelDescription" />
+
+					<div class="divider"></div>
+
+					<HotelAmenities
+						v-if="hotel && hotel.data?.hotelFacilities && hotel.data.hotelFacilities.length > 0"
+						:amenities="hotel.data.hotelFacilities"
+					/>
+
+					<RoomRates
+						:room-rates-data="roomRatesData"
+						:room-rates-loading="roomRatesLoading"
+						:room-rates-error="roomRatesError"
+						:checkin="searchParams.checkin"
+						:checkout="searchParams.checkout"
+						@book-room="handleBookRoom"
+					/>
+
+					<HotelReviews
+						:hotel-id="hotelId"
+						:reviews="{
+							score: hotel?.data?.rating || 0,
+							count: hotel?.data?.reviewCount || 0,
+						}"
+					/>
+
+					<div class="divider"></div>
+
+					<HotelPolicies />
 				</div>
-
-				<!-- Hotel Header -->
-				<HotelHeader :hotel="hotel" @open-image-carousel="openImageCarousel" @show-all-photos="showAllPhotos" />
-
-				<!-- Hotel Information Tabs -->
-				<div ref="tabNavRef" class="tab-nav" :class="{ 'tab-nav--visible': showTabNav }">
-					<div class="tab-indicator" :style="backgroundStyle"></div>
-					<button
-						v-for="tab in tabs"
-						:key="tab.id"
-						@click="scrollToSection(tab.id)"
-						:class="{ active: activeTab === tab.id }"
-						class="tab-button"
-					>
-						{{ tab.label }}
-					</button>
-				</div>
-
-				<div class="divider"></div>
-
-				<HotelDescription :description="hotel?.data?.hotelDescription" />
-
-				<div class="divider"></div>
-
-				<HotelAmenities
-					v-if="hotel && hotel.data?.hotelFacilities && hotel.data.hotelFacilities.length > 0"
-					:amenities="hotel.data.hotelFacilities"
-				/>
-
-				<RoomRates :hotel="hotel" :hotel-id="hotelId" :search-params="searchParams" />
-
-				<HotelReviews
-					:hotel-id="hotelId"
-					:reviews="{
-						score: hotel?.data?.rating || 0,
-						count: hotel?.data?.reviewCount || 0
-					}"
-				/>
-
-				<div class="divider"></div>
-
-				<HotelPolicies />
 			</div>
 		</div>
-	</div>
 
-	<!-- Image Carousel Modal -->
-	<ImageCarousel
-		v-model:visible="showImageCarousel"
-		:images="carouselImages"
-		:initial-index="currentImageIndex"
-		@close="closeImageCarousel"
-	/>
+		<!-- Image Carousel Modal -->
+		<ImageCarousel
+			v-model:visible="showImageCarousel"
+			:images="carouselImages"
+			:initial-index="currentImageIndex"
+			@close="closeImageCarousel"
+		/>
+
+		<ClientOnly>
+			<!-- Booking Preview Modal -->
+			<Modal v-model:modelValue="showBookingPreview" title="Confirm Your Booking" @close="closeBookingPreview">
+				<div v-if="selectedRoomData && hotel?.data" class="booking-preview">
+					<!-- Hotel Summary -->
+					<div class="hotel-summary">
+						<div class="hotel-image">
+							<img
+								:src="hotel.data.hotelImages?.[0]?.url || '/images/hotels.png'"
+								:alt="hotel.data.name"
+								class="summary-image"
+							/>
+						</div>
+						<div class="hotel-info">
+							<h3>{{ hotel.data.name }}</h3>
+							<div class="hotel-rating">
+								<Rating :modelValue="hotel.data.starRating || 4" :size="16" />
+								<span v-if="hotel.data.rating" class="review-score">{{ hotel.data.rating }}/10</span>
+							</div>
+							<div class="hotel-location">
+								<Icon name="lucide:map-pin" size="16" />
+								<span>{{ hotel.data.address || `${hotel.data.city}, ${hotel.data.country}` }}</span>
+							</div>
+						</div>
+					</div>
+
+					<!-- Selected Room Details -->
+					<div class="room-summary">
+						<h4>Selected Room</h4>
+						<div class="room-details">
+							<p>
+								<strong>{{ selectedRoomData.rate.name }}</strong>
+							</p>
+							<p>{{ selectedRoomData.rate.adultCount }} Adults • {{ selectedRoomData.rate.boardName }}</p>
+							<div class="room-price">
+								<span class="price">
+									{{
+										formatCurrency(
+											selectedRoomData.rate.retailRate.total[0]?.amount || 0,
+											selectedRoomData.rate.retailRate.total[0]?.currency || 'USD'
+										)
+									}}
+								</span>
+								<span class="price-label">Total</span>
+							</div>
+						</div>
+					</div>
+
+					<!-- Booking Dates -->
+					<div class="booking-dates">
+						<h4>Stay Dates</h4>
+						<p>{{ formatDate(searchParams.checkin) }} - {{ formatDate(searchParams.checkout) }}</p>
+						<p class="nights-count">{{ calculateNights(searchParams.checkin, searchParams.checkout) }} nights</p>
+					</div>
+
+					<!-- Action Buttons -->
+					<div class="booking-actions">
+						<Button @click="closeBookingPreview" label="Cancel" variant="outline" :disabled="isCreatingPrebook" />
+						<Button
+							@click="proceedWithBooking"
+							:label="isCreatingPrebook ? 'Creating Prebook...' : 'Proceed to Checkout'"
+							variant="primary"
+							:loading="isCreatingPrebook"
+							:disabled="isCreatingPrebook"
+						/>
+					</div>
+				</div>
+			</Modal>
+		</ClientOnly>
+	</div>
 </template>
 
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
-import { useHead, useRoute, useRouter } from '#imports';
-import { useHotelDetails } from '~/composables/liteapi';
+import { useHead, useRoute, useRouter, navigateTo, useFetch } from '#imports';
+import { useHotelDetails, useHotelRates } from '~/composables/liteapi';
 import type { HotelDetailResponse } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
+import type { HotelData, HotelRatesRequest } from '~/types/liteAPI/rates/hotels-rates';
 import ImageCarousel from '~/components/ImageCarousel.vue';
 import HotelDetailsSkeleton from '~/components/HotelDetailsSkeleton.vue';
 import RoomRates from '~/components/RoomRates.vue';
@@ -97,27 +176,64 @@ import HotelAmenities from '~/components/hotelDetail/HotelAmenities.vue';
 import HotelReviews from '~/components/hotelDetail/HotelReviews.vue';
 // import HotelLocation from '~/components/hotelDetail/HotelLocation.vue';
 import HotelPolicies from '~/components/hotelDetail/HotelPolicies.vue';
+import Modal from '~/components/modal.vue';
+import Button from '~/components/button.vue';
+import Rating from '~/components/Rating.vue';
+import { formatCurrency, formatDate, calculateNights } from '~/utils/booking';
+import { useBookingStore } from '~/stores/booking';
 
-// Get route parameter
+// ============================================================================
+// ROUTE AND NAVIGATION SETUP
+// ============================================================================
 const route = useRoute();
 const router = useRouter();
 const hotelId = route.query.id as string;
 
-// Composables
-const { fetchHotelDetails } = useHotelDetails();
+// ============================================================================
+// COMPOSABLES
+// ============================================================================
+// Hotel details composable
+const { fetchHotelDetails, error: hotelDetailsError } = useHotelDetails();
 
-// Reactive state
+// Room rates composable
+const { fetchHotelRates } = useHotelRates();
+
+// Booking store
+const bookingStore = useBookingStore();
+
+// ============================================================================
+// REACTIVE STATE
+// ============================================================================
+// Hotel details state
 const isLoading = ref(true);
 const error = ref('');
 const hotel = ref<HotelDetailResponse | null>(null);
+
+// Room rates state
+const roomRatesLoading = ref(false);
+const roomRatesError = ref('');
+const roomRatesData = ref<HotelData | null>(null);
+
+// Navigation state
 const activeTab = ref('overview');
 const tabNavRef = ref<HTMLElement | null>(null);
 
-// Scroll state
+// Scroll navigation state
 const isScrolling = ref(false);
 const showTabNav = ref(false);
 
-// Search params for room rates
+// Booking preview state
+const showBookingPreview = ref(false);
+const selectedRoomData = ref<{
+	rate: any;
+	roomType: any;
+} | null>(null);
+const isCreatingPrebook = ref(false);
+
+// ============================================================================
+// SEARCH PARAMETERS STATE
+// ============================================================================
+// Search parameters passed from hotel search page
 const searchParams = ref<{
 	checkin: string;
 	checkout: string;
@@ -136,10 +252,13 @@ const searchParams = ref<{
 	city: '',
 });
 
+// ============================================================================
+// IMAGE AND CAROUSEL STATE
+// ============================================================================
 // Image loading states for rooms (other image states moved to HotelHeader component)
 const roomImagesLoading = ref<{ [key: string]: boolean }>({});
 
-// Image carousel state
+// Image carousel modal state
 const showImageCarousel = ref(false);
 const currentImageIndex = ref(0);
 const carouselImages = ref<string[]>([]);
@@ -239,64 +358,63 @@ const scrollToSection = (sectionId: string) => {
 	}, 1000);
 };
 
-// Fetch hotel details
+// ============================================================================
+// HOTEL DETAILS FETCHING LOGIC
+// ============================================================================
+/**
+ * Fetches hotel details using composable
+ * Sets up page metadata and initializes room image loading states
+ */
 const loadHotelDetails = async () => {
 	if (!hotelId) {
 		error.value = 'Hotel ID not provided';
 		return;
 	}
 
-	// Add performance monitoring
-	const startTime = performance.now();
-	console.log('⏱️ Starting hotel details fetch at:', new Date().toISOString());
-
 	isLoading.value = true;
 	error.value = '';
 
+	console.log('🎯 Hotel Detail: Starting fetch using composable for:', hotelId);
+	console.time(`hotel-detail-${hotelId}`);
+
 	try {
+		// Use the composable to fetch hotel details
 		const response = await fetchHotelDetails(hotelId);
 
-		// Log performance metrics
-		const endTime = performance.now();
-		const loadTime = endTime - startTime;
-		console.log(`⚡ Hotel details loaded in ${loadTime.toFixed(2)}ms`);
+		console.timeEnd(`hotel-detail-${hotelId}`);
 
-		hotel.value = response;
+		if (response) {
+			console.log('✅ Hotel Detail: fetch completed using composable for:', hotelId);
 
-		// Initialize room image loading states
-		console.log('Initializing room image loading states');
-		initializeRoomImagesLoading();
+			hotel.value = response;
+			initializeRoomImagesLoading();
 
-		// Debug: Check amenities data
-		console.log('Hotel data:', response);
-		if (response?.data) {
-			console.log('Hotel hotelFacilities:', response.data.hotelFacilities);
-			console.log('HotelFacilities length:', response.data.hotelFacilities?.length);
-		}
+			// Set page title
+			if (response?.data) {
+				useHead({
+					title: `${response.data.name} - Hotel Details`,
+					meta: [
+						{
+							name: 'description',
+							content: `Book ${response.data.name} in ${response.data.city}, ${response.data.country}. ${response.data.starRating} star hotel.`,
+						},
+					],
+				});
+			}
 
-		// Set page title
-		if (response?.data) {
-			useHead({
-				title: `${response.data.name} - Hotel Details`,
-				meta: [
-					{
-						name: 'description',
-						content: `Book ${response.data.name} in ${response.data.city}, ${response.data.country}. ${response.data.starRating} star hotel.`,
-					},
-				],
+			// Ensure first tab is active after data is loaded
+			nextTick(() => {
+				ensureFirstTabActive();
 			});
+		} else {
+			// Handle case where composable returns null
+			if (hotelDetailsError.value) {
+				error.value = hotelDetailsError.value;
+			} else {
+				error.value = 'Failed to load hotel details. Please try again.';
+			}
 		}
-
-		// Ensure first tab is active after data is loaded
-		nextTick(() => {
-			ensureFirstTabActive();
-		});
 	} catch (err: any) {
-		// Log error performance
-		const endTime = performance.now();
-		const loadTime = endTime - startTime;
-		console.error(`❌ Hotel details failed after ${loadTime.toFixed(2)}ms`);
-
 		// Handle different types of errors with user-friendly messages
 		if (err.statusCode === 504) {
 			error.value = 'Hotel details are taking longer than expected to load. Please try again.';
@@ -315,14 +433,143 @@ const loadHotelDetails = async () => {
 			statusCode: err.statusCode,
 			message: err.message,
 			hotelId: hotelId,
-			loadTime: performance.now() - startTime,
 		});
 	} finally {
 		isLoading.value = false;
 	}
 };
 
-// Initialize room images loading states
+// ============================================================================
+// ROOM RATES FETCHING LOGIC
+// ============================================================================
+/**
+ * Fetches room rates for the current hotel
+ * Uses search parameters from URL query or component state, and hotel location data
+ */
+const fetchRoomRates = async () => {
+	const searchData = searchParams.value;
+
+	console.log('🏨 Hotel Detail: Starting room rates fetch with params:', {
+		hotelId: hotelId,
+		searchData,
+		hotelData: hotel.value?.data
+			? {
+					city: hotel.value.data.city,
+					country: hotel.value.data.country,
+				}
+			: null,
+	});
+
+	// Validate required parameters
+	if (!hotelId || !searchData.checkin || !searchData.checkout || !hotel.value?.data) {
+		console.log('⚠️ Hotel Detail: Missing required parameters for room rates');
+		console.log('Missing:', {
+			hotelId: !hotelId,
+			checkin: !searchData.checkin,
+			checkout: !searchData.checkout,
+			hotelData: !hotel.value?.data,
+			hasCountryCode: !!searchData.countryCode,
+		});
+		return;
+	}
+
+	// Extract location data from loaded hotel - prioritize search params for countryCode
+	// since hotel data doesn't contain countryCode, use the one from search params
+	const countryCode = searchData.countryCode || 'US';
+	const city = hotel.value.data.city || searchData.city;
+
+	console.log('🌍 Hotel Detail: Using location data:', {
+		countryCode: countryCode,
+		city: city,
+		hotelCountry: hotel.value.data.country,
+		source: searchData.countryCode ? 'search-params' : 'fallback',
+	});
+
+	// Set loading state
+	roomRatesLoading.value = true;
+	roomRatesError.value = '';
+	roomRatesData.value = null;
+
+	try {
+		console.log('🔍 Hotel Detail: Making room rates API call...');
+
+		// Prepare request payload for room rates API using hotel location data
+		const requestPayload: HotelRatesRequest = {
+			checkin: searchData.checkin,
+			checkout: searchData.checkout,
+			countryCode: countryCode,
+			currency: searchData.currency,
+			guestNationality: searchData.guestNationality,
+			occupancies: [{ adults: searchData.adults }],
+			hotelIds: [hotelId], // Include specific hotel ID to get rates for this hotel only
+		};
+
+		console.log('📡 Hotel Detail: Room rates request payload:', requestPayload);
+
+		// Fetch room rates using composable
+		const response = await fetchHotelRates(requestPayload);
+
+		console.log('📦 Hotel Detail: Room rates API response:', response);
+		console.log('📊 Hotel Detail: Room rates response structure:', {
+			hasResponse: !!response,
+			hasData: !!response?.data,
+			dataLength: response?.data?.length || 0,
+			sessionId: response?.sessionId,
+		});
+
+		if (!response?.data) {
+			throw new Error('Invalid response structure - no data field');
+		}
+
+		// Find rates for current hotel
+		const hotelRates = response.data.find((hotelData: any) => hotelData.hotelId === hotelId);
+
+		console.log('🔍 Hotel Detail: Hotel search result:', {
+			targetHotelId: hotelId,
+			foundHotel: !!hotelRates,
+			availableHotelIds: response.data.map((h: any) => h.hotelId),
+			hotelRatesStructure: hotelRates
+				? {
+						hotelId: hotelRates.hotelId,
+						hasRoomTypes: !!hotelRates.roomTypes,
+						roomTypesCount: hotelRates.roomTypes?.length || 0,
+					}
+				: null,
+		});
+
+		if (hotelRates) {
+			roomRatesData.value = hotelRates;
+			console.log('✅ Hotel Detail: Successfully loaded room rates');
+			console.log('🏠 Hotel Detail: Room rates data:', {
+				roomTypesCount: hotelRates.roomTypes?.length || 0,
+				firstRoomType: hotelRates.roomTypes?.[0],
+			});
+		} else {
+			console.log('❌ Hotel Detail: No rates found for hotel ID:', hotelId);
+			roomRatesError.value = 'No room rates available for this hotel';
+		}
+	} catch (error: any) {
+		console.error('💥 Hotel Detail: Error fetching room rates:', error);
+		console.error('💥 Hotel Detail: Room rates error details:', {
+			message: error.message,
+			status: error.status,
+			statusCode: error.statusCode,
+			data: error.data,
+		});
+		roomRatesError.value = error.message || 'Failed to load room rates';
+		roomRatesData.value = null;
+	} finally {
+		roomRatesLoading.value = false;
+	}
+};
+
+// ============================================================================
+// UTILITY FUNCTIONS
+// ============================================================================
+/**
+ * Initialize room images loading states
+ * Creates loading state tracking for each room's photos
+ */
 const initializeRoomImagesLoading = () => {
 	if (hotel.value?.data?.rooms) {
 		const loadingStates: { [key: string]: boolean } = {};
@@ -335,15 +582,20 @@ const initializeRoomImagesLoading = () => {
 	}
 };
 
-// Show all photos modal
+/**
+ * Show all hotel photos in carousel modal
+ */
 const showAllPhotos = () => {
 	openImageCarousel(0);
 };
 
-// Image carousel functions
+/**
+ * Open image carousel modal with specified image index
+ * @param imageIndex - Index of the image to show initially
+ */
 const openImageCarousel = (imageIndex: number = 0) => {
 	if (hotel.value?.data?.hotelImages && hotel.value.data.hotelImages.length > 0) {
-		carouselImages.value = hotel.value.data.hotelImages.map(img => img.url);
+		carouselImages.value = hotel.value.data.hotelImages.map((img) => img.url);
 		currentImageIndex.value = Math.max(0, Math.min(imageIndex, hotel.value.data.hotelImages.length - 1));
 		showImageCarousel.value = true;
 	} else {
@@ -351,11 +603,17 @@ const openImageCarousel = (imageIndex: number = 0) => {
 	}
 };
 
+/**
+ * Close image carousel modal
+ */
 const closeImageCarousel = () => {
 	showImageCarousel.value = false;
 };
 
-// Navigate back to search page with preserved search parameters
+/**
+ * Navigate back to search page with preserved search parameters
+ * Forces full page navigation to ensure search component is re-mounted
+ */
 const goBackToSearch = () => {
 	// Check if we have search parameters in the current route
 	const currentQuery = route.query;
@@ -373,19 +631,29 @@ const goBackToSearch = () => {
 	}
 };
 
-// Watch for activeTab changes to update indicator
+// ============================================================================
+// TAB NAVIGATION LOGIC
+// ============================================================================
+/**
+ * Watch for activeTab changes to update tab indicator position
+ */
 watch(activeTab, () => {
 	updateTabIndicator();
 });
 
-// Ensure first tab is visually active
+/**
+ * Ensure first tab is visually active with proper indicator position
+ */
 const ensureFirstTabActive = () => {
 	if (activeTab.value === tabs[0].id) {
 		updateTabIndicator();
 	}
 };
 
-// Handle scroll detection for active tab updates and tab nav visibility
+/**
+ * Handle scroll detection for active tab updates and tab navigation visibility
+ * Updates active tab based on scroll position and shows/hides floating tab nav
+ */
 const handleScroll = () => {
 	// Check if we should show the tab navigation
 	const hotelImagesSection = document.getElementById('photos');
@@ -416,12 +684,153 @@ const handleScroll = () => {
 	}
 };
 
-// Initialize on mount
-onMounted(() => {
-	loadHotelDetails();
+// ============================================================================
+// BOOKING HANDLING
+// ============================================================================
 
-	// Check for search parameters in query string
+/**
+ * Handle book room event from RoomRates component
+ * Shows booking preview with hotel and room details
+ */
+const handleBookRoom = (bookingData: { rate: any; roomType: any }) => {
+	console.log('🏨 Hotel page received book room event:', bookingData);
+
+	// Store the selected room data
+	selectedRoomData.value = bookingData;
+
+	// Show the booking preview modal/summary
+	showBookingPreview.value = true;
+};
+
+/**
+ * Proceed with booking - creates prebook first, then navigates to checkout
+ */
+const proceedWithBooking = async () => {
+	if (!selectedRoomData.value || !hotel.value) {
+		console.error('❌ Missing booking data or hotel info');
+		return;
+	}
+
+	isCreatingPrebook.value = true;
+
+	try {
+		console.log('🔄 Creating prebook...');
+
+		// Create prebook request
+		const prebookData = {
+			offerId: selectedRoomData.value.roomType.offerId,
+			sessionId: roomRatesData.value?.sessionId,
+		};
+
+		console.log('📡 Making prebook API call:', prebookData);
+
+		// Call prebook API using useFetch
+		const { data: prebookResponse, error: prebookError } = await useFetch<any>('/api/liteapi/booking/prebook', {
+			method: 'POST',
+			body: prebookData,
+			server: false, // Client-side only for user actions
+			key: `prebook-${selectedRoomData.value.roomType.offerId}-${Date.now()}`, // Unique key to prevent caching
+		});
+
+		if (prebookError.value) {
+			throw new Error(prebookError.value.data?.message || prebookError.value.message || 'Failed to create prebook');
+		}
+
+		if (!prebookResponse.value) {
+			throw new Error('No response from prebook API');
+		}
+
+		console.log('✅ Prebook created successfully:', prebookResponse.value);
+
+		// Prepare complete booking data for checkout
+		const bookingData = {
+			// Prebook data
+			prebookId: prebookResponse.value.data.prebookId,
+			offerId: prebookResponse.value.data.offerId,
+
+			// Hotel information for summary
+			hotel: {
+				id: hotel.value.data?.id || hotelId,
+				name: hotel.value.data?.name || '',
+				starRating: hotel.value.data?.starRating || 4,
+				rating: hotel.value.data?.rating || null,
+				address: hotel.value.data?.address || `${hotel.value.data?.city}, ${hotel.value.data?.country}`,
+				imageUrl: hotel.value.data?.hotelImages?.[0]?.url || '/images/hotels.png',
+			},
+			// Selected room information
+			room: {
+				name: selectedRoomData.value.rate.name,
+				adultCount: selectedRoomData.value.rate.adultCount,
+				boardName: selectedRoomData.value.rate.boardName,
+				price: {
+					amount: selectedRoomData.value.rate.retailRate.total[0]?.amount || 0,
+					currency: selectedRoomData.value.rate.retailRate.total[0]?.currency || 'USD',
+				},
+				offerId: selectedRoomData.value.roomType.offerId,
+			},
+			// Booking parameters
+			searchParams: {
+				checkin: searchParams.value.checkin,
+				checkout: searchParams.value.checkout,
+				adults: searchParams.value.adults,
+				currency: searchParams.value.currency || 'USD',
+				guestNationality: searchParams.value.guestNationality,
+				countryCode: searchParams.value.countryCode,
+				city: searchParams.value.city,
+			},
+			// Prebook response data
+			prebookData: prebookResponse.value.data,
+		};
+
+		// Store booking data in Pinia store
+		bookingStore.setBookingData(bookingData);
+
+		console.log('✅ Navigating to checkout with prebook created');
+
+		// Close the booking preview modal before navigation
+		showBookingPreview.value = false;
+
+		// Navigate to checkout page
+		await navigateTo('/checkout');
+	} catch (error: any) {
+		console.error('❌ Failed to create prebook:', error);
+
+		// Show error message to user
+		alert(`Failed to create booking: ${error.message || 'Unknown error'}`);
+	} finally {
+		isCreatingPrebook.value = false;
+	}
+};
+
+/**
+ * Close booking preview modal
+ */
+const closeBookingPreview = () => {
+	showBookingPreview.value = false;
+	selectedRoomData.value = null;
+};
+
+// ============================================================================
+// COMPONENT LIFECYCLE
+// ============================================================================
+/**
+ * Initialize component on mount
+ * Loads hotel details, sets up search parameters, and initializes UI
+ */
+onMounted(async () => {
+	console.log('🚀 Hotel Detail: Component mounting for hotel ID:', hotelId);
+
+	// Validate hotel ID presence
+	if (!hotelId) {
+		console.error('❌ Hotel Detail: No hotel ID available');
+		error.value = 'Hotel ID not found in URL';
+		return;
+	}
+
+	// Extract and set search parameters from URL query
 	const query = route.query;
+	console.log('🏨 Hotel Detail: Route query parameters:', query);
+
 	if (query.checkin && query.checkout && query.countryCode) {
 		searchParams.value = {
 			checkin: query.checkin as string,
@@ -432,6 +841,30 @@ onMounted(() => {
 			countryCode: query.countryCode as string,
 			city: (query.city as string) || '',
 		};
+		console.log('✅ Hotel Detail: Search params configured:', searchParams.value);
+	} else {
+		console.log('⚠️ Hotel Detail: Missing required search parameters:', {
+			hasCheckin: !!query.checkin,
+			hasCheckout: !!query.checkout,
+			hasCountryCode: !!query.countryCode,
+			query,
+		});
+	}
+
+	// Load hotel details first (highest priority)
+	console.log('🏨 Hotel Detail: Loading hotel details...');
+	await loadHotelDetails();
+
+	// Load room rates only after hotel details are loaded successfully
+	if (hotel.value?.data && searchParams.value.checkin && searchParams.value.checkout) {
+		console.log('🛏️ Hotel Detail: Loading room rates...');
+		await fetchRoomRates();
+	} else {
+		console.log('⚠️ Hotel Detail: Skipping room rates - missing requirements:', {
+			hasHotelData: !!hotel.value?.data,
+			hasCheckin: !!searchParams.value.checkin,
+			hasCheckout: !!searchParams.value.checkout,
+		});
 	}
 
 	// Initialize tab indicator after DOM is ready
@@ -447,12 +880,14 @@ onMounted(() => {
 		setTimeout(initializeIndicator, 100);
 	});
 
-	// Event listeners
+	// Set up event listeners for UI interactions
 	window.addEventListener('resize', updateTabIndicator);
 	window.addEventListener('scroll', handleScroll);
 });
 
-// Cleanup on unmount
+/**
+ * Cleanup event listeners on component unmount
+ */
 onUnmounted(() => {
 	window.removeEventListener('resize', updateTabIndicator);
 	window.removeEventListener('scroll', handleScroll);
@@ -460,6 +895,12 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
+.hotel-page-wrapper {
+	// Wrapper to fix Vue transition error
+	width: 100%;
+	min-height: 100vh;
+}
+
 .hotel-details-page {
 	min-height: 100vh;
 	background-color: var(--neutral-100);
@@ -1102,6 +1543,112 @@ onUnmounted(() => {
 	.overview-grid {
 		grid-template-columns: repeat(2, 1fr);
 		gap: 20px;
+	}
+}
+
+// Booking Preview Modal Styles
+.booking-preview {
+	padding: 0;
+	width: 600px;
+
+	.hotel-summary {
+		display: flex;
+		gap: 16px;
+		margin-bottom: 24px;
+		padding: 24px;
+
+		.hotel-image {
+			flex-shrink: 0;
+			width: 80px;
+			height: 80px;
+			border-radius: 8px;
+			overflow: hidden;
+
+			.summary-image {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+			}
+		}
+
+		.hotel-info {
+			flex: 1;
+
+			h3 {
+				margin: 0 0 8px 0;
+				font-size: 18px;
+				color: var(--headline-color);
+			}
+
+			.hotel-rating {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				margin-bottom: 8px;
+
+				.review-score {
+					font-size: 14px;
+					color: var(--body-color);
+				}
+			}
+
+			.hotel-location {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				color: var(--body-color);
+				font-size: 14px;
+			}
+		}
+	}
+
+	.room-summary,
+	.booking-dates {
+		padding: 0 24px;
+
+		h4 {
+			margin: 0 0 12px 0;
+			font-size: 16px;
+			color: var(--headline-color);
+		}
+
+		.room-details {
+			p {
+				margin: 0 0 8px 0;
+				color: var(--body-color);
+			}
+
+			.room-price {
+				margin-top: 12px;
+
+				.price {
+					font-size: 20px;
+					font-weight: 700;
+					color: var(--headline-color);
+				}
+
+				.price-label {
+					font-size: 14px;
+					color: var(--body-color);
+					margin-left: 8px;
+				}
+			}
+		}
+
+		.nights-count {
+			color: var(--body-color);
+			font-size: 14px;
+			margin: 4px 0 0 0;
+		}
+	}
+
+	.booking-actions {
+		display: flex;
+		gap: 12px;
+		justify-content: flex-end;
+		border-top: 1px solid var(--neutral-200);
+		padding: 24px;
+		margin-top: 24px;
 	}
 }
 </style>

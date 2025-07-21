@@ -3,7 +3,17 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
 
   try {
-    // Validate required fields
+    console.log('🔄 Book API started with body:', JSON.stringify(body, null, 2))
+
+    // Validate API key configuration
+    if (!config.liteApiKey) {
+      throw createError({
+        statusCode: 500,
+        statusMessage: 'LiteAPI key not configured'
+      })
+    }
+
+    // Validate required fields according to liteAPI book endpoint
     if (!body.prebookId) {
       throw createError({
         statusCode: 400,
@@ -11,46 +21,86 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Validate payment info (basic validation)
-    if (!body.paymentInfo || !body.paymentInfo.amount) {
+    if (!body.holder || !body.holder.firstName || !body.holder.lastName || !body.holder.email) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Missing payment information'
+        statusMessage: 'Missing required holder information (firstName, lastName, email required)'
       })
     }
 
-    // Validate transaction ID if using TRANSACTION payment method
-    if (body.paymentInfo.paymentMethod === 'TRANSACTION' && !body.paymentInfo.transactionId) {
+    if (!body.guests || !Array.isArray(body.guests) || body.guests.length === 0) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Missing transaction ID for TRANSACTION payment method'
+        statusMessage: 'Missing required guests information (at least one guest required)'
       })
     }
 
-    // Prepare request body for LiteAPI
+    // Validate each guest has required information
+    for (const guest of body.guests) {
+      if (!guest.firstName || !guest.lastName) {
+        throw createError({
+          statusCode: 400,
+          statusMessage: 'Each guest must have firstName and lastName'
+        })
+      }
+    }
+
+    // Validate payment information if provided
+    if (body.paymentMethod === 'TRANSACTION' && !body.transactionId) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'transactionId is required when paymentMethod is TRANSACTION'
+      })
+    }
+
+    // Prepare request body for LiteAPI according to documentation
     const requestBody: any = {
-      prebookId: body.prebookId
+      prebookId: body.prebookId,
+      holder: {
+        firstName: body.holder.firstName,
+        lastName: body.holder.lastName,
+        email: body.holder.email,
+        phone: body.holder.phone || ''
+      },
+      guests: body.guests.map((guest: any) => ({
+        firstName: guest.firstName,
+        lastName: guest.lastName,
+        email: guest.email || body.holder.email, // Use holder email as fallback
+        phone: guest.phone || body.holder.phone || '',
+        occupancyNumber: guest.occupancyNumber || 1,
+        remarks: guest.remarks || ''
+      }))
     }
 
     // Add payment method if provided
-    if (body.paymentInfo.paymentMethod) {
-      requestBody.paymentMethod = body.paymentInfo.paymentMethod
+    if (body.paymentMethod) {
+      requestBody.paymentMethod = body.paymentMethod
     }
 
     // Add transaction ID if using TRANSACTION payment method
-    if (body.paymentInfo.paymentMethod === 'TRANSACTION' && body.paymentInfo.transactionId) {
-      requestBody.transactionId = body.paymentInfo.transactionId
+    if (body.paymentMethod === 'TRANSACTION' && body.transactionId) {
+      requestBody.transactionId = body.transactionId
+    }
+
+    // Add any additional optional fields
+    if (body.clientReference) {
+      requestBody.clientReference = body.clientReference
+    }
+
+    if (body.remarks) {
+      requestBody.remarks = body.remarks
     }
 
     console.log('🔄 Confirming booking with LiteAPI:', {
       prebookId: body.prebookId,
-      amount: body.paymentInfo.amount,
-      paymentMethod: body.paymentInfo.paymentMethod,
-      transactionId: body.paymentInfo.transactionId
+      holder: `${body.holder.firstName} ${body.holder.lastName}`,
+      guestsCount: body.guests.length,
+      paymentMethod: body.paymentMethod,
+      hasTransactionId: !!body.transactionId
     })
 
     // Make request to LiteAPI book endpoint
-    const response: any = await $fetch('https://api.liteapi.travel/v3.0/rates/book', {
+    const response: any = await $fetch('https://book.liteapi.travel/v3.0/rates/book', {
       method: 'POST',
       headers: {
         'X-API-Key': config.liteApiKey,
@@ -61,11 +111,14 @@ export default defineEventHandler(async (event) => {
 
     console.log('✅ Booking confirmed successfully:', {
       bookingId: response.data?.bookingId,
-      status: response.data?.status
+      status: response.data?.status,
+      hotelConfirmationCode: response.data?.hotelConfirmationCode,
+      supplierBookingId: response.data?.supplierBookingId
     })
 
-    // Generate a confirmation number (usually this would come from the API)
-    const confirmationNumber = response.data?.confirmationNumber || 
+    // Generate a confirmation number if not provided by API
+    const confirmationNumber = response.data?.hotelConfirmationCode ||
+                               response.data?.clientReference ||
                                `CONF-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`
 
     return {
@@ -74,13 +127,36 @@ export default defineEventHandler(async (event) => {
         bookingId: response.data.bookingId,
         confirmationNumber: confirmationNumber,
         status: response.data.status,
-        bookingDetails: response.data.bookingDetails,
-        cancellationPolicy: response.data.cancellationPolicy,
-        contact: response.data.contact,
-        checkIn: response.data.checkIn,
-        checkOut: response.data.checkOut,
-        guests: response.data.guests,
-        totalAmount: response.data.totalAmount
+        supplierBookingId: response.data.supplierBookingId,
+        supplierBookingName: response.data.supplierBookingName,
+        hotelConfirmationCode: response.data.hotelConfirmationCode,
+
+        // Hotel and booking details
+        hotel: response.data.hotel,
+        checkin: response.data.checkin,
+        checkout: response.data.checkout,
+        bookedRooms: response.data.bookedRooms,
+
+        // Guest and contact information
+        holder: response.data.holder,
+
+        // Pricing information
+        price: response.data.price,
+        currency: response.data.currency,
+        commission: response.data.commission,
+        sellingPrice: response.data.sellingPrice,
+
+        // Policies and cancellation
+        cancellationPolicies: response.data.cancellationPolicies,
+        lastFreeCancellationDate: response.data.lastFreeCancellationDate,
+
+        // Tracking information
+        trackingId: response.data.trackingId,
+        prebookId: response.data.prebookId,
+
+        // Timestamps
+        createdAt: response.data.createdAt,
+        updatedAt: response.data.updatedAt
       }
     }
 
@@ -91,22 +167,32 @@ export default defineEventHandler(async (event) => {
     if (error.data) {
       // LiteAPI error
       const apiError = error.data
-      
-      // Handle specific booking errors
-      if (apiError.code === 'PREBOOK_EXPIRED') {
+
+      // Handle specific booking errors according to liteAPI documentation
+      if (apiError.code === 'PREBOOK_EXPIRED' || apiError.message?.includes('expired')) {
         throw createError({
           statusCode: 400,
           statusMessage: 'Your booking session has expired. Please start over.'
         })
-      } else if (apiError.code === 'INSUFFICIENT_AVAILABILITY') {
+      } else if (apiError.code === 'INSUFFICIENT_AVAILABILITY' || apiError.message?.includes('availability')) {
         throw createError({
           statusCode: 409,
           statusMessage: 'This room is no longer available. Please select a different room.'
         })
-      } else if (apiError.code === 'PAYMENT_FAILED') {
+      } else if (apiError.code === 'PAYMENT_FAILED' || apiError.message?.includes('payment')) {
         throw createError({
           statusCode: 402,
           statusMessage: 'Payment processing failed. Please check your payment details.'
+        })
+      } else if (apiError.code === 'INVALID_PREBOOK_ID') {
+        throw createError({
+          statusCode: 400,
+          statusMessage: 'Invalid prebook ID. Please try booking again.'
+        })
+      } else if (apiError.code === 'INVALID_GUEST_INFO') {
+        throw createError({
+          statusCode: 400,
+          statusMessage: 'Invalid guest information provided. Please check all required fields.'
         })
       } else {
         throw createError({

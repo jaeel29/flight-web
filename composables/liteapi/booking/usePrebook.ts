@@ -1,17 +1,5 @@
-import type { PrebookResponse } from '~/types/liteAPI/booking/make/prebook';
-import { ref, readonly } from 'vue';
-
-export interface PrebookRequest {
-  offerId: string;
-  guestInfo: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-  };
-  sessionId?: string;
-  specialRequests?: string;
-}
+import type { PrebookRequest, PrebookResponse } from '~/types/liteAPI/booking/make/prebook';
+import { readonly, ref } from 'vue';
 
 export const usePrebook = () => {
   const prebookData = ref<PrebookResponse | null>(null);

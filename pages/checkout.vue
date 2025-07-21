@@ -3,20 +3,25 @@
     <!-- =========================== STATE MANAGEMENT =========================== -->
 
     <!-- Loading State: Displays spinner while processing booking -->
-    <div v-if="isLoading" class="loading-state">
+    <div v-if="isLoading || isPrebookGenerating" class="loading-state">
       <div class="spinner"></div>
-      <p>Processing your booking...</p>
+      <p v-if="isPrebookGenerating">Creating booking session...</p>
+      <p v-else-if="isGuestInfoLoading">Loading guest information...</p>
+      <p v-else>Loading booking details...</p>
     </div>
 
     <!-- Error State: Shows error message with retry option -->
-    <div v-if="error" class="error-state">
+    <div v-if="error && isClient" class="error-state">
       <h3>Booking Error</h3>
       <p>{{ error }}</p>
-      <Button @click="retryBooking" label="Try Again" variant="danger" />
+      <div class="error-actions">
+        <Button @click="retryBooking" label="Try Again" variant="primary" />
+        <Button @click="goBackToSearch" label="Back to Search" variant="outline" />
+      </div>
     </div>
 
     <!-- =========================== MAIN CHECKOUT CONTENT =========================== -->
-    <div v-if="!isLoading && !error" class="checkout-container">
+    <div v-if="!isLoading && !isPrebookGenerating && !error && isClient && selectedRoom" class="checkout-container">
       <div class="checkout-grid">
 
         <!-- ===================== LEFT COLUMN: BOOKING FORMS ===================== -->
@@ -367,12 +372,13 @@
 
     <!-- =========================== SUCCESS STATE =========================== -->
     <!-- Booking Confirmation: Shows after successful payment -->
-    <div v-if="bookingSuccess" class="success-state">
+    <div v-if="bookingSuccess && isClient" class="success-state">
       <div class="success-content">
         <Icon name="lucide:check-circle" class="success-icon" />
         <h2>Booking Confirmed!</h2>
         <p>Your booking has been successfully confirmed.</p>
         <div class="booking-details">
+          <p><strong>Prebook ID:</strong> {{ currentPrebookId }}</p>
           <p><strong>Booking ID:</strong> {{ bookingId }}</p>
           <p><strong>Confirmation Number:</strong> {{ confirmationNumber }}</p>
         </div>
@@ -397,24 +403,34 @@
     </Modal>
   </div>
 </template>
-
 <script lang="ts" setup>
 // =========================== IMPORTS ===========================
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '~/components/button.vue'
 import Input from '~/components/input.vue'
 import Modal from '~/components/modal.vue'
+import { usePrebook } from '~/composables/liteapi/booking/usePrebook'
+import { useBooking } from '~/composables/liteapi/booking/useBooking'
+import { useBookingStore } from '~/stores/booking'
+import type { PrebookRequest } from '~/types/liteAPI/booking/make/prebook'
 
 // =========================== ROUTER SETUP ===========================
 const route = useRoute()
 const router = useRouter()
 
+// =========================== COMPOSABLES ===========================
+const { createPrebook, isLoading: prebookLoading, error: prebookError, getPricing, getSupplierInfo } = usePrebook()
+const { confirmBooking: confirmBookingAPI, isLoading: bookingLoading, error: bookingError, bookingId: finalBookingId, confirmationNumber: finalConfirmationNumber } = useBooking()
+const bookingStore = useBookingStore()
+
 // =========================== REACTIVE STATE ===========================
 // Loading and processing states
-const isLoading = ref(false)
+const isLoading = ref(true) // Start with loading true for SSR
 const isProcessing = ref(false)
 const isPaymentProcessing = ref(false)
+const isPrebookGenerating = ref(false)
+const isGuestInfoLoading = ref(false)
 
 // Error handling
 const error = ref('')
@@ -423,8 +439,12 @@ const error = ref('')
 const bookingSuccess = ref(false)
 const bookingId = ref('')
 const confirmationNumber = ref('')
-const prebookId = ref('')
+const currentPrebookId = ref('')
+const currentTransactionId = ref('')
 const showPaymentSection = ref(false)
+
+// Client-side hydration state
+const isClient = ref(false)
 
 // Modal states
 const showTerms = ref(false)
@@ -432,22 +452,34 @@ const showPrivacy = ref(false)
 const agreedToTerms = ref(false)
 
 // =========================== FORM DATA ===========================
-// Guest information form data
+// Guest information form data (holder information)
 const guestInfo = ref({
-  firstName: 'Jaber',
-  lastName: 'Elferkh',
-  email: 'jaber@gmail.com',
-  phone: '+1234567890',
+  firstName: '',
+  lastName: '',
+  email: '',
+  phone: '',
   specialRequests: ''
 })
 
+// Additional guests (for multi-guest bookings)
+const additionalGuests = ref([
+  {
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    occupancyNumber: 1,
+    remarks: ''
+  }
+])
+
 // Payment information form data
 const paymentInfo = ref({
-  cardNumber: '1234 5678 9012 3456',
-  expiryMonth: '12',
-  expiryYear: '2025',
-  cvv: '123',
-  cardholderName: 'Jaber Elferkh',
+  cardNumber: '',
+  expiryMonth: '',
+  expiryYear: '',
+  cvv: '',
+  cardholderName: '',
   billingAddress: {
     street: '',
     city: '',
@@ -505,6 +537,7 @@ const isPaymentFormValid = computed(() => {
  * Format date string to short format for display
  */
 const formatDateShort = (dateString: string) => {
+  if (!dateString) return ''
   return new Date(dateString).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -525,78 +558,68 @@ const calculateNights = () => {
 }
 
 // =========================== BOOKING API FUNCTIONS ===========================
-/**
- * Create a prebook reservation with liteAPI
- * This is the first step in the two-step booking process
- */
-const createPrebook = async () => {
-  try {
-    // Validate required room data
-    if (!selectedRoom.value) {
-      throw new Error('No room selected')
-    }
-
-    if (!selectedRoom.value.offerId) {
-      console.error('❌ Missing offerId. Available fields:', Object.keys(selectedRoom.value))
-      throw new Error('Missing offerId in room data. Please ensure the room was selected from the search results.')
-    }
-
-    // Prepare prebook request payload
-    const requestBody: any = {
-      offerId: selectedRoom.value.offerId,
-      guestInfo: {
-        firstName: guestInfo.value.firstName,
-        lastName: guestInfo.value.lastName,
-        email: guestInfo.value.email,
-        phone: guestInfo.value.phone
-      },
-      specialRequests: guestInfo.value.specialRequests
-    }
-
-    // Add sessionId if available (recommended for booking consistency)
-    if (selectedRoom.value.sessionId) {
-      requestBody.sessionId = selectedRoom.value.sessionId
-    }
-
-    // Call prebook API
-    const response: any = await $fetch('/api/liteapi/booking/prebook', {
-      method: 'POST',
-      body: requestBody
-    })
-
-    if (response.success) {
-      prebookId.value = response.data.prebookId
-      return true
-    } else {
-      throw new Error(response.message || 'Failed to create prebook')
-    }
-  } catch (err: any) {
-    error.value = err.message || 'Failed to create prebook'
-    return false
-  }
-}
 
 /**
  * Handle guest information form submission and proceed to payment
+ * Creates prebook with guest information if not already created
  */
 const proceedToPayment = async () => {
   isProcessing.value = true
   error.value = ''
 
   try {
-    // Step 1: Create prebook with guest information
-    const prebookSuccess = await createPrebook()
-    if (!prebookSuccess) {
-      return
+    // Validate guest information
+    if (!isFormValid.value) {
+      throw new Error('Please fill in all required fields and accept the terms.')
     }
 
-    // Step 2: Show payment section
+    // Check if we already have a valid prebook (should exist from hotel detail page)
+    if (!currentPrebookId.value) {
+      throw new Error('No booking session found. Please go back and select a room again.')
+    }
+
+    console.log('✅ Guest information validated, proceeding to payment with prebookId:', currentPrebookId.value)
+
+    // Show payment section
     showPaymentSection.value = true
 
   } catch (err: any) {
     error.value = err.message || 'An error occurred during booking'
   } finally {
     isProcessing.value = false
+  }
+}
+
+/**
+ * Create prebook with guest information from the form
+ */
+const createPrebookWithGuestInfo = async () => {
+  if (!selectedRoom.value?.offerId) {
+    throw new Error('No offer ID available for booking')
+  }
+
+  const prebookRequest: PrebookRequest = {
+    offerId: selectedRoom.value.offerId,
+    guestInfo: {
+      firstName: guestInfo.value.firstName,
+      lastName: guestInfo.value.lastName,
+      email: guestInfo.value.email,
+      phone: guestInfo.value.phone
+    },
+    specialRequests: guestInfo.value.specialRequests || undefined
+  }
+
+  console.log('🔄 Creating prebook with guest info:', prebookRequest)
+
+  const result = await createPrebook(prebookRequest)
+  if (!result) {
+    throw new Error('Failed to create prebook')
+  }
+
+  // Extract transaction ID from supplier info for later use
+  const supplierInfo = getSupplierInfo()
+  if (supplierInfo?.transactionId) {
+    currentTransactionId.value = supplierInfo.transactionId
   }
 }
 
@@ -608,16 +631,66 @@ const processPayment = async () => {
   error.value = ''
 
   try {
+    if (!currentPrebookId.value) {
+      throw new Error('No prebook ID available. Please try again.')
+    }
+
     // Step 1: Process payment with Stripe (or other payment processor)
     const paymentResult = await processStripePayment()
     if (!paymentResult.success) {
       throw new Error(paymentResult.error || 'Payment processing failed')
     }
 
-    // Step 2: Confirm booking with payment information
-    const bookingSuccess = await confirmBooking(paymentResult.transactionId)
-    if (!bookingSuccess) {
-      return
+    // Step 2: Confirm booking with LiteAPI book endpoint
+    const bookingRequest = {
+      prebookId: currentPrebookId.value,
+      holder: {
+        firstName: guestInfo.value.firstName,
+        lastName: guestInfo.value.lastName,
+        email: guestInfo.value.email,
+        phone: guestInfo.value.phone
+      },
+      guests: [
+        {
+          firstName: guestInfo.value.firstName,
+          lastName: guestInfo.value.lastName,
+          email: guestInfo.value.email,
+          phone: guestInfo.value.phone,
+          occupancyNumber: 1,
+          remarks: guestInfo.value.specialRequests || ''
+        },
+        ...additionalGuests.value.filter(guest => guest.firstName && guest.lastName)
+      ],
+      paymentMethod: 'TRANSACTION',
+      transactionId: paymentResult.transactionId,
+      remarks: guestInfo.value.specialRequests || '',
+      clientReference: `BOOKING-${Date.now()}`
+    }
+
+    console.log('🔄 Confirming booking with request:', bookingRequest)
+
+    // Use useFetch for booking confirmation
+    const { data: bookingResponse, error: bookingError } = await useFetch<any>('/api/liteapi/booking/book', {
+      method: 'POST',
+      body: bookingRequest,
+      server: false, // Client-side only for user actions
+      key: `booking-${currentPrebookId.value}-${Date.now()}` // Unique key
+    })
+
+    if (bookingError.value) {
+      throw new Error(bookingError.value.data?.message || bookingError.value.message || 'Payment processing failed')
+    }
+
+    if (bookingResponse.value?.data) {
+      // Update state with final booking details
+      bookingId.value = bookingResponse.value.data.bookingId || ''
+      confirmationNumber.value = bookingResponse.value.data.hotelConfirmationCode || bookingResponse.value.data.confirmationNumber || ''
+      bookingSuccess.value = true
+
+      console.log('✅ Booking confirmed successfully:', {
+        bookingId: bookingId.value,
+        confirmationNumber: confirmationNumber.value
+      })
     }
 
   } catch (err: any) {
@@ -642,38 +715,7 @@ const processStripePayment = async (): Promise<{ success: boolean; transactionId
   }
 }
 
-/**
- * Confirm booking with liteAPI using payment information
- * This is the final step in the two-step booking process
- */
-const confirmBooking = async (transactionId: string) => {
-  try {
-    const response: any = await $fetch('/api/liteapi/booking/book', {
-      method: 'POST',
-      body: {
-        prebookId: prebookId.value,
-        paymentInfo: {
-          transactionId: transactionId,
-          paymentMethod: 'TRANSACTION',
-          amount: totalAmount.value,
-          currency: 'USD'
-        }
-      }
-    })
 
-    if (response.success) {
-      bookingId.value = response.data.bookingId
-      confirmationNumber.value = response.data.confirmationNumber
-      bookingSuccess.value = true
-      return true
-    } else {
-      throw new Error(response.message || 'Failed to confirm booking')
-    }
-  } catch (err: any) {
-    error.value = err.message || 'Failed to confirm booking'
-    return false
-  }
-}
 
 // =========================== NAVIGATION FUNCTIONS ===========================
 /**
@@ -681,16 +723,16 @@ const confirmBooking = async (transactionId: string) => {
  */
 const goBackToGuestInfo = () => {
   showPaymentSection.value = false
-  prebookId.value = ''
   error.value = ''
 }
 
 /**
  * Reset error state and allow retry of booking process
  */
-const retryBooking = () => {
+const retryBooking = async () => {
   error.value = ''
   bookingSuccess.value = false
+  await initializeRoomData()
 }
 
 /**
@@ -770,50 +812,188 @@ const getFullAddress = (room: any) => {
 
 // =========================== INITIALIZATION FUNCTIONS ===========================
 /**
- * Initialize room data and booking parameters from route query
- * This function parses the room data passed from the search results page
+ * Initialize booking data and load guest information from store or session
+ * This function sets up the checkout process without creating prebook yet
  */
-const initializeRoomData = () => {
+const initializeRoomData = async () => {
   const query = route.query
+
+  // Check if we're on the client side
+  if (typeof window === 'undefined') {
+    return // Skip on server-side
+  }
+
+  isClient.value = true
 
   // Reset previous state to ensure clean initialization
   selectedRoom.value = null
   error.value = ''
   showPaymentSection.value = false
   bookingSuccess.value = false
-  prebookId.value = ''
+  isLoading.value = true
+  isGuestInfoLoading.value = true
 
-  // Parse room data from query parameter
-  if (query.room) {
-    try {
-      selectedRoom.value = JSON.parse(query.room as string)
-    } catch (e) {
-      console.error('❌ Error parsing room data:', e)
-      error.value = 'Invalid room data'
-      return
+  try {
+    // Check if we have booking data from the store (coming from hotel detail page)
+    const bookingData = bookingStore.getBookingData()
+
+    if (bookingData && bookingData.prebookId) {
+      // Use the booking data from store with prebook info
+      console.log('✅ Using booking data from store with prebook:', bookingData)
+
+      selectedRoom.value = {
+        hotelName: bookingData.hotel.name,
+        name: bookingData.room.name,
+        price: {
+          amount: bookingData.room.price.amount,
+          currency: bookingData.room.price.currency
+        },
+        offerId: bookingData.room.offerId,
+        taxesAndFees: 0,
+        starRating: bookingData.hotel.starRating || 4,
+        imageUrl: bookingData.hotel.imageUrl || '/images/hotels.png',
+        address: bookingData.hotel.address || 'Hotel Address',
+        city: bookingData.searchParams.city,
+        country: 'Country'
+      }
+
+      checkInDate.value = bookingData.searchParams.checkin
+      checkOutDate.value = bookingData.searchParams.checkout
+      guestCount.value = bookingData.searchParams.adults
+
+      // Store prebook ID for later use (create a local ref since prebookId is read-only from composable)
+      currentPrebookId.value = bookingData.prebookId || ''
+
+    } else {
+      // Fallback: try sessionStorage for backward compatibility (old approach)
+      const storedBookingData = sessionStorage.getItem('bookingData')
+      if (storedBookingData) {
+        const bookingData = JSON.parse(storedBookingData)
+        selectedRoom.value = bookingData.room
+        checkInDate.value = bookingData.checkin || ''
+        checkOutDate.value = bookingData.checkout || ''
+        guestCount.value = parseInt(bookingData.guests) || 2
+        sessionStorage.removeItem('bookingData')
+      } else {
+        // Try to load persisted data from pinia-persist
+        const persistedData = bookingStore.getBookingData()
+        if (persistedData && persistedData.prebookId) {
+          selectedRoom.value = {
+            hotelName: persistedData.hotel.name,
+            name: persistedData.room.name,
+            price: {
+              amount: persistedData.room.price.amount,
+              currency: persistedData.room.price.currency
+            },
+            offerId: persistedData.room.offerId,
+            taxesAndFees: 0,
+            starRating: persistedData.hotel.starRating || 4,
+            imageUrl: persistedData.hotel.imageUrl || '/images/hotels.png',
+            address: persistedData.hotel.address || 'Hotel Address',
+            city: persistedData.searchParams.city,
+            country: 'Country'
+          }
+
+          checkInDate.value = persistedData.searchParams.checkin
+          checkOutDate.value = persistedData.searchParams.checkout
+          guestCount.value = persistedData.searchParams.adults
+          currentPrebookId.value = persistedData.prebookId || ''
+          
+          console.log('✅ Loaded booking data from persistence')
+        } else {
+          throw new Error('No booking data found. Please go back and select a room again.')
+        }
+      }
     }
-  }
 
-  // Extract booking parameters from query
-  checkInDate.value = query.checkin as string || ''
-  checkOutDate.value = query.checkout as string || ''
-  guestCount.value = parseInt(query.guests as string) || 2
+    // Extract additional parameters from URL query
+    if (query.checkin) checkInDate.value = query.checkin as string
+    if (query.checkout) checkOutDate.value = query.checkout as string
+    if (query.adults) guestCount.value = parseInt(query.adults as string) || 2
+
+    // Load saved guest information if available
+    await loadSavedGuestInfo()
+
+  } catch (e: any) {
+    console.error('❌ Error loading booking data:', e)
+    error.value = e.message || 'Failed to load booking information. Please try selecting a room again.'
+    return
+  } finally {
+    isLoading.value = false
+    isGuestInfoLoading.value = false
+  }
 
   // Validate required data
   if (!selectedRoom.value) {
     error.value = 'No room selected for booking'
     return
   }
+}
 
-  // Validate required booking fields for liteAPI
-  if (selectedRoom.value && !selectedRoom.value.offerId) {
-    console.error('❌ Missing required fields in room data:', {
-      rateId: selectedRoom.value.rateId,
-      offerId: selectedRoom.value.offerId,
-      sessionId: selectedRoom.value.sessionId,
-      allFields: Object.keys(selectedRoom.value)
-    })
-    error.value = 'Room data is missing required booking information (offerId)'
+/**
+ * Load saved guest information from localStorage or provide default values
+ */
+const loadSavedGuestInfo = async () => {
+  try {
+    // Try to load saved guest information from localStorage
+    const savedGuestInfo = localStorage.getItem('guestInfo')
+    const savedPaymentInfo = localStorage.getItem('paymentInfo')
+
+    if (savedGuestInfo) {
+      const parsed = JSON.parse(savedGuestInfo)
+      guestInfo.value = {
+        ...guestInfo.value,
+        ...parsed
+      }
+      console.log('✅ Loaded saved guest information')
+    } else {
+      // Provide sample data for development/testing
+      guestInfo.value = {
+        firstName: 'John',
+        lastName: 'Doe',
+        email: 'john.doe@example.com',
+        phone: '+1234567890',
+        specialRequests: ''
+      }
+    }
+
+    if (savedPaymentInfo) {
+      const parsed = JSON.parse(savedPaymentInfo)
+      paymentInfo.value = {
+        ...paymentInfo.value,
+        ...parsed
+      }
+      console.log('✅ Loaded saved payment information')
+    } else {
+      // Provide sample data for development/testing
+      paymentInfo.value = {
+        ...paymentInfo.value,
+        cardNumber: '4242 4242 4242 4242',
+        expiryMonth: '12',
+        expiryYear: '2025',
+        cvv: '123',
+        cardholderName: 'John Doe'
+      }
+    }
+
+  } catch (e) {
+    console.warn('Failed to load saved guest information:', e)
+    // Use default empty values
+  }
+}
+
+/**
+ * Save guest information to localStorage for future use
+ */
+const saveGuestInfo = () => {
+  try {
+    localStorage.setItem('guestInfo', JSON.stringify(guestInfo.value))
+    localStorage.setItem('paymentInfo', JSON.stringify({
+      cardholderName: paymentInfo.value.cardholderName,
+      // Don't save sensitive payment data like card number, cvv, etc.
+    }))
+  } catch (e) {
+    console.warn('Failed to save guest information:', e)
   }
 }
 
@@ -822,18 +1002,61 @@ const initializeRoomData = () => {
  * Watch for route changes to reinitialize room data
  * This handles cases where the user navigates to a different room
  */
-watch(() => route.query, (newQuery: any, oldQuery: any) => {
-  // Only reinitialize if the room data has actually changed
-  if (newQuery.room && newQuery.room !== oldQuery?.room) {
-    initializeRoomData()
+watch(() => route.query, async (newQuery: any, oldQuery: any) => {
+  // Only reinitialize if key parameters have changed
+  if (newQuery.hotelId !== oldQuery?.hotelId ||
+      newQuery.checkin !== oldQuery?.checkin ||
+      newQuery.checkout !== oldQuery?.checkout) {
+    await initializeRoomData()
   }
 }, { immediate: false })
 
 /**
+ * Watch for prebook loading state
+ */
+watch(prebookLoading, (newLoading) => {
+  if (newLoading) {
+    isProcessing.value = true
+  }
+})
+
+/**
+ * Watch for prebook errors
+ */
+watch(prebookError, (newError) => {
+  if (newError) {
+    error.value = newError
+    isProcessing.value = false
+    isPrebookGenerating.value = false
+  }
+})
+
+/**
+ * Watch for booking errors
+ */
+watch(bookingError, (newError) => {
+  if (newError) {
+    error.value = newError
+    isPaymentProcessing.value = false
+  }
+})
+
+/**
+ * Watch guest information changes to auto-save
+ */
+watch(guestInfo, () => {
+  if (isClient.value) {
+    saveGuestInfo()
+  }
+}, { deep: true })
+
+/**
  * Initialize room data when component mounts
  */
-onMounted(() => {
-  initializeRoomData()
+onMounted(async () => {
+  // Add a small delay to ensure proper hydration
+  await nextTick()
+  await initializeRoomData()
 })
 </script>
 
@@ -1363,6 +1586,17 @@ onMounted(() => {
   text-align: center;
   gap: 16px;
   padding: 40px;
+}
+
+/**
+ * Error state action buttons
+ */
+.error-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 /**

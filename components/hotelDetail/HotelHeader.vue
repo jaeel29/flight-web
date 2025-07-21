@@ -16,7 +16,7 @@
 			</div>
 			<div class="image-grid">
 				<div
-					v-for="(photo, index) in (hotel.data?.hotelImages || []).slice(0, 3)"
+					v-for="(photo, index) in (hotel.data?.hotelImages || []).slice(0, 4)"
 					:key="index"
 					class="grid-image"
 					@click="openImageCarousel(index + 1)"
@@ -32,17 +32,17 @@
 						<div v-if="gridImagesLoading[index]" class="skeleton-placeholder skeleton-shimmer"></div>
 					</div>
 				</div>
-				<div class="more-photos" @click="showAllPhotos">
-					<Icon name="lucide:plus" />
-					<span>All photos ({{ hotel.data?.hotelImages?.length || 0 }})</span>
-				</div>
+				<!-- <div class="more-photos" @click="showAllPhotos"> -->
+					<!-- <Icon name="lucide:plus" /> -->
+					<!-- <span>All photos ({{ hotel.data?.hotelImages?.length || 0 }})</span> -->
+				<!-- </div> -->
 			</div>
 		</div>
 
 		<!-- Hotel Information -->
 		<div class="hotel-info">
 			<div class="hotel-rating">
-				<Rating :modelValue="hotel.data?.starRating || 0" size="24" />
+				<Rating :modelValue="hotel.data?.starRating || 0" :size="24" />
 			</div>
 
 			<div class="hotel-name-location">
@@ -94,7 +94,7 @@ const gridImagesLoading = ref<boolean[]>([]);
 // Initialize grid images loading states
 const initializeGridImagesLoading = () => {
 	const photosCount = props.hotel?.data?.hotelImages?.length || 0;
-	const imagesToShow = Math.min(photosCount, 3);
+	const imagesToShow = Math.min(photosCount, 4);
 	gridImagesLoading.value = Array(imagesToShow).fill(true);
 };
 
@@ -247,6 +247,11 @@ const showAllPhotos = () => {
 					grid-row: 2;
 					grid-column: 2;
 				}
+
+				&:nth-child(4) {
+					grid-row: 2;
+					grid-column: 3;
+				}
 			}
 
 			.more-photos {
@@ -394,8 +399,8 @@ const showAllPhotos = () => {
 
 		.hotel-images {
 			grid-template-columns: 1fr 1fr;
-			grid-template-rows: 180px 90px;
-			max-height: 270px;
+			grid-template-rows: 180px 120px;
+			/* max-height: 270px; */
 			width: 100%;
 
 			.main-image {
@@ -414,7 +419,7 @@ const showAllPhotos = () => {
 						display: none;
 					}
 
-					&:nth-child(3) {
+					&:nth-child(4) {
 						display: none;
 					}
 				}
@@ -477,6 +482,10 @@ const showAllPhotos = () => {
 					}
 
 					&:nth-child(3) {
+						display: none;
+					}
+
+					&:nth-child(4) {
 						display: none;
 					}
 				}

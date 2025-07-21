@@ -8,12 +8,9 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
   const hotelId = getRouterParam(event, 'id');
 
-  console.log('📨 Server: Received hotel details request for ID:', hotelId);
-
   // Check cache first
   const cached = hotelCache.get(hotelId);
   if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-    console.log('⚡ Server: Using cached hotel details for ID:', hotelId);
     return cached.data;
   }
 
@@ -32,45 +29,35 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  console.log('🔍 Server: Fetching hotel details for ID:', hotelId);
-  console.log('🔑 Server: Using API key:', config.liteApiKey.substring(0, 20) + '...');
-  console.log('🌐 Server: API URL:', `${config.liteApiBaseUrl}/data/hotel`);
-  console.log('⏱️ Server: Request timeout set to 30 seconds');
 
   try {
-    // Make request to liteAPI hotel details endpoint with timeout configuration
+    console.log('🚀 Server: Fetching hotel details with PRIORITY for ID:', hotelId);
+    
+    // Make request to liteAPI hotel details endpoint with aggressive timeout configuration
     const response = await $fetch<{ data: any }>(`${config.liteApiBaseUrl}/data/hotel`, {
       method: 'GET',
       headers: {
         'X-API-Key': config.liteApiKey,
         'accept': 'application/json',
+        // Add priority header to potentially get faster processing
+        'X-Request-Priority': 'high'
       },
       query: {
         hotelId: hotelId,
-        timeout: 20  // Increased to 20 seconds for slower responses
+        timeout: 15  // Reduced timeout for faster response
       },
-      timeout: 30000, // Increased to 30 seconds
-      retry: 2, // Increased back to 2 retries
-      retryDelay: 2000, // Increased to 2000ms for better spacing
-    });
-
-    console.log('📦 Server: liteAPI hotel details response received:', {
-      hasData: !!response,
-      hasDataField: !!response?.data,
-      dataType: typeof response?.data,
-      hotelId: response?.data?.id || 'unknown'
+      timeout: 8000, // Reduced to 8 seconds for faster failure
+      retry: 1, // Reduced retries for faster response
+      retryDelay: 500, // Faster retry
     });
 
     // Ensure the response has the expected structure
     if (!response || !response.data) {
-      console.error('❌ Server: Invalid response structure from liteAPI');
       throw createError({
         statusCode: 500,
         statusMessage: 'Invalid response structure from liteAPI',
       });
     }
-
-    console.log('✅ Server: Hotel details successfully fetched');
 
     // Cache the successful response
     hotelCache.set(hotelId, {

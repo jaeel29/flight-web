@@ -16,7 +16,7 @@
 			/>
 
 			<div v-if="hotel.stars" class="hotel-rating">
-				<Rating :modelValue="hotel.stars" size="16" />
+				<Rating :modelValue="hotel.stars" :size="16" />
 			</div>
 		</div>
 
@@ -41,10 +41,12 @@
 							${{ displayPrice.amount }}
 						</span>
 						<span class="price-label">Price per night</span>
-						<span v-if="priceError" class="price-error">{{ priceError }}</span>
 					</div>
-					<div v-else key="no-price" class="price-info">
-						<span v-if="priceError" class="price-error">{{ priceError }}</span>
+					<div v-else key="placeholder-price" class="price-info">
+						<span class="price-placeholder">
+							View rates
+						</span>
+						<span class="price-label">Click to see pricing</span>
 					</div>
 				</Transition>
 			</div>
@@ -76,6 +78,7 @@ const props = defineProps<{
 		countryCode?: string;
 		city?: string;
 	};
+	batchPrice?: PriceAmount | null; // Phase 2: Price from batch fetch
 }>();
 
 // Emits
@@ -85,8 +88,9 @@ const emit = defineEmits<{
 	'hotel-hidden': [hotelId: string];
 }>();
 
-// Handle card click with event
+// Handle card click with immediate navigation (no waiting for prices)
 const handleCardClick = (event: MouseEvent) => {
+	// Emit immediately without waiting for price loading
 	emit('view-details', props.hotel.id, event);
 };
 
@@ -99,38 +103,32 @@ const isPriceLoading = ref(false);
 const hotelPrice = ref<PriceAmount | null>(null);
 const priceError = ref<string | null>(null);
 
-// Computed
+// Computed - Phase 2: Prioritize batch pricing over individual fetching
 const displayPrice = computed(() => {
+	// Phase 2: Use batch pricing if available (highest priority)
+	if (props.batchPrice) {
+		return {
+			amount: props.batchPrice.amount,
+			currency: props.batchPrice.currency
+		};
+	}
+
+	// Fallback to individual fetching (Phase 1 compatibility)
 	if (hotelPrice.value) {
 		return {
 			amount: hotelPrice.value.amount,
 			currency: hotelPrice.value.currency
 		};
 	}
+
 	// Return null when no price is available
 	return null;
 });
 
-// Computed property to determine if hotel should be visible
+// Always show hotels to allow immediate navigation
+// Price loading happens in background and doesn't affect visibility
 const shouldShowHotel = computed(() => {
-	// If there's no search params, show the hotel (no price fetch attempted)
-	if (!props.searchParams) {
-		return true;
-	}
-	// If price is loading, show the hotel
-	if (isPriceLoading.value) {
-		return true;
-	}
-	// If there's a price, show the hotel
-	if (hotelPrice.value) {
-		return true;
-	}
-	// If there's a price error OR no price after loading completed, hide the hotel
-	if (priceError.value || (!isPriceLoading.value && !hotelPrice.value)) {
-		return false;
-	}
-	// Default to showing the hotel (fallback case)
-	return true;
+	return true; // Always show hotels for immediate navigation
 });
 
 // Methods
@@ -146,6 +144,12 @@ const onImageError = (event: Event) => {
 };
 
 const fetchPrice = async () => {
+	// Phase 2: Skip individual fetching if batch pricing is already available
+	if (props.batchPrice) {
+		console.log('✅ Using batch pricing for hotel:', props.hotel.id, props.hotel.name, '$' + props.batchPrice.amount);
+		return;
+	}
+
 	if (!props.searchParams) {
 		console.log('No search params provided for hotel rates');
 		return;
@@ -155,7 +159,7 @@ const fetchPrice = async () => {
 		isPriceLoading.value = true;
 		priceError.value = null;
 
-		console.log('🔍 Fetching price for hotel:', props.hotel.id, props.hotel.name);
+		console.log('🔍 Fetching individual price for hotel:', props.hotel.id, props.hotel.name);
 
 		// Check if rates already exist
 		if (rates.value?.data) {
@@ -229,10 +233,16 @@ watch(shouldShowHotel, (newValue, oldValue) => {
 	}
 }, { immediate: false });
 
-// Watch for rates changes to update price
+// Watch for rates changes to update price (Phase 2: Skip if batch pricing available)
 watch(
 	() => rates.value,
 	(newRates) => {
+		// Phase 2: Skip watcher if batch pricing is available
+		if (props.batchPrice) {
+			console.log('⏩ Skipping rates watcher - batch pricing available for hotel:', props.hotel.id);
+			return;
+		}
+
 		console.log('👀 Rates watcher triggered:', {
 			hasNewRates: !!newRates?.data,
 			ratesDataLength: newRates?.data?.length || 0,
@@ -259,10 +269,15 @@ watch(
 	{ immediate: true }
 );
 
-// Lifecycle
+// Lifecycle - Remove immediate price fetching to allow instant navigation
+// Price fetching moved to background/on-demand
 onMounted(() => {
+	// Start background price fetching without blocking navigation
 	if (props.searchParams) {
-		fetchPrice();
+		// Use setTimeout to make price fetching non-blocking
+		setTimeout(() => {
+			fetchPrice();
+		}, 100);
 	}
 });
 </script>
@@ -510,6 +525,23 @@ onMounted(() => {
 					// Mobile styles (below tablet breakpoint)
 					@media screen and (max-width: $br-tablet) {
 						font-size: 18px;
+					}
+				}
+
+				.price-placeholder {
+					font-size: 18px;
+					font-weight: 600;
+					color: var(--primary-500);
+					transition: color 0.3s ease;
+
+					// Tablet styles (below desktop breakpoint)
+					@media screen and (max-width: $br-desktop) {
+						font-size: 16px;
+					}
+
+					// Mobile styles (below tablet breakpoint)
+					@media screen and (max-width: $br-tablet) {
+						font-size: 14px;
 					}
 				}
 

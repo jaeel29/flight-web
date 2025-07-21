@@ -69,6 +69,7 @@
 										countryCode: resolvedCountryCode,
 										city: searchParams.cityName
 									}"
+									:batch-price="hotelPricing.get(hotel.id)"
 									@view-details="viewHotelDetails"
 									@hotel-hidden="handleHotelHidden"
 								/>
@@ -235,11 +236,67 @@ const handleHotelHidden = (hotelId: string) => {
 	console.log(`Hotel ${hotelId} hidden due to no price. Visible hotels: ${visibleHotelsCount.value}`);
 };
 
-// Import the new hotel search composable
+// Import the new hotel search composable and rates composable
 import { useHotelSearch } from '~/composables/liteapi/data/hotels/useHotelSearch';
+import { useHotelRates } from '~/composables/liteapi/rates/useHotelRates';
 
-// Use the new composable
+// Use the composables
 const { searchHotels: searchHotelsComposable } = useHotelSearch();
+const { fetchHotelRates, getMinimumPrice } = useHotelRates();
+
+// Add hotel pricing data state
+const hotelPricing = ref<Map<string, any>>(new Map());
+
+// Batch fetch hotel rates for all hotels at once
+const batchFetchHotelRates = async (hotelIds: string[]) => {
+	if (!hotelIds || hotelIds.length === 0) {
+		console.log('⚠️ No hotel IDs provided for batch rate fetch');
+		return;
+	}
+
+	try {
+		console.log('💰 Phase 2: Batch fetching rates for', hotelIds.length, 'hotels');
+		console.time('batch-rate-fetch');
+
+		const ratesRequest = {
+			hotelIds,
+			checkin: searchParams.checkin,
+			checkout: searchParams.checkout,
+			currency: 'USD',
+			guestNationality: 'US',
+			countryCode: resolvedCountryCode.value || 'US',
+			occupancies: [{
+				adults: searchParams.adults
+			}]
+		};
+
+		console.log('🚀 Batch rates request:', ratesRequest);
+		const ratesResponse = await fetchHotelRates(ratesRequest);
+
+		if (ratesResponse?.data) {
+			console.timeEnd('batch-rate-fetch');
+			console.log('✅ Batch rates fetched:', ratesResponse.data.length, 'hotels with pricing');
+
+			// Store individual hotel pricing for easy access
+			hotelPricing.value.clear();
+			ratesResponse.data.forEach(hotelData => {
+				const price = getMinimumPrice(hotelData.hotelId);
+				if (price) {
+					hotelPricing.value.set(hotelData.hotelId, price);
+					console.log(`💰 Hotel ${hotelData.hotelId}: $${price.amount}`);
+				}
+			});
+
+			console.log('🎯 Total hotels with pricing:', hotelPricing.value.size);
+		} else {
+			console.log('❌ No rates data received from batch fetch');
+		}
+
+	} catch (error: any) {
+		console.error('❌ Batch rate fetch failed:', error);
+		// Don't show error to user - rates are optional for Phase 2
+	}
+};
 
 // Search function
 const performSearch = async () => {
@@ -278,13 +335,23 @@ const performSearch = async () => {
 		if (response && response.data && Array.isArray(response.data)) {
 			console.log('🏨 Found hotels:', response.data.length);
 			hotels.value = { data: response.data };
+
+			// We'll use a default country code for now since the response might not include it
+			// The backend search should have resolved this, but we'll set a fallback
+			if (!resolvedCountryCode.value) {
+				resolvedCountryCode.value = 'US'; // Default fallback
+				console.log('⚠️ Using fallback country code:', resolvedCountryCode.value);
+			}
+
+			// Phase 2: Batch fetch rates for all hotels at once
+			const hotelIds = response.data.map(hotel => hotel.id);
+			console.log('💰 Starting batch rate fetch for', hotelIds.length, 'hotels');
+			batchFetchHotelRates(hotelIds);
 		} else {
 			hotels.value = { data: [] };
 			console.log('❌ No hotels in response, structure:', typeof response, Object.keys(response || {}));
 		}
 
-		// The backend has resolved the country code, but we don't need to track it for fallback anymore
-		// since the backend handles dynamic resolution for any city
 		searchCompleted.value = true;
 	} catch (err: any) {
 		console.error('❌ Search error:', err);
@@ -324,7 +391,7 @@ const viewHotelDetails = (hotelId: string) => {
 	console.log('🔗 Opening hotel details in new tab:', hotelUrl);
 
 	// Open in new tab
-	window.open(hotelUrl, '_blank');
+	window.open(hotelUrl, '_blank', 'noopener,noreferrer');
 };
 
 // Clear error function

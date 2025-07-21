@@ -80,7 +80,20 @@ export default defineNuxtConfig({
 			}
 		  }
 		}
+	  },
+
+	  ssr: true,
+
+	  experimental: {
+		payloadExtraction: false // Can help with hydration issues
+	  },
+
+	  router: {
+		options: {
+		  scrollBehaviorType: 'smooth'
+		}
 	  }
+
 
 
 });
