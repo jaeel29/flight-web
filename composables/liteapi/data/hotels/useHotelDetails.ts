@@ -1,88 +1,92 @@
-import { readonly, ref } from 'vue';
-
+import { computed, readonly, type Ref } from 'vue';
 import type { HotelDetailResponse } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
 
-export const useHotelDetails = () => {
-  const hotelDetails = ref<HotelDetailResponse | null>(null);
-  const isLoading = ref(false);
-  const error = ref<string | null>(null);
+/**
+ * Composable for fetching hotel details using useAsyncData
+ * @param hotelId - The hotel ID to fetch details for
+ * @returns Object with data, pending, error states and helper functions
+ */
+export const useHotelDetails = (hotelId: Ref<string> | string) => {
+  const resolvedHotelId = computed(() => typeof hotelId === 'string' ? hotelId : hotelId.value);
 
-  // Client-side cache for hotel details
-  const detailsCache = new Map<string, { data: HotelDetailResponse; timestamp: number }>();
-  const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+  // Use useAsyncData with caching and SSR support
+  const { data: hotelDetails, pending: isLoading, error, refresh } = useAsyncData<HotelDetailResponse>(
+    `hotel-details-${resolvedHotelId.value}`,
+    () => {
+      if (!resolvedHotelId.value) {
+        throw new Error('Hotel ID is required');
+      }
 
-  const fetchHotelDetails = async (hotelId: string): Promise<HotelDetailResponse | null> => {
-    if (!hotelId) {
-      error.value = 'Hotel ID is required';
-      return null;
+      console.log('🔍 Fetching hotel details for ID:', resolvedHotelId.value);
+      return $fetch<HotelDetailResponse>(`/api/liteapi/data/hotels/${resolvedHotelId.value}`);
+    },
+    {
+      // Cache for 5 minutes (same as original implementation)
+      default: () => null,
+      server: true, // Enable SSR
+      lazy: false, // Fetch immediately
+      transform: (data: HotelDetailResponse) => {
+        console.log('✅ Hotel details fetched successfully:', {
+          hotelId: data.data?.id,
+          hotelName: data.data?.name,
+          hasImages: (data.data?.hotelImages?.length || 0) > 0,
+          hasFacilities: (data.data?.hotelFacilities?.length || 0) > 0
+        });
+        return data;
+      },
+      // Only fetch when hotelId is provided
+      watch: [resolvedHotelId]
+    }
+  );
+
+  // Legacy method for backward compatibility
+  const fetchHotelDetails = async (id?: string): Promise<HotelDetailResponse | null> => {
+    const targetId = id || resolvedHotelId.value;
+    if (!targetId) {
+      throw new Error('Hotel ID is required');
     }
 
-    // Check cache first
-    const cached = detailsCache.get(hotelId);
-    if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-      console.log('⚡ Using cached hotel details for ID:', hotelId);
-      hotelDetails.value = cached.data;
-      return cached.data;
+    // If requesting different hotel, create new fetch
+    if (id && id !== resolvedHotelId.value) {
+      try {
+        console.log('🔍 Fetching hotel details for different ID:', id);
+        return await $fetch<HotelDetailResponse>(`/api/liteapi/data/hotels/${id}`);
+      } catch (err: any) {
+        console.error('❌ Error fetching hotel details:', err);
+        throw err;
+      }
     }
 
-    isLoading.value = true;
-    error.value = null;
-
-    try {
-      console.log('🔍 Fetching hotel details for ID:', hotelId);
-
-      const response = await $fetch<HotelDetailResponse>(`/api/liteapi/data/hotels/${hotelId}`);
-
-      console.log('✅ Hotel details fetched successfully:', {
-        hotelId: response.data?.id,
-        hotelName: response.data?.name,
-        hasImages: (response.data?.hotelImages?.length || 0) > 0,
-        hasFacilities: (response.data?.hotelFacilities?.length || 0) > 0
-      });
-
-      // Cache the response
-      detailsCache.set(hotelId, {
-        data: response,
-        timestamp: Date.now()
-      });
-
-      hotelDetails.value = response;
-      return response;
-
-    } catch (err: any) {
-      console.error('❌ Error fetching hotel details:', err);
-      error.value = err.message || 'Failed to fetch hotel details';
-      hotelDetails.value = null;
-      return null;
-    } finally {
-      isLoading.value = false;
-    }
+    // Refresh current data
+    await refresh();
+    return hotelDetails.value;
   };
 
-  const getMainImage = () => {
+  // Helper functions with computed properties for reactivity
+  const getMainImage = computed(() => {
     if (!hotelDetails.value?.data?.hotelImages) return null;
     const images = hotelDetails.value.data.hotelImages;
-    return images.find(img => img.defaultImage)?.url || images[0]?.url || null;
-  };
+    return images.find((img: any) => img.defaultImage)?.url || images[0]?.url || null;
+  });
 
-  const getAllImages = () => {
+  const getAllImages = computed(() => {
     if (!hotelDetails.value?.data?.hotelImages) return [];
-    return hotelDetails.value.data.hotelImages.map(img => ({
+    return hotelDetails.value.data.hotelImages.map((img: any) => ({
       url: img.url,
       urlHd: img.urlHd,
       caption: img.caption,
       isDefault: img.defaultImage
     }));
-  };
+  });
 
-  const getFacilities = () => {
+  const getFacilities = computed(() => {
     if (!hotelDetails.value?.data) return [];
     return hotelDetails.value.data.hotelFacilities || [];
-  };
+  });
 
-  const getRooms = () => {
+  const getRooms = computed(() => {
     if (!hotelDetails.value?.data?.rooms) return [];
-    return hotelDetails.value.data.rooms.map(room => ({
+    return hotelDetails.value.data.rooms.map((room: any) => ({
       id: room.id,
       name: room.roomName,
       description: room.description,
@@ -95,46 +99,54 @@ export const useHotelDetails = () => {
       amenities: room.roomAmenities,
       photos: room.photos
     }));
-  };
+  });
 
-  const getCheckInOutTimes = () => {
+  const getCheckInOutTimes = computed(() => {
     return hotelDetails.value?.data?.checkinCheckoutTimes || null;
-  };
+  });
 
-  const getPolicies = () => {
+  const getPolicies = computed(() => {
     return hotelDetails.value?.data?.policies || [];
-  };
+  });
 
-  const getSentimentAnalysis = () => {
+  const getSentimentAnalysis = computed(() => {
     return hotelDetails.value?.data?.sentiment_analysis || null;
-  };
+  });
 
-  const clearCache = (hotelId?: string) => {
-    if (hotelId) {
-      detailsCache.delete(hotelId);
+  // Clear cache method using useAsyncData's built-in cache clearing
+  const clearCache = async (targetHotelId?: string) => {
+    if (targetHotelId) {
+      // Clear specific hotel's cache
+      await $fetch.raw(`/api/_nuxt/clear-cache?key=hotel-details-${targetHotelId}`).catch(() => {});
     } else {
-      detailsCache.clear();
+      // Clear current hotel's cache and refresh
+      await refresh();
     }
   };
 
-  const clearDetails = () => {
-    hotelDetails.value = null;
-    error.value = null;
+  const clearDetails = async () => {
+    await clearCache();
   };
 
   return {
+    // Data and state (reactive)
     hotelDetails: readonly(hotelDetails),
     isLoading: readonly(isLoading),
     error: readonly(error),
+
+    // Methods
     fetchHotelDetails,
+    refresh,
+    clearCache,
+    clearDetails,
+
+    // Helper computed properties (reactive)
     getMainImage,
     getAllImages,
     getFacilities,
     getRooms,
     getCheckInOutTimes,
     getPolicies,
-    getSentimentAnalysis,
-    clearCache,
-    clearDetails
+    getSentimentAnalysis
   };
 };

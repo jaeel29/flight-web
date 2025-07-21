@@ -1,13 +1,21 @@
 <template>
-	<Teleport to="body">
-		<div v-if="isOpen" class="modal-overlay">
-			<Transition name="modal" mode="out-in">
-				<div ref="modalRef" :key="isOpen ? 'open' : 'closed'" class="modal-content">
-					<slot />
+
+		<Teleport to="body">
+			<Transition name="modal-overlay" appear>
+				<div v-if="isOpen" class="modal-overlay" @click="closeModal">
+					<Transition name="modal-slide" appear mode="out-in">
+						<div
+							v-if="isOpen"
+							ref="modalRef"
+							class="modal-content"
+							@click.stop
+						>
+							<slot />
+						</div>
+					</Transition>
 				</div>
 			</Transition>
-		</div>
-	</Teleport>
+		</Teleport>
 </template>
 
 <script setup lang="ts">
@@ -73,25 +81,53 @@ onClickOutside(modalRef, () => {
 	height: 100%;
 	background: rgba(0, 0, 0, 0.6);
 	display: flex;
-	align-items: center;
+	align-items: flex-end;
 	justify-content: center;
 	z-index: 1000;
 	backdrop-filter: blur(2px);
+	padding: 0;
+
+	@media (min-width: 768px) {
+		align-items: center;
+		padding: 20px;
+	}
 }
 
 /* Modal Content */
 .modal-content {
 	background: white;
-	border-radius: 24px;
+	border-radius: 24px 24px 0 0;
 	position: relative;
 	overflow: hidden;
+	width: 100%;
+	max-width: 100%;
+	max-height: 90vh;
+	overflow-y: auto;
 	box-shadow:
-		0px 100px 110px 0px rgba(35, 36, 41, 0.04),
-		0px 41.778px 45.955px 0px rgba(35, 36, 41, 0.06),
-		0px 22.336px 24.57px 0px rgba(35, 36, 41, 0.08),
-		0px 12.522px 13.774px 0px rgba(35, 36, 41, 0.09),
-		0px 6.65px 7.315px 0px rgba(35, 36, 41, 0.11),
-		0px 2.767px 3.044px 0px rgba(35, 36, 41, 0.15);
+		0px -10px 25px 0px rgba(0, 0, 0, 0.1),
+		0px -4px 10px 0px rgba(0, 0, 0, 0.05);
+
+			/* Hide scrollbar */
+	scrollbar-width: none; /* Firefox */
+	-ms-overflow-style: none; /* Internet Explorer 10+ */
+
+	&::-webkit-scrollbar { /* WebKit */
+		display: none;
+	}
+
+	@media (min-width: 768px) {
+		border-radius: 24px;
+		width: auto;
+		/* max-width: 600px; */
+		max-height: 80vh;
+		box-shadow:
+			0px 100px 110px 0px rgba(35, 36, 41, 0.04),
+			0px 41.778px 45.955px 0px rgba(35, 36, 41, 0.06),
+			0px 22.336px 24.57px 0px rgba(35, 36, 41, 0.08),
+			0px 12.522px 13.774px 0px rgba(35, 36, 41, 0.09),
+			0px 6.65px 7.315px 0px rgba(35, 36, 41, 0.11),
+			0px 2.767px 3.044px 0px rgba(35, 36, 41, 0.15);
+	}
 }
 
 /* Close Button */
@@ -105,16 +141,46 @@ onClickOutside(modalRef, () => {
 	cursor: pointer;
 }
 
-/* Modal Transitions */
-.modal-enter-active,
-.modal-leave-active {
-	transition:
-		opacity 0.3s ease,
-		transform 0.3s ease;
+/* Modal Overlay Transitions */
+.modal-overlay-enter-active,
+.modal-overlay-leave-active {
+	transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.modal-enter-from,
-.modal-leave-to {
+
+.modal-overlay-enter-from,
+.modal-overlay-leave-to {
 	opacity: 0;
-	transform: translateY(-20px);
+}
+
+/* Modal Content Slide Transitions */
+.modal-slide-enter-active {
+	transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.modal-slide-leave-active {
+	transition: all 0.3s cubic-bezier(0.55, 0.06, 0.68, 0.19);
+}
+
+.modal-slide-enter-from {
+	transform: translateY(100%);
+	opacity: 0;
+}
+
+.modal-slide-leave-to {
+	transform: translateY(100%);
+	opacity: 0;
+}
+
+/* Desktop transitions - slide from center */
+@media (min-width: 768px) {
+	.modal-slide-enter-from {
+		transform: translateY(30px) scale(0.95);
+		opacity: 0;
+	}
+
+	.modal-slide-leave-to {
+		transform: translateY(30px) scale(0.95);
+		opacity: 0;
+	}
 }
 </style>

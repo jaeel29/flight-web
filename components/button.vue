@@ -1,6 +1,6 @@
 <template>
 	<button :class="['cta', sizeClass, variantClass]" :disabled="disabled">
-		{{ label }}
+		<slot>{{ label }}</slot>
 	</button>
 </template>
 
@@ -8,7 +8,7 @@
 import { computed } from 'vue';
 
 const props = defineProps<{
-	label: string;
+	label?: string;
 	variant?: 'primary' | 'outline' | 'danger' | 'success';
 	size?: 'small' | 'medium' | 'large';
 	disabled?: boolean;
@@ -26,6 +26,7 @@ const sizeClass = computed(() => `cta-${props.size || 'medium'}`);
 	display: flex;
 	justify-content: center;
 	align-items: center;
+	gap: 8px;
 	padding: 12px;
 	border-radius: 10px;
 	cursor: pointer;

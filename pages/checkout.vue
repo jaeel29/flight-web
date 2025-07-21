@@ -20,8 +20,24 @@
       </div>
     </div>
 
+        <!-- =========================== SUCCESS STATE =========================== -->
+    <!-- Booking Confirmation: Shows after successful payment -->
+    <div v-if="bookingSuccess && isClient" class="success-state">
+      <div class="success-content">
+        <Icon name="lucide:check-circle" class="success-icon" />
+        <h2>Booking Confirmed!</h2>
+        <p>Your booking has been successfully confirmed.</p>
+        <div class="booking-details">
+          <p><strong>Prebook ID:</strong> {{ currentPrebookId }}</p>
+          <p><strong>Booking ID:</strong> {{ bookingId }}</p>
+          <p><strong>Confirmation Number:</strong> {{ confirmationNumber }}</p>
+        </div>
+        <Button @click="goToBookings" label="View My Bookings" variant="success" size="large" />
+      </div>
+    </div>
+
     <!-- =========================== MAIN CHECKOUT CONTENT =========================== -->
-    <div v-if="!isLoading && !isPrebookGenerating && !error && isClient && selectedRoom" class="checkout-container">
+    <div v-else-if="!isLoading && !isPrebookGenerating && !error && isClient && selectedRoom" class="checkout-container">
       <div class="checkout-grid">
 
         <!-- ===================== LEFT COLUMN: BOOKING FORMS ===================== -->
@@ -31,17 +47,18 @@
           <div class="back-nav" @click="goBackToSearch">
             <button class="back-button">
               <Icon name="lucide:arrow-left" class="back-icon" size="14" />
-              Go back to search
+              Checkout
             </button>
           </div>
 
-          <!-- ================= GUEST INFORMATION SECTION ================= -->
-          <div v-if="!showPaymentSection" class="form-section">
-            <div class="section-header">
-              <h2>Guest Information</h2>
-            </div>
+          <!-- Complete booking form with both guest info and payment -->
+          <form @submit.prevent="processPayment" class="booking-form">
+            <!-- ================= GUEST INFORMATION SECTION ================= -->
+            <div class="form-section">
+              <div class="section-header">
+                <h2>Guest Information</h2>
+              </div>
 
-            <form @submit.prevent="proceedToPayment" class="booking-form">
               <!-- Personal Details Grid -->
               <div class="form-grid">
                 <div class="form-group">
@@ -89,50 +106,14 @@
                 ></textarea>
               </div>
 
-              <!-- Terms and Conditions: Required checkbox with modal links -->
-              <div class="form-group terms-section">
-                <label class="checkbox-label">
-                  <input
-                    type="checkbox"
-                    v-model="agreedToTerms"
-                    required
-                  />
-                  I agree to the <a href="#" @click.prevent="showTerms = true">Terms and Conditions</a> and <a href="#" @click.prevent="showPrivacy = true">Privacy Policy</a>
-                </label>
-              </div>
 
-              <!-- Continue to Payment Button -->
-              <Button
-                type="submit"
-                :label="isProcessing ? 'Processing...' : 'Continue to Payment'"
-                variant="primary"
-                :disabled="!isFormValid"
-                class="continue-btn"
-              />
-            </form>
-          </div>
-
-          <!-- ================= PAYMENT INFORMATION SECTION ================= -->
-          <div v-if="showPaymentSection" class="form-section">
-            <div class="section-header">
-              <!-- Back to Guest Info Button -->
-              <div class="back-nav-payment" @click="goBackToGuestInfo">
-                <Icon name="lucide:arrow-left" class="back-icon" size="14" />
-              </div>
-              <h2>Payment Information</h2>
             </div>
 
-            <form @submit.prevent="processPayment" class="booking-form">
-              <!-- Payment Method -->
-              <!-- <div class="payment-method">
-                <h3>Payment Method</h3>
-                <div class="payment-options">
-                  <div class="payment-option active">
-                    <Icon name="lucide:credit-card" />
-                    <span>Credit Card</span>
-                  </div>
-                </div>
-              </div> -->
+            <!-- ================= PAYMENT INFORMATION SECTION ================= -->
+            <div class="form-section">
+              <div class="section-header">
+                <h2>Payment Information</h2>
+              </div>
 
               <!-- Card Information -->
               <div class="form-subsection">
@@ -199,78 +180,16 @@
                 </div>
               </div>
 
-              <!-- Billing Address Section -->
-              <!-- <div class="form-subsection">
-                <h3>Billing Address</h3>
-                <div class="form-grid">
-
-                  <div class="form-group address-street">
-                    <Input
-                      v-model="paymentInfo.billingAddress.street"
-                      label="Street Address *"
-                      type="text"
-                      placeholder="123 Main Street"
-                    />
-                  </div>
-
-                  <div class="form-group">
-                    <Input
-                      v-model="paymentInfo.billingAddress.city"
-                      label="City *"
-                      type="text"
-                      placeholder="New York"
-                    />
-                  </div>
-
-                  <div class="form-group">
-                    <Input
-                      v-model="paymentInfo.billingAddress.state"
-                      label="State *"
-                      type="text"
-                      placeholder="NY"
-                    />
-                  </div>
-
-                  <div class="form-group">
-                    <Input
-                      v-model="paymentInfo.billingAddress.postalCode"
-                      label="Postal Code *"
-                      type="text"
-                      placeholder="10001"
-                    />
-                  </div>
-
-                  <div class="form-group">
-                    <label for="country">Country *</label>
-                    <select
-                      id="country"
-                      v-model="paymentInfo.billingAddress.country"
-                      required
-                    >
-                      <option value="US">United States</option>
-                      <option value="CA">Canada</option>
-                      <option value="GB">United Kingdom</option>
-                      <option value="AU">Australia</option>
-                      <option value="DE">Germany</option>
-                      <option value="FR">France</option>
-                      <option value="IT">Italy</option>
-                      <option value="ES">Spain</option>
-                    </select>
-                  </div>
-                </div>
-              </div> -->
-
               <!-- Complete Payment Button -->
               <Button
                 type="submit"
                 :label="isPaymentProcessing ? 'Processing Payment...' : `Complete Payment - $${totalAmount}`"
                 variant="primary"
-                size="large"
-                :disabled="!isPaymentFormValid"
+                :disabled="!isCompleteFormValid"
                 class="payment-btn"
               />
-            </form>
-          </div>
+            </div>
+          </form>
         </div>
 
         <!-- ==================== RIGHT COLUMN: BOOKING SUMMARY ==================== -->
@@ -370,37 +289,9 @@
       </div>
     </div>
 
-    <!-- =========================== SUCCESS STATE =========================== -->
-    <!-- Booking Confirmation: Shows after successful payment -->
-    <div v-if="bookingSuccess && isClient" class="success-state">
-      <div class="success-content">
-        <Icon name="lucide:check-circle" class="success-icon" />
-        <h2>Booking Confirmed!</h2>
-        <p>Your booking has been successfully confirmed.</p>
-        <div class="booking-details">
-          <p><strong>Prebook ID:</strong> {{ currentPrebookId }}</p>
-          <p><strong>Booking ID:</strong> {{ bookingId }}</p>
-          <p><strong>Confirmation Number:</strong> {{ confirmationNumber }}</p>
-        </div>
-        <Button @click="goToBookings" label="View My Bookings" variant="success" size="large" />
-      </div>
-    </div>
 
-    <!-- =========================== MODAL DIALOGS =========================== -->
 
-    <!-- Terms and Conditions Modal -->
-    <Modal v-model:modelValue="showTerms" title="Terms and Conditions">
-      <div class="modal-content">
-        <p>Terms and conditions content goes here...</p>
-      </div>
-    </Modal>
 
-    <!-- Privacy Policy Modal -->
-    <Modal v-model:modelValue="showPrivacy" title="Privacy Policy">
-      <div class="modal-content">
-        <p>Privacy policy content goes here...</p>
-      </div>
-    </Modal>
   </div>
 </template>
 <script lang="ts" setup>
@@ -409,7 +300,6 @@ import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '~/components/button.vue'
 import Input from '~/components/input.vue'
-import Modal from '~/components/modal.vue'
 import { usePrebook } from '~/composables/liteapi/booking/usePrebook'
 import { useBooking } from '~/composables/liteapi/booking/useBooking'
 import { useBookingStore } from '~/stores/booking'
@@ -441,15 +331,11 @@ const bookingId = ref('')
 const confirmationNumber = ref('')
 const currentPrebookId = ref('')
 const currentTransactionId = ref('')
-const showPaymentSection = ref(false)
 
 // Client-side hydration state
 const isClient = ref(false)
 
-// Modal states
-const showTerms = ref(false)
-const showPrivacy = ref(false)
-const agreedToTerms = ref(false)
+
 
 // =========================== FORM DATA ===========================
 // Guest information form data (holder information)
@@ -517,8 +403,7 @@ const isFormValid = computed(() => {
   return guestInfo.value.firstName &&
          guestInfo.value.lastName &&
          guestInfo.value.email &&
-         guestInfo.value.phone &&
-         agreedToTerms.value
+         guestInfo.value.phone
 })
 
 /**
@@ -530,6 +415,13 @@ const isPaymentFormValid = computed(() => {
          paymentInfo.value.expiryYear &&
          paymentInfo.value.cvv &&
          paymentInfo.value.cardholderName
+})
+
+/**
+ * Validate complete form including both guest information and payment details
+ */
+const isCompleteFormValid = computed(() => {
+  return isFormValid.value && isPaymentFormValid.value
 })
 
 // =========================== UTILITY FUNCTIONS ===========================
@@ -579,9 +471,6 @@ const proceedToPayment = async () => {
     }
 
     console.log('✅ Guest information validated, proceeding to payment with prebookId:', currentPrebookId.value)
-
-    // Show payment section
-    showPaymentSection.value = true
 
   } catch (err: any) {
     error.value = err.message || 'An error occurred during booking'
@@ -669,22 +558,16 @@ const processPayment = async () => {
 
     console.log('🔄 Confirming booking with request:', bookingRequest)
 
-    // Use useFetch for booking confirmation
-    const { data: bookingResponse, error: bookingError } = await useFetch<any>('/api/liteapi/booking/book', {
+    // Use $fetch for booking confirmation
+    const bookingResponse = await $fetch<any>('/api/liteapi/booking/book', {
       method: 'POST',
-      body: bookingRequest,
-      server: false, // Client-side only for user actions
-      key: `booking-${currentPrebookId.value}-${Date.now()}` // Unique key
+      body: bookingRequest
     })
 
-    if (bookingError.value) {
-      throw new Error(bookingError.value.data?.message || bookingError.value.message || 'Payment processing failed')
-    }
-
-    if (bookingResponse.value?.data) {
+    if (bookingResponse?.data) {
       // Update state with final booking details
-      bookingId.value = bookingResponse.value.data.bookingId || ''
-      confirmationNumber.value = bookingResponse.value.data.hotelConfirmationCode || bookingResponse.value.data.confirmationNumber || ''
+      bookingId.value = bookingResponse.data.bookingId || ''
+      confirmationNumber.value = bookingResponse.data.hotelConfirmationCode || bookingResponse.data.confirmationNumber || ''
       bookingSuccess.value = true
 
       console.log('✅ Booking confirmed successfully:', {
@@ -718,13 +601,6 @@ const processStripePayment = async (): Promise<{ success: boolean; transactionId
 
 
 // =========================== NAVIGATION FUNCTIONS ===========================
-/**
- * Go back to guest information form from payment section
- */
-const goBackToGuestInfo = () => {
-  showPaymentSection.value = false
-  error.value = ''
-}
 
 /**
  * Reset error state and allow retry of booking process
@@ -828,7 +704,6 @@ const initializeRoomData = async () => {
   // Reset previous state to ensure clean initialization
   selectedRoom.value = null
   error.value = ''
-  showPaymentSection.value = false
   bookingSuccess.value = false
   isLoading.value = true
   isGuestInfoLoading.value = true
@@ -898,7 +773,7 @@ const initializeRoomData = async () => {
           checkOutDate.value = persistedData.searchParams.checkout
           guestCount.value = persistedData.searchParams.adults
           currentPrebookId.value = persistedData.prebookId || ''
-          
+
           console.log('✅ Loaded booking data from persistence')
         } else {
           throw new Error('No booking data found. Please go back and select a room again.')
@@ -1095,10 +970,9 @@ onMounted(async () => {
  * Left column container for guest info and payment forms
  */
 .checkout-left {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
 /**
@@ -1106,15 +980,15 @@ onMounted(async () => {
  */
 .back-nav, .back-nav-payment {
   border: 1px solid #e5e7eb;
-  margin: 24px 24px 0;
   border-radius: 10px;
   padding: 8px 12px 8px 8px;
   display: inline-block;
   cursor: pointer;
   transition: background-color 0.2s ease;
+  max-width: fit-content;
 
   &:hover {
-    background-color: #f3f4f6;
+    background-color: var(--white);
   }
 
   .back-button {
@@ -1124,7 +998,7 @@ onMounted(async () => {
     background: none;
     border: none;
     color: #1a1a1a;
-    font-size: 12px;
+    font-size: 14px;
     cursor: pointer;
 
     .back-icon {
@@ -1173,6 +1047,13 @@ onMounted(async () => {
 .form-section {
   padding: 24px;
 
+  // Add spacing between sections when both are visible
+  &:not(:first-child) {
+    border-top: 1px solid #e5e7eb;
+    margin-top: 12px;
+    padding-top: 32px;
+  }
+
   /**
    * Section header with title and optional back button
    */
@@ -1193,8 +1074,13 @@ onMounted(async () => {
 
 /**
  * Main booking form styles for guest info and payment forms
+ * Now wraps both sections in a single form
  */
 .booking-form {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
   /**
    * Two-column grid layout for form fields
    */
@@ -1250,38 +1136,7 @@ onMounted(async () => {
     }
   }
 
-  /**
-   * Terms and conditions checkbox section
-   */
-  .terms-section {
-    margin-top: 24px;
-    margin-bottom: 24px;
 
-    .checkbox-label {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      font-size: 14px;
-      line-height: 1.5;
-      cursor: pointer;
-
-      input[type="checkbox"] {
-        margin-top: 2px;
-        width: 16px;
-        height: 16px;
-      }
-
-      a {
-        color: #6366f1;
-        text-decoration: underline;
-        transition: color 0.2s ease;
-
-        &:hover {
-          color: #4f46e5;
-        }
-      }
-    }
-  }
 
   /**
    * Full-width buttons for form submission

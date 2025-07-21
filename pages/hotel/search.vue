@@ -2,6 +2,9 @@
 	<div class="hotel-search-results-page">
 		<div class="container-wrapper">
 
+			<!-- hotels: -->
+			<!-- {{ hotels?.data.slice(0, 1) }} -->
+
 			<TransitionGroup name="container-item" tag="div">
 				<!-- Error Message -->
 				<Transition key="error" name="error-fade">
@@ -24,6 +27,7 @@
 								<h2>Finding hotels in {{ searchParams.cityName }}...</h2>
 								<p>Please wait while we search for the best options</p>
 							</div>
+
 							<div class="skeleton-grid">
 								<HotelCardSkeleton v-for="i in 6" :key="i" />
 							</div>
@@ -238,63 +242,90 @@ const handleHotelHidden = (hotelId: string) => {
 
 // Import the new hotel search composable and rates composable
 import { useHotelSearch } from '~/composables/liteapi/data/hotels/useHotelSearch';
-import { useHotelRates } from '~/composables/liteapi/rates/useHotelRates';
+import { useHotelRatesSearch } from '~/composables/liteapi/rates/useHotelRates';
 
 // Use the composables
 const { searchHotels: searchHotelsComposable } = useHotelSearch();
-const { fetchHotelRates, getMinimumPrice } = useHotelRates();
+
+// Initialize hotel rates composable for batch pricing
+const hotelRatesComposable = useHotelRatesSearch({
+	checkin: '',
+	checkout: '',
+	occupancies: [{ adults: 2 }],
+	currency: 'USD',
+	guestNationality: 'US'
+});
 
 // Add hotel pricing data state
 const hotelPricing = ref<Map<string, any>>(new Map());
 
-// Batch fetch hotel rates for all hotels at once
+// Batch fetch hotel rates for all hotels at once using new composable
 const batchFetchHotelRates = async (hotelIds: string[]) => {
 	if (!hotelIds || hotelIds.length === 0) {
 		console.log('⚠️ No hotel IDs provided for batch rate fetch');
 		return;
 	}
 
+	console.log('💰 Phase 2: Batch fetching rates for', hotelIds.length, 'hotels');
+	console.time('batch-rate-fetch');
+
+	// Update search parameters for batch fetch
+	hotelRatesComposable.updateSearchParams({
+		hotelIds,
+		checkin: searchParams.checkin,
+		checkout: searchParams.checkout,
+		currency: 'USD',
+		guestNationality: 'US',
+		countryCode: resolvedCountryCode.value || 'US',
+		occupancies: [{ adults: searchParams.adults }]
+	});
+
+	// Trigger search with new parameters
 	try {
-		console.log('💰 Phase 2: Batch fetching rates for', hotelIds.length, 'hotels');
-		console.time('batch-rate-fetch');
+		await hotelRatesComposable.searchHotels();
+		console.log('🔍 Rates search completed. Response:', {
+			hasData: !!hotelRatesComposable.data.value,
+			dataStructure: hotelRatesComposable.data.value ? Object.keys(hotelRatesComposable.data.value) : null,
+			error: hotelRatesComposable.error.value
+		});
+	} catch (error) {
+		console.error('❌ Error during rates search:', error);
+		return;
+	}
 
-		const ratesRequest = {
-			hotelIds,
-			checkin: searchParams.checkin,
-			checkout: searchParams.checkout,
-			currency: 'USD',
-			guestNationality: 'US',
-			countryCode: resolvedCountryCode.value || 'US',
-			occupancies: [{
-				adults: searchParams.adults
-			}]
-		};
+	// Extract pricing data from the new composable
+	if (hotelRatesComposable.data.value?.data) {
+		console.timeEnd('batch-rate-fetch');
+		console.log('✅ Batch rates fetched:', hotelRatesComposable.data.value.data.length, 'hotels with pricing');
 
-		console.log('🚀 Batch rates request:', ratesRequest);
-		const ratesResponse = await fetchHotelRates(ratesRequest);
-
-		if (ratesResponse?.data) {
-			console.timeEnd('batch-rate-fetch');
-			console.log('✅ Batch rates fetched:', ratesResponse.data.length, 'hotels with pricing');
-
-			// Store individual hotel pricing for easy access
-			hotelPricing.value.clear();
-			ratesResponse.data.forEach(hotelData => {
-				const price = getMinimumPrice(hotelData.hotelId);
-				if (price) {
-					hotelPricing.value.set(hotelData.hotelId, price);
-					console.log(`💰 Hotel ${hotelData.hotelId}: $${price.amount}`);
-				}
+		// Store individual hotel pricing for easy access using the built-in helper
+		hotelPricing.value.clear();
+		hotelRatesComposable.data.value.data.forEach(hotelData => {
+			console.log('🏨 Processing hotel data:', {
+				hotelId: hotelData.hotelId,
+				hasRoomTypes: !!hotelData.roomTypes,
+				roomTypesLength: hotelData.roomTypes?.length || 0,
+				firstRoomType: hotelData.roomTypes?.[0]
 			});
 
-			console.log('🎯 Total hotels with pricing:', hotelPricing.value.size);
-		} else {
-			console.log('❌ No rates data received from batch fetch');
-		}
+			// Extract minimum price from room types and rates
+			const minPrice = hotelData.roomTypes?.[0]?.rates?.[0]?.retailRate?.total?.[0];
+			if (minPrice) {
+				const priceData = {
+					amount: minPrice.amount,
+					currency: minPrice.currency
+				};
+				hotelPricing.value.set(hotelData.hotelId, priceData);
+				console.log(`💰 Hotel ${hotelData.hotelId}: $${minPrice.amount}`);
+			} else {
+				console.log(`❌ No pricing found for hotel ${hotelData.hotelId}`);
+			}
+		});
 
-	} catch (error: any) {
-		console.error('❌ Batch rate fetch failed:', error);
-		// Don't show error to user - rates are optional for Phase 2
+		console.log('🎯 Total hotels with pricing:', hotelPricing.value.size);
+		console.log('🗺️ Hotel pricing map:', Object.fromEntries(hotelPricing.value));
+	} else {
+		console.log('❌ No rates data received from batch fetch');
 	}
 };
 
@@ -346,7 +377,7 @@ const performSearch = async () => {
 			// Phase 2: Batch fetch rates for all hotels at once
 			const hotelIds = response.data.map(hotel => hotel.id);
 			console.log('💰 Starting batch rate fetch for', hotelIds.length, 'hotels');
-			batchFetchHotelRates(hotelIds);
+			await batchFetchHotelRates(hotelIds);
 		} else {
 			hotels.value = { data: [] };
 			console.log('❌ No hotels in response, structure:', typeof response, Object.keys(response || {}));
@@ -564,7 +595,7 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .hotel-search-results-page {
 	min-height: 100vh;
-	padding-top: 80px; // Account for header
+	padding: 40px 0;
 
 	.container-wrapper {
 		transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
@@ -590,7 +621,7 @@ onUnmounted(() => {
 	.loading-section,
 	.results-section,
 	.no-results-section {
-		padding: 40px 0;
+		/* padding: 40px 0; */
 
 		@media (max-width: $br-tablet) {
 			padding: 32px 0;

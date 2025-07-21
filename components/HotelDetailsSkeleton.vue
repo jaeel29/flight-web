@@ -1,6 +1,6 @@
 <template>
 	<div class="loading-state">
-		<div class="back-nav-skeleton skeleton-shimmer">
+		<div class="back-nav-skeleton">
 			<div class="back-button-skeleton skeleton-shimmer"></div>
 		</div>
 		<div class="hotel-details-skeleton">
@@ -42,28 +42,31 @@
 
 <style scoped lang="scss">
 .loading-state {
-	padding: 32px;
+	/* background-color: red; */
+	min-height: 100vh;
 
 	.back-nav-skeleton {
-		width: 140px;
-		height: 40px;
-		border-radius: 10px;
-		background: var(--white);
+		max-width: 1000px;
+		margin: 0 auto;
+		padding-top: 32px;
 		margin-bottom: 24px;
-		padding: 10px;
-	}
 
-	.back-button-skeleton {
-		width: 100%;
-		height: 100%;
-		border-radius: 6px;
-		background: var(--neutral-200);
+		.back-button-skeleton {
+			width: 140px;
+			height: 40px;
+			border-radius: 10px;
+			background: var(--neutral-200);
+			padding: 10px;
+			border: 1px solid var(--neutral-200);
+			overflow: hidden;
+		}
 	}
 
 	.hotel-details-skeleton {
-		background: var(--bg-surface);
-		border-radius: 16px;
-		padding: 24px;
+		/* background: var(--white); */
+		max-width: 1000px;
+		margin: 0 auto;
+		margin-bottom: 40px;
 
 		.hotel-header-skeleton {
 			display: flex;
@@ -81,7 +84,7 @@
 				.main-image-skeleton {
 					grid-row: 1 / 3;
 					grid-column: 1 / 2;
-					background: var(--neutral-200);
+					/* background: var(--neutral-200); */
 					border-radius: 12px;
 				}
 
@@ -124,14 +127,14 @@
 
 				.hotel-rating-skeleton {
 					width: 100px;
-					height: 20px;
+					height: 24px;
 					background: var(--neutral-200);
 					border-radius: 4px;
 				}
 
 				.hotel-name-skeleton {
 					width: 60%;
-					height: 32px;
+					height: 28px;
 					background: var(--neutral-200);
 					border-radius: 4px;
 				}
@@ -147,7 +150,7 @@
 					width: 150px;
 					height: 36px;
 					background: var(--neutral-200);
-					border-radius: 20px;
+					border-radius: 18px;
 				}
 			}
 		}
@@ -175,6 +178,17 @@
 			}
 		}
 	}
+
+	// Divider skeleton
+	.divider-skeleton {
+		height: 1px;
+		width: 100%;
+		background-color: var(--neutral-200);
+		margin: 40px 0;
+		max-width: 1000px;
+		margin-left: auto;
+		margin-right: auto;
+	}
 }
 
 .skeleton-shimmer {
@@ -200,10 +214,14 @@
 // Mobile styles
 @media (max-width: $br-mobile) {
 	.loading-state {
-		padding: 16px;
+		.back-nav-skeleton {
+			padding-top: 16px;
+			padding-left: 16px;
+			padding-right: 16px;
+		}
 
 		.hotel-details-skeleton {
-			padding: 16px;
+			margin: 0 16px;
 
 			.hotel-header-skeleton {
 				gap: 20px;
@@ -227,10 +245,7 @@
 								grid-column: 1;
 							}
 
-							&:nth-child(2) {
-								display: none;
-							}
-
+							&:nth-child(2),
 							&:nth-child(3) {
 								display: none;
 							}
@@ -239,24 +254,22 @@
 						.more-photos-skeleton {
 							grid-row: 2;
 							grid-column: 2;
-							font-size: 11px;
-							padding: 8px;
 						}
 					}
 				}
 
 				.hotel-info-skeleton {
 					.hotel-name-skeleton {
-						height: 28px;
+						height: 22px;
 					}
 				}
 			}
-		}
 
-		.amenities-skeleton {
-			.amenities-grid-skeleton {
-				grid-template-columns: 1fr;
-				gap: 16px;
+			.amenities-skeleton {
+				.amenities-grid-skeleton {
+					grid-template-columns: 1fr;
+					gap: 16px;
+				}
 			}
 		}
 	}
@@ -265,9 +278,15 @@
 // Tablet styles
 @media (min-width: #{$br-mobile + 1px}) and (max-width: $br-tablet) {
 	.loading-state {
-		padding: 24px;
+		.back-nav-skeleton {
+			padding-top: 24px;
+			padding-left: 24px;
+			padding-right: 24px;
+		}
 
 		.hotel-details-skeleton {
+			margin: 0 24px;
+
 			.hotel-header-skeleton {
 				.hotel-images-skeleton {
 					grid-template-columns: 2fr 1fr;
@@ -305,16 +324,16 @@
 
 				.hotel-info-skeleton {
 					.hotel-name-skeleton {
-						height: 30px;
+						height: 26px;
 					}
 				}
 			}
-		}
 
-		.amenities-skeleton {
-			.amenities-grid-skeleton {
-				grid-template-columns: repeat(2, 1fr);
-				gap: 18px 30px;
+			.amenities-skeleton {
+				.amenities-grid-skeleton {
+					grid-template-columns: repeat(2, 1fr);
+					gap: 18px 30px;
+				}
 			}
 		}
 	}
@@ -323,7 +342,9 @@
 // Desktop styles
 @media (min-width: #{$br-desktop + 1px}) {
 	.loading-state {
-		padding: 40px;
+		.back-nav-skeleton {
+			padding-top: 40px;
+		}
 
 		.hotel-details-skeleton {
 			.hotel-header-skeleton {
@@ -335,16 +356,16 @@
 
 				.hotel-info-skeleton {
 					.hotel-name-skeleton {
-						height: 36px;
+						height: 32px;
 					}
 				}
 			}
-		}
 
-		.amenities-skeleton {
-			.amenities-grid-skeleton {
-				grid-template-columns: repeat(4, 1fr);
-				gap: 24px 50px;
+			.amenities-skeleton {
+				.amenities-grid-skeleton {
+					grid-template-columns: repeat(4, 1fr);
+					gap: 24px 50px;
+				}
 			}
 		}
 	}

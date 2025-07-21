@@ -20,15 +20,15 @@
 				<div key="search-header" class="search-header">
 					<div class="container">
 						<div class="header-content">
-							<h1>Find Hotels</h1>
-							<p>Discover amazing stays for your next trip</p>
+							<h1>Find the Best Hotels</h1>
+							<!-- <p>Discover amazing stays for your next trip</p> -->
 						</div>
 
 						<!-- Search Form -->
 						<div class="search-form">
 							<div class="search-inputs" @keydown.enter="handleSearch">
 								<div class="input-group">
-									<label>Destination</label>
+									<!-- <label>Destination</label> -->
 									<input
 										type="text"
 										v-model="searchParams.cityName"
@@ -44,7 +44,6 @@
 										type="datePicker"
 										icon="calendar"
 										placeholder="Check-in and check-out dates"
-										label="Travel dates"
 									/>
 								</div>
 
@@ -54,7 +53,6 @@
 										type="passengers"
 										icon="users"
 										placeholder="Select guests"
-										label="Guests"
 									/>
 								</div>
 
@@ -310,6 +308,7 @@ onMounted(() => {
 	height: 100vh;
 	background-image: url('/images/hero-bg.png');
 	background-size: cover;
+	background-position: center;
 
 
 	.container-wrapper {
@@ -387,7 +386,7 @@ onMounted(() => {
 
 	.header-content {
 		text-align: center;
-		margin-bottom: 40px;
+		margin-bottom: 24px;
 
 		@media (max-width: $br-tablet) {
 			margin-bottom: 32px;
@@ -399,10 +398,10 @@ onMounted(() => {
 
 		h1 {
 			font-family: var(--font-libre);
-			font-size: 36px;
+			font-size: 48px;
 			font-weight: 700;
 			color: var(--headline-color);
-			margin-bottom: 12px;
+			/* margin-bottom: 12px; */
 
 			@media (max-width: $br-tablet) {
 				font-size: 32px;

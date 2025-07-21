@@ -94,8 +94,8 @@ const handleCardClick = (event: MouseEvent) => {
 	emit('view-details', props.hotel.id, event);
 };
 
-// Composables
-const { rates, getMinimumPrice, fetchHotelRates } = useHotelRates();
+// Note: Now using batch pricing from parent component instead of individual fetching
+// const { rates, getMinimumPrice, fetchHotelRates } = useHotelRates();
 
 // State
 const isImageLoading = ref(true);
@@ -125,10 +125,11 @@ const displayPrice = computed(() => {
 	return null;
 });
 
-// Always show hotels to allow immediate navigation
-// Price loading happens in background and doesn't affect visibility
+// Hide hotels that don't have rates available for the selected dates
 const shouldShowHotel = computed(() => {
-	return true; // Always show hotels for immediate navigation
+	// Only show hotels that have actual pricing (either batch price or individual price)
+	// Hide hotels that would show "View rates" placeholder
+	return displayPrice.value !== null;
 });
 
 // Methods
@@ -144,85 +145,22 @@ const onImageError = (event: Event) => {
 };
 
 const fetchPrice = async () => {
-	// Phase 2: Skip individual fetching if batch pricing is already available
+	// Phase 2: Skip individual fetching since we now use batch pricing from parent
 	if (props.batchPrice) {
 		console.log('✅ Using batch pricing for hotel:', props.hotel.id, props.hotel.name, '$' + props.batchPrice.amount);
 		return;
 	}
 
-	if (!props.searchParams) {
-		console.log('No search params provided for hotel rates');
-		return;
-	}
+	// For backward compatibility, show placeholder when no batch price is available
+	console.log('⚠️ No batch pricing available for hotel:', props.hotel.id, props.hotel.name);
 
-	try {
-		isPriceLoading.value = true;
-		priceError.value = null;
+	// Set loading state briefly to show user that pricing is being fetched
+	isPriceLoading.value = true;
 
-		console.log('🔍 Fetching individual price for hotel:', props.hotel.id, props.hotel.name);
-
-		// Check if rates already exist
-		if (rates.value?.data) {
-			console.log('📊 Existing rates data found, hotels count:', rates.value.data.length);
-			console.log('🏨 Available hotel IDs in rates:', rates.value.data.map(h => h.hotelId));
-
-			const price = getMinimumPrice(props.hotel.id);
-			console.log('💰 Price from getMinimumPrice:', price);
-
-			if (price) {
-				hotelPrice.value = price;
-				console.log('✅ Price set successfully:', price);
-				return;
-			} else {
-				console.log('❌ No price found for hotel ID:', props.hotel.id);
-			}
-		}
-
-		// Fetch rates if not available
-		const ratesRequest: HotelRatesRequest = {
-			hotelIds: [props.hotel.id],
-			checkin: props.searchParams.checkin,
-			checkout: props.searchParams.checkout,
-			currency: props.searchParams.currency || 'USD',
-			guestNationality: props.searchParams.guestNationality || 'US',
-			countryCode: props.searchParams.countryCode || 'US',
-			occupancies: [
-				{
-					adults: props.searchParams.adults,
-					...(props.searchParams.children && props.searchParams.children > 0
-						? { children: props.searchParams.children }
-						: {}
-					)
-				}
-			]
-		};
-
-		console.log('🚀 Fetching new rates with request:', ratesRequest);
-		const response = await fetchHotelRates(ratesRequest);
-
-		if (response?.data) {
-			console.log('📦 Rates response received, hotels count:', response.data.length);
-			console.log('🏨 Hotel IDs in response:', response.data.map(h => h.hotelId));
-
-			const price = getMinimumPrice(props.hotel.id);
-			console.log('💰 Price after fetch:', price);
-
-			hotelPrice.value = price;
-			if (!price) {
-				console.log('⚠️ No price found after fetch for hotel:', props.hotel.id);
-				priceError.value = 'No rates available for this hotel';
-			}
-		} else {
-			console.log('❌ No rates data received');
-			priceError.value = 'No rates data received';
-		}
-
-	} catch (error: any) {
-		console.error('❌ Error fetching hotel rates:', error);
-		priceError.value = error.message || 'Failed to load price';
-	} finally {
+	// Simulate brief loading state then show "View rates" placeholder
+	setTimeout(() => {
 		isPriceLoading.value = false;
-	}
+	}, 500);
 };
 
 // Watch for hotel visibility changes
@@ -233,41 +171,8 @@ watch(shouldShowHotel, (newValue, oldValue) => {
 	}
 }, { immediate: false });
 
-// Watch for rates changes to update price (Phase 2: Skip if batch pricing available)
-watch(
-	() => rates.value,
-	(newRates) => {
-		// Phase 2: Skip watcher if batch pricing is available
-		if (props.batchPrice) {
-			console.log('⏩ Skipping rates watcher - batch pricing available for hotel:', props.hotel.id);
-			return;
-		}
-
-		console.log('👀 Rates watcher triggered:', {
-			hasNewRates: !!newRates?.data,
-			ratesDataLength: newRates?.data?.length || 0,
-			hasSearchParams: !!props.searchParams,
-			hasHotelPrice: !!hotelPrice.value,
-			isPriceLoading: isPriceLoading.value,
-			hotelId: props.hotel.id
-		});
-
-		if (newRates?.data && props.searchParams && !hotelPrice.value && !isPriceLoading.value) {
-			console.log('🔄 Attempting to get price from watcher for hotel:', props.hotel.id);
-			const price = getMinimumPrice(props.hotel.id);
-			console.log('💰 Price from watcher getMinimumPrice:', price);
-
-			if (price) {
-				hotelPrice.value = price;
-				priceError.value = null;
-				console.log('✅ Price set from watcher:', price);
-			} else {
-				console.log('❌ No price found in watcher for hotel:', props.hotel.id);
-			}
-		}
-	},
-	{ immediate: true }
-);
+// Phase 2: Rates watcher is now unnecessary since we use batch pricing
+// The parent component handles all rate fetching and passes prices via batchPrice prop
 
 // Lifecycle - Remove immediate price fetching to allow instant navigation
 // Price fetching moved to background/on-demand

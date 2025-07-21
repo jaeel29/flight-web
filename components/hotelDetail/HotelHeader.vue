@@ -2,47 +2,43 @@
 	<div class="hotel-header">
 		<!-- Hotel Images Gallery -->
 		<div class="hotel-images" id="photos">
+			<!-- Main Image - First hotel image -->
 			<div class="main-image" @click="openImageCarousel(0)">
 				<div class="image-container">
 					<img
-						:src="hotel.data?.main_photo || hotel.data?.hotelImages?.[0]?.url || '/images/hotels.png'"
+						v-if="hotel.data?.main_photo"
+						:src="hotel.data.main_photo"
 						:alt="hotel.data?.name || 'Hotel'"
-						@error="onImageError"
-						@load="onMainImageLoad"
-						:class="{ loaded: !mainImageLoading }"
+						@error="handleImageError"
+						loading="lazy"
 					/>
-					<div v-if="mainImageLoading" class="skeleton-placeholder skeleton-shimmer"></div>
+					<img v-else src="/images/hotels.png" :alt="hotel.data?.name" />
 				</div>
 			</div>
+			<!-- Grid Images - Remaining hotel images (2nd, 3rd, 4th, 5th) -->
 			<div class="image-grid">
 				<div
-					v-for="(photo, index) in (hotel.data?.hotelImages || []).slice(0, 4)"
-					:key="index"
+					v-for="(photo, index) in (hotel.data?.hotelImages || []).slice(1, 5)"
+					:key="`grid-${photo.url}-${index}`"
 					class="grid-image"
 					@click="openImageCarousel(index + 1)"
 				>
 					<div class="image-container">
 						<img
 							:src="photo.url"
-							:alt="`${hotel.data?.name || 'Hotel'} ${index + 1}`"
-							@error="onImageError"
-							@load="onGridImageLoad(index)"
-							:class="{ loaded: !gridImagesLoading[index] }"
+							:alt="`${hotel.data?.name || 'Hotel'} ${index + 2}`"
+							@error="handleImageError"
+							loading="lazy"
 						/>
-						<div v-if="gridImagesLoading[index]" class="skeleton-placeholder skeleton-shimmer"></div>
 					</div>
 				</div>
-				<!-- <div class="more-photos" @click="showAllPhotos"> -->
-					<!-- <Icon name="lucide:plus" /> -->
-					<!-- <span>All photos ({{ hotel.data?.hotelImages?.length || 0 }})</span> -->
-				<!-- </div> -->
 			</div>
 		</div>
 
 		<!-- Hotel Information -->
 		<div class="hotel-info">
 			<div class="hotel-rating">
-				<Rating :modelValue="hotel.data?.starRating || 0" :size="24" />
+				<Rating :modelValue="hotel.data?.starRating || 0" :size="20" />
 			</div>
 
 			<div class="hotel-name-location">
@@ -61,9 +57,7 @@
 
 				<div class="review-text">
 					<span class="rating-text">Good</span>
-					<div class="review-link">
-						<a href="#reviews" class="review-count">{{ hotel.data?.reviewCount || '7,445' }} reviews</a>
-					</div>
+					<p class="review-count">{{ hotel.data?.reviewCount }} reviews</p>
 				</div>
 			</div>
 		</div>
@@ -71,7 +65,6 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, watch } from 'vue';
 import type { HotelDetailResponse } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
 
 // Props
@@ -87,47 +80,15 @@ const emit = defineEmits<{
 	showAllPhotos: [];
 }>();
 
-// Image loading states
-const mainImageLoading = ref(true);
-const gridImagesLoading = ref<boolean[]>([]);
-
-// Initialize grid images loading states
-const initializeGridImagesLoading = () => {
-	const photosCount = props.hotel?.data?.hotelImages?.length || 0;
-	const imagesToShow = Math.min(photosCount, 4);
-	gridImagesLoading.value = Array(imagesToShow).fill(true);
-};
-
-// Initialize when hotel data changes
-watch(() => props.hotel, () => {
-	if (props.hotel) {
-		mainImageLoading.value = true;
-		initializeGridImagesLoading();
-	}
-}, { immediate: true });
-
-// Event handlers
-const onImageError = (event: Event) => {
+// Simple error handler for failed images
+const handleImageError = (event: Event) => {
 	const target = event.target as HTMLImageElement;
+	console.log('🖼️ Image failed to load, using fallback:', target.src);
 	target.src = '/images/hotels.png';
-};
-
-const onMainImageLoad = () => {
-	mainImageLoading.value = false;
-};
-
-const onGridImageLoad = (index: number) => {
-	if (gridImagesLoading.value[index] !== undefined) {
-		gridImagesLoading.value[index] = false;
-	}
 };
 
 const openImageCarousel = (index: number) => {
 	emit('openImageCarousel', index);
-};
-
-const showAllPhotos = () => {
-	emit('showAllPhotos');
 };
 </script>
 
@@ -156,7 +117,7 @@ const showAllPhotos = () => {
 			cursor: pointer;
 			transition: transform 0.3s ease;
 
-			&:hover .image-container img {
+			&:hover {
 				transform: scale(1.02);
 			}
 
@@ -166,27 +127,14 @@ const showAllPhotos = () => {
 				height: 100%;
 				overflow: hidden;
 				border-radius: 12px;
+				background: var(--neutral-200);
 
 				img {
 					width: 100%;
 					height: 100%;
 					object-fit: cover;
-					transition: opacity 0.3s ease;
-					z-index: 2;
-					position: relative;
 					transition: all 0.3s ease;
-
-					&.loaded {
-						opacity: 1;
-					}
-
-					&:not(.loaded) {
-						opacity: 0;
-					}
-				}
-
-				.skeleton-placeholder {
-					border-radius: 12px;
+					display: block;
 				}
 			}
 		}
@@ -199,7 +147,7 @@ const showAllPhotos = () => {
 				cursor: pointer;
 				transition: transform 0.3s ease;
 
-				&:hover .image-container img {
+				&:hover {
 					transform: scale(1.02);
 				}
 
@@ -209,27 +157,14 @@ const showAllPhotos = () => {
 					height: 100%;
 					overflow: hidden;
 					border-radius: 8px;
+					background: var(--neutral-200);
 
 					img {
 						width: 100%;
 						height: 100%;
 						object-fit: cover;
-						transition: opacity 0.3s ease;
-						z-index: 2;
-						position: relative;
 						transition: all 0.3s ease;
-
-						&.loaded {
-							opacity: 1;
-						}
-
-						&:not(.loaded) {
-							opacity: 0;
-						}
-					}
-
-					.skeleton-placeholder {
-						border-radius: 8px;
+						display: block;
 					}
 				}
 
@@ -251,35 +186,6 @@ const showAllPhotos = () => {
 				&:nth-child(4) {
 					grid-row: 2;
 					grid-column: 3;
-				}
-			}
-
-			.more-photos {
-				grid-row: 2;
-				grid-column: 3;
-				display: flex;
-				flex-direction: column;
-				align-items: center;
-				justify-content: center;
-				background: rgba(0, 0, 0, 0.7);
-				color: var(--white);
-				border-radius: 8px;
-				cursor: pointer;
-				padding: 12px;
-				font-size: 12px;
-				text-align: center;
-				transition: all 0.3s ease;
-				position: relative;
-
-				&:hover {
-					background: rgba(0, 0, 0, 0.8);
-					transform: scale(1.05);
-				}
-
-				svg {
-					width: 24px;
-					height: 24px;
-					margin-bottom: 4px;
 				}
 			}
 		}
@@ -341,7 +247,7 @@ const showAllPhotos = () => {
 				height: 36px;
 				background-color: #4caf50;
 				border-radius: 20px;
-				border-top-right-radius: 4px;
+				border-bottom-right-radius: 4px;
 				display: flex;
 				align-items: center;
 				justify-content: center;
@@ -354,41 +260,26 @@ const showAllPhotos = () => {
 			}
 
 			.review-text {
+
 				.rating-text {
 					font-size: 14px;
 					font-weight: 600;
 					color: var(--headline-color);
 				}
 
-				.review-link {
-					margin: 0;
-					padding: 0;
+				.review-count {
+					font-size: 12px;
+					color: var(--body-color);
+					text-decoration: underline;
+					cursor: pointer;
 
-					.review-count {
-						font-size: 12px;
-						color: var(--body-color);
-						text-decoration: underline;
-						cursor: pointer;
-
-						&:hover {
-							color: var(--primary-500);
-						}
+					&:hover {
+						color: var(--primary-500);
 					}
 				}
 			}
 		}
 	}
-}
-
-.skeleton-placeholder {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
-	background: var(--neutral-200);
-	border-radius: 8px;
-	z-index: 1;
 }
 
 // Mobile styles
@@ -400,7 +291,6 @@ const showAllPhotos = () => {
 		.hotel-images {
 			grid-template-columns: 1fr 1fr;
 			grid-template-rows: 180px 120px;
-			/* max-height: 270px; */
 			width: 100%;
 
 			.main-image {
@@ -416,19 +306,14 @@ const showAllPhotos = () => {
 					}
 
 					&:nth-child(2) {
-						display: none;
+						grid-row: 2;
+						grid-column: 2;
 					}
 
+					&:nth-child(3),
 					&:nth-child(4) {
 						display: none;
 					}
-				}
-
-				.more-photos {
-					grid-row: 2;
-					grid-column: 2;
-					font-size: 11px;
-					padding: 8px;
 				}
 			}
 		}
@@ -481,17 +366,10 @@ const showAllPhotos = () => {
 						grid-column: 2;
 					}
 
-					&:nth-child(3) {
-						display: none;
-					}
-
+					&:nth-child(3),
 					&:nth-child(4) {
 						display: none;
 					}
-				}
-
-				.more-photos {
-					display: none;
 				}
 			}
 		}

@@ -57,7 +57,8 @@
 				<!-- Room rates pricing -->
 				<div class="room-rates-pricing">
 					<div class="pricing-options">
-						<div v-for="rateData in rateGroup.rates.slice(0, getDealsToShow(String(roomName), rateGroup.rates.length))" :key="rateData.rate.rateId" class="pricing-option">
+						<!-- First 2 deals - always visible -->
+						<div v-for="rateData in rateGroup.rates.slice(0, 2)" :key="rateData.rate.rateId" class="pricing-option">
 							<div class="pricing-option-content">
 								<div class="pricing-left">
 									<div class="board-name">
@@ -67,13 +68,13 @@
 								</div>
 
 								<div class="pricing-right">
-									<!-- Commission Tag -->
-									<div v-if="rateData.rate.commission && rateData.rate.commission.length > 0" class="commission-tag">
-										{{ formatCurrency(rateData.rate.commission[0].amount, rateData.rate.commission[0].currency) }} Commission
-									</div>
-
 									<div class="price-section">
 										<div class="price-details">
+											<!-- Commission Tag -->
+											<div v-if="rateData.rate.commission && rateData.rate.commission.length > 0" class="commission-tag">
+												{{ formatCurrency(rateData.rate.commission[0].amount, rateData.rate.commission[0].currency) }} OFF
+											</div>
+
 											<!-- Initial Price (strikethrough if different from total) -->
 											<div
 												v-if="rateData.rate.retailRate.initialPrice && rateData.rate.retailRate.initialPrice[0] &&
@@ -120,6 +121,75 @@
 								</div>
 							</div>
 						</div>
+
+						<!-- Additional deals with transition -->
+						<Transition name="room-expand" mode="out-in">
+							<div v-if="isRoomExpanded(String(roomName))" class="additional-deals">
+								<div v-for="rateData in rateGroup.rates.slice(2)" :key="rateData.rate.rateId" class="pricing-option">
+									<div class="pricing-option-content">
+										<div class="pricing-left">
+											<div class="board-name">
+												<Icon name="lucide:utensils" size="16" mode="svg" />
+												<span class="board-name-text">{{ rateData.rate.boardName || 'Room Only' }}</span>
+											</div>
+										</div>
+
+										<div class="pricing-right">
+											<div class="price-section">
+												<div class="price-details">
+													<!-- Commission Tag -->
+													<div v-if="rateData.rate.commission && rateData.rate.commission.length > 0" class="commission-tag">
+														{{ formatCurrency(rateData.rate.commission[0].amount, rateData.rate.commission[0].currency) }} Commission
+													</div>
+
+													<!-- Initial Price (strikethrough if different from total) -->
+													<div
+														v-if="rateData.rate.retailRate.initialPrice && rateData.rate.retailRate.initialPrice[0] &&
+															   rateData.rate.retailRate.initialPrice[0].amount !== rateData.rate.retailRate.total[0]?.amount"
+														class="initial-price"
+													>
+														{{
+															formatCurrency(
+																rateData.rate.retailRate.initialPrice[0]?.amount || 0,
+																rateData.rate.retailRate.initialPrice[0]?.currency || 'USD'
+															)
+														}}
+													</div>
+
+													<div class="total-price">
+														{{
+															formatCurrency(
+																rateData.rate.retailRate.total[0]?.amount || 0,
+																rateData.rate.retailRate.total[0]?.currency || 'USD'
+															)
+														}}
+														<span class="price-label">Total</span>
+													</div>
+													<div class="per-night-price">
+														{{
+															formatCurrency(
+																(rateData.rate.retailRate.total[0]?.amount || 0) /
+																	calculateNights(props.checkin, props.checkout),
+																rateData.rate.retailRate.total[0]?.currency || 'USD'
+															)
+														}}
+														/ night
+													</div>
+													<div class="price-includes">Incl tax & fees</div>
+												</div>
+
+												<Button
+													class="book-button"
+													variant="primary"
+													label="Book"
+													@click="handleBookRoom(rateData.rate, rateData.roomType)"
+												/>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</Transition>
 					</div>
 
 					<!-- Show more deals -->
@@ -127,11 +197,11 @@
 						<button class="show-more-button" @click="toggleRoomDeals(String(roomName))">
 							<template v-if="!isRoomExpanded(String(roomName))">
 								Show {{ rateGroup.rates.length - 2 }} more deals
-								<Icon name="lucide:chevron-down" />
+								<Icon name="lucide:chevron-down" size="16" mode="svg" />
 							</template>
 							<template v-else>
 								Show less
-								<Icon name="lucide:chevron-up" />
+								<Icon name="lucide:chevron-up" size="16" mode="svg" />
 							</template>
 						</button>
 					</div>
@@ -260,15 +330,7 @@ const isRoomExpanded = (roomName: string) => {
 	return expandedRooms.value[roomName] || false;
 };
 
-/**
- * Get the number of deals to show for a room
- * @param roomName - Name of the room
- * @param totalDeals - Total number of deals available
- * @returns Number of deals to display
- */
-const getDealsToShow = (roomName: string, totalDeals: number) => {
-	return isRoomExpanded(roomName) ? totalDeals : 2;
-};
+
 
 /**
  * Handle room booking - emits the event to parent component
@@ -459,9 +521,11 @@ const handleBookRoom = (rate: Rate, roomType: RoomType) => {
 							background: var(--primary-100);
 							color: var(--primary-700);
 							padding: 4px 8px;
-							border-radius: 6px;
+							border-radius: 8px;
 							font-size: 12px;
 							font-weight: 500;
+							margin-bottom: 8px;
+							display: inline-block;
 						}
 
 						.price-section {
@@ -530,16 +594,23 @@ const handleBookRoom = (rate: Rate, roomType: RoomType) => {
 					align-items: center;
 					gap: 8px;
 					margin: 0 auto;
-					transition: color 0.3s ease;
+					transition: all 0.3s ease;
+
 
 					&:hover {
 						color: var(--primary-600);
 					}
 
-					svg {
-						width: 16px;
-						height: 16px;
-						transition: transform 0.2s ease;
+					&:active {
+						transform: scale(0.94);
+					}
+
+					:deep(svg path),
+					:deep(svg rect),
+					:deep(svg circle) {
+						stroke: var(--primary-500);
+						fill: var(--primary-100);
+						stroke-width: 2.5px;
 					}
 				}
 			}
@@ -573,6 +644,30 @@ const handleBookRoom = (rate: Rate, roomType: RoomType) => {
 				max-width: 400px;
 			}
 		}
+	}
+
+	// Room expansion transition with blur
+	.room-expand-enter-active,
+	.room-expand-leave-active {
+		transition: all 0.4s cubic-bezier(0.4, 0.0, 0.2, 1);
+	}
+
+	.room-expand-enter-from {
+		opacity: 0;
+		filter: blur(4px);
+		transform: translateY(-8px);
+	}
+
+	.room-expand-leave-to {
+		opacity: 0;
+		filter: blur(4px);
+		transform: translateY(-8px);
+	}
+
+	.additional-deals {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
 	}
 
 	// Responsive design

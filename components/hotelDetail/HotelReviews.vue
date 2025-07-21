@@ -59,7 +59,7 @@
 						</div>
 					</div>
 					<div class="review-content">
-						<p>{{ review.comment }}</p>
+						<p>{{ truncateText(review.comment, 150) }}</p>
 					</div>
 				</div>
 			</div>
@@ -67,17 +67,16 @@
 
 		<!-- Show More Button -->
 		<div class="show-more-container">
-			<Button variant="outline" class="show-more-reviews">
-				<span>Show all {{ totalReviewsCount }} reviews</span>
-				<Icon name="lucide:chevron-right" size="16" />
+			<Button variant="outline" class="show-more-reviews" @click="openReviewsModal">
+				<span>Read all {{ totalReviewsCount }} reviews</span>
+				<Icon name="lucide:chevron-right" size="16" mode="svg" />
 			</Button>
 		</div>
 	</div>
 </template>
 
 <script lang="ts" setup>
-import { useHotelReviews } from '~/composables/liteapi';
-import { ref, computed, onMounted } from 'vue';
+import { computed } from 'vue';
 import Button from '~/components/button.vue';
 
 // Props
@@ -87,83 +86,55 @@ interface Props {
 		score: number;
 		count: string | number;
 	};
+	displayReviews?: any[];
+	averageRating?: number;
+	totalReviewsCount?: string | number;
+	ratingCategories?: Array<{
+		name: string;
+		icon: string;
+		score: number;
+	}>;
 }
 
 const props = defineProps<Props>();
 
-// Import the reviews composable
-const { fetchHotelReviews, transformReviewForDisplay, getAverageRating } = useHotelReviews();
+// Define emits
+const emit = defineEmits<{
+	'open-reviews-modal': [];
+}>();
 
-// Reactive data
-const apiReviews = ref<any[]>([]);
-const averageRating = ref(4.8);
-const totalReviewsCount = ref('7,445');
+// Use props or fallback to defaults
+const displayReviews = computed(() => props.displayReviews || []);
+const averageRating = computed(() => props.averageRating || 4.8);
+const totalReviewsCount = computed(() => props.totalReviewsCount || '7,445');
+const ratingCategories = computed(() => props.ratingCategories || []);
 
 // Format score to 1 decimal place
 const formatScore = (score: number): string => {
 	return score.toFixed(1);
 };
 
-// Rating categories with icons and scores
-const ratingCategories = [
-	{ name: 'Cleanliness', icon: 'lucide:sparkles', score: 4.8 },
-	{ name: 'Accuracy', icon: 'lucide:check-circle', score: 4.7 },
-	{ name: 'Check-in', icon: 'lucide:key', score: 4.9 },
-	{ name: 'Communication', icon: 'lucide:message-circle', score: 4.8 },
-	{ name: 'Location', icon: 'lucide:map-pin', score: 4.6 },
-	{ name: 'Value', icon: 'lucide:dollar-sign', score: 4.5 },
-];
+// Truncate text with ellipsis
+const truncateText = (text: string, maxLength: number): string => {
+	if (!text) return '';
+	if (text.length <= maxLength) return text;
+	return text.substring(0, maxLength).trim() + '...';
+};
 
-// Computed properties for the reviews display
-const displayReviews = computed(() => {
-	if (apiReviews.value && apiReviews.value.length > 0) {
-		// Filter out empty reviews and those with insufficient content
-		const validReviews = apiReviews.value.filter((review) => {
-			// Combine all review content
-			const combinedContent = [review.headline || '', review.pros || '', review.cons || ''].join(' ').trim();
 
-			// Must have content and be at least 20 characters long
-			return combinedContent.length >= 20;
-		});
 
-		return validReviews
-			.sort((a, b) => (b.averageScore || 0) - (a.averageScore || 0))
-			.slice(0, 6)
-			.map((review, index) => transformReviewForDisplay(review, index));
-	}
-	return [];
-});
+// Function to open reviews modal
+const openReviewsModal = () => {
+	emit('open-reviews-modal');
+};
 
-// Load reviews when component mounts
-onMounted(async () => {
-	if (props.hotelId) {
-		try {
-			console.log('🔄 Loading reviews for hotel:', props.hotelId);
-			const reviewsResponse = await fetchHotelReviews(props.hotelId);
 
-			if (reviewsResponse && reviewsResponse.data) {
-				apiReviews.value = reviewsResponse.data;
-				averageRating.value = getAverageRating();
-				totalReviewsCount.value = reviewsResponse.total?.toString() || reviewsResponse.data.length.toString();
-				console.log('✅ Reviews loaded successfully:', {
-					count: reviewsResponse.data.length,
-					averageRating: averageRating.value,
-				});
-			} else {
-				console.log('⚠️ No reviews data received, using fallback');
-			}
-		} catch (err) {
-			console.error('❌ Error loading reviews:', err);
-			// Keep using fallback data on error
-		}
-	}
-});
 </script>
 
 <style scoped lang="scss">
 .hotel-section {
 	max-width: 1000px;
-	margin: 48px auto;
+	margin: 120px auto;
 	/* padding: 0 20px; */
 }
 
@@ -304,7 +275,7 @@ onMounted(async () => {
 
 // Individual Reviews
 .individual-reviews {
-	margin-bottom: 32px;
+	margin-bottom: 64px;
 
 	.reviews-grid {
 		display: grid;
