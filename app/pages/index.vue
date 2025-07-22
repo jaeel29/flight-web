@@ -120,8 +120,8 @@
 
 								<!-- :disabled="isLoading || !searchParams.cityName" -->
 								<Button @click="handleSearch" label="Search" size="large" variant="primary">
-									<Icon v-if="isLoading" name="icons:clock" class="loading-icon" size="24" />
-									<Icon v-else name="icons:search" size="24" />
+									<!-- <Icon v-show="isLoading" name="icons:clock" class="loading-icon" size="24" />
+									<Icon v-show="!isLoading" name="icons:search" size="24" /> -->
 									{{ isLoading ? 'Searching...' : 'Search Hotels' }}
 								</Button>
 
@@ -180,6 +180,9 @@ const searchParams = reactive<HotelSearchParams>({
 	adults: 2,
 });
 
+// Add placeId to track selected place
+const selectedPlaceId = ref('');
+
 // Form inputs
 const dateRange = ref('');
 const passengers = ref<PassengersType>({
@@ -228,20 +231,20 @@ const handleSearch = async () => {
 		// Handle both formats: "YYYY-MM-DD → YYYY-MM-DD" and "YYYY-MM-DD to YYYY-MM-DD"
 		if (dateRange.value.includes(' → ')) {
 			const dates = dateRange.value.split(' → ');
-			checkin = dates[0].trim();
-			checkout = dates[1].trim();
+			checkin = dates[0]?.trim() || '';
+			checkout = dates[1]?.trim() || '';
 		} else if (dateRange.value.includes(' to ')) {
 			const dates = dateRange.value.split(' to ');
-			checkin = dates[0].trim();
-			checkout = dates[1].trim();
+			checkin = dates[0]?.trim() || '';
+			checkout = dates[1]?.trim() || '';
 		} else {
 			// Fallback: use today and tomorrow if parsing fails
 			const today = new Date();
 			const tomorrow = new Date(today);
 			tomorrow.setDate(tomorrow.getDate() + 1);
 
-			checkin = today.toISOString().split('T')[0];
-			checkout = tomorrow.toISOString().split('T')[0];
+			checkin = today.toISOString().split('T')[0] || '';
+			checkout = tomorrow.toISOString().split('T')[0] || '';
 
 			console.log('⚠️ Frontend: Could not parse date range, using default dates');
 		}
@@ -251,8 +254,8 @@ const handleSearch = async () => {
 		const tomorrow = new Date(today);
 		tomorrow.setDate(tomorrow.getDate() + 1);
 
-		checkin = today.toISOString().split('T')[0];
-		checkout = tomorrow.toISOString().split('T')[0];
+		checkin = today.toISOString().split('T')[0] || '';
+		checkout = tomorrow.toISOString().split('T')[0] || '';
 
 		console.log('⚠️ Frontend: Date parsing failed, using default dates');
 	}
@@ -264,14 +267,19 @@ const handleSearch = async () => {
 	searchParams.checkout = checkout;
 	searchParams.adults = passengers.value.adults || 2;
 
+	// Prepare occupancy data
+	const occupancy = {
+		adults: passengers.value.adults || 2,
+		children: passengers.value.children?.length || 0
+	};
+
 	// Prepare search parameters for the new API
 	const searchData = {
-		cityName: searchParams.cityName,
+		placeID: selectedPlaceId.value,
+		destination: searchParams.cityName,
 		checkin,
 		checkout,
-		adults: searchParams.adults,
-		currency: 'USD',
-		guestNationality: 'US',
+		occupancy
 	};
 
 	console.log('✅ Frontend: Search data prepared:', JSON.stringify(searchData, null, 2));
@@ -281,17 +289,14 @@ const handleSearch = async () => {
 	try {
 		console.log('🔍 Frontend: Redirecting to search page with params:', searchData);
 
-		// Don't set countryCode here - let the backend resolve it dynamically
-		// The server will use the liteAPI places endpoint to determine the country
-
 		// Redirect to search page with query parameters - add timestamp to prevent caching
 		const query = {
-			city: searchParams.cityName,
+			placeID: selectedPlaceId.value,
+			destination: searchParams.cityName,
 			checkin: searchParams.checkin,
 			checkout: searchParams.checkout,
-			adults: searchParams.adults.toString(),
-			currency: 'USD',
-			guestNationality: 'US',
+			adults: (passengers.value.adults || 2).toString(),
+			children: (passengers.value.children?.length || 0).toString(),
 			// Add timestamp to force fresh navigation and prevent caching issues
 			t: Date.now().toString(),
 		};
@@ -324,16 +329,6 @@ const handleSearch = async () => {
 		isLoading.value = false;
 		console.log('🏁 Frontend: Search process finished');
 	}
-};
-
-// Quick test function
-const testQuickSearch = () => {
-	searchParams.cityName = 'New York';
-	// Use default dates
-	setDefaultDates();
-	passengers.value.adults = 2;
-
-	handleSearch();
 };
 
 // Clear error function
@@ -398,6 +393,7 @@ const handleCityInput = (event: Event) => {
 // Handle place selection
 const selectPlace = (place: any) => {
 	searchParams.cityName = place.displayName;
+	selectedPlaceId.value = place.placeId; // Store the placeId
 	placesSearchQuery.value = '';
 	showPlacesDropdown.value = false;
 	selectedPlaceIndex.value = -1;
@@ -407,6 +403,7 @@ const selectPlace = (place: any) => {
 const selectNearMe = () => {
 	// For now, just set a placeholder text
 	searchParams.cityName = 'Near me';
+	selectedPlaceId.value = ''; // Clear placeId for near me
 	placesSearchQuery.value = '';
 	showPlacesDropdown.value = false;
 	selectedPlaceIndex.value = -1;

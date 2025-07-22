@@ -1,15 +1,13 @@
+import type { HotelListParams, HotelsListResponse } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
 import { computed, readonly, ref } from 'vue';
 
-import type { HotelSearchParams } from '~/types/liteAPI/searchParams/search-params';
-import type { LiteAPIHotelsResponse } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
-
 export const useHotelsList = () => {
-  const hotels = ref<LiteAPIHotelsResponse | null>(null);
+  const hotels = ref<HotelsListResponse | null>(null);
   const isLoading = ref(false);
   const error = ref<string | null>(null);
-  const searchParams = ref<HotelSearchParams | null>(null);
+  const searchParams = ref<HotelListParams | null>(null);
 
-  const searchHotels = async (params: HotelSearchParams): Promise<LiteAPIHotelsResponse | null> => {
+  const searchHotels = async (params: HotelListParams): Promise<HotelsListResponse | null> => {
     isLoading.value = true;
     error.value = null;
     searchParams.value = params;
@@ -17,7 +15,7 @@ export const useHotelsList = () => {
     try {
       console.log('🔍 Searching hotels with params:', JSON.stringify(params, null, 2));
 
-      const response = await $fetch<LiteAPIHotelsResponse>('/api/liteapi/data/hotels/hotels-list', {
+      const response = await $fetch<HotelsListResponse>('/api/liteapi/data/hotels/hotels-list', {
         method: 'POST',
         body: params,
       });
@@ -26,7 +24,7 @@ export const useHotelsList = () => {
         hotelsCount: response.data?.length || 0,
         hotelIdsCount: response.hotelIds?.length || 0,
         total: response.total || 0,
-        searchLocation: params.cityName || params.placeId || params.iataCode || 'coordinates'
+        searchLocation: params.countryCode || params.placeId || params.iataCode || params.latitude || params.longitude
       });
 
       hotels.value = response;
@@ -116,12 +114,12 @@ export const useHotelsList = () => {
     isLoading: readonly(isLoading),
     error: readonly(error),
     searchParams: readonly(searchParams),
-    
+
     // Computed properties
     hotelIds,
     totalHotels,
     hasMoreResults,
-    
+
     // Methods
     searchHotels,
     getHotelById,

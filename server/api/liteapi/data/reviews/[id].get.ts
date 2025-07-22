@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   const hotelId = getRouterParam(event, 'id');
 
   console.log('📨 Server: Received hotel reviews request for ID:', hotelId);
-  
+
   if (!hotelId) {
     throw createError({
       statusCode: 400,
@@ -70,13 +70,13 @@ export default defineEventHandler(async (event) => {
     }
 
     console.log('✅ Server: Hotel reviews successfully fetched');
-    
+
     // Cache the successful response
     reviewsCache.set(hotelId, {
       data: response,
       timestamp: Date.now()
     });
-    
+
     return response;
 
   } catch (error: any) {

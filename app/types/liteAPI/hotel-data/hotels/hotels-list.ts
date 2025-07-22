@@ -1,37 +1,41 @@
 // LiteAPI Hotels Data Response Types
 // Based on https://docs.liteapi.travel/reference/get_data-hotels
+// This file contains types for searching and retrieving hotel data from LiteAPI
 
-// Search parameters for the hotels data endpoint
-export interface HotelDataSearchParams {
-  // Search by country code
-  countryCode?: string;
+// ==========================================
+// Request Interface - Search Parameters
+// ==========================================
 
-  // Search by coordinates
-  latitude?: number;
-  longitude?: number;
-
-  // Search by place ID
-  placeId?: string;
-
-  // Search by IATA code
-  iataCode?: string;
-
-  // Last updated filter
-  lastUpdatedAt?: string; // ISO 8601 format
-
-  // Additional optional parameters
-  cityName?: string;
-  limit?: number;
-  offset?: number;
+// Base interface with optional parameters that can be used with any search type
+interface BaseHotelListParams {
+  // Optional search parameters - at least one of the union criteria must be provided
+  countryCode?: string;      // Two-letter country code (ISO 3166-1 alpha-2)
+  placeId?: string;          // Unique place identifier from LiteAPI
+  latitude?: number;         // Latitude coordinate (-90 to 90)
+  longitude?: number;        // Longitude coordinate (-180 to 180)
+  lastUpdatedAt?: string;    // ISO 8601 format timestamp for filtering by update date
+  iataCode?: string;         // Three-letter IATA code (e.g., "LAX", "JFK", "CDG")
 }
 
-export interface LiteAPIHotelsResponse {
-  data: LiteAPIHotelData[];
+export type HotelListParams = BaseHotelListParams & (
+  | { countryCode: string }
+  | { placeId: string }
+  | { latitude: number; longitude: number }
+  | { lastUpdatedAt: string }
+  | { iataCode: string }
+);
+
+
+
+
+
+export interface HotelsListResponse {
+  data: HotelData[];
   hotelIds: string[];
   total: number;
 }
 
-export interface LiteAPIHotelData {
+export interface HotelData {
   id: string;
   name: string;
   hotelDescription: string;
@@ -51,11 +55,11 @@ export interface LiteAPIHotelData {
   rating?: number; // Optional as it may not always be present
   reviewCount?: number; // Optional as it may not always be present
   facilityIds?: number[]; // Optional as it may not always be present
-  accessibilityAttributes?: LiteAPIAccessibilityAttributes; // Optional
+  accessibilityAttributes?: AccessibilityAttributes; // Optional
   deletedAt?: string | null; // Optional
 }
 
-export interface LiteAPIAccessibilityAttributes {
+export interface AccessibilityAttributes {
   attributes: string[] | null;
   showerChair: string;
   entranceType: string;

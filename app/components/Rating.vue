@@ -1,6 +1,6 @@
 <template>
   <div class="rating-component" :class="componentClasses">
-    <div class="rating-stars" :style="{ width: starsContainerWidth }">
+    <div class="rating-stars">
       <Icon
         v-for="index in starsToRender"
         :key="index"
@@ -62,12 +62,12 @@ const starsToRender = computed(() => {
     // For interactive mode, show all maxRating stars
     return props.maxRating
   }
-  
+
   // For display mode, only render necessary stars
   if (value.value === 0) {
     return 1 // Show at least one star even for 0 rating
   }
-  
+
   // Calculate stars needed based on rating and precision
   if (props.precision === 0.5) {
     return Math.ceil(value.value)
@@ -81,7 +81,7 @@ const starsContainerWidth = computed(() => {
     // For interactive, use full width
     return 'auto'
   }
-  
+
   // Calculate dynamic width based on stars to render
   const starWidth = props.size + 2 // size + small gap
   return `${starsToRender.value * starWidth}px`
@@ -155,7 +155,7 @@ watch(
 .rating-component {
   display: flex;
   align-items: center;
-  gap: 8px;
+  /* gap: 8px; */
 }
 
 .rating-stars {
@@ -163,6 +163,7 @@ watch(
   /* gap: 2px; */
   align-items: center;
   transition: width 0.3s ease;
+
 }
 
 .rating-star {

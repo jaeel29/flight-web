@@ -73,7 +73,7 @@
 							count: hotel?.data?.reviewCount || 0,
 						}"
 						:display-reviews="displayReviews"
-						:average-rating="reviewsAverageRating"
+						:average-rating="reviewsAverageRating || undefined"
 						:total-reviews-count="reviewsTotalCount"
 						:rating-categories="ratingCategories"
 						@open-reviews-modal="handleOpenReviewsModal"
@@ -98,7 +98,7 @@
 		<ReviewsModal
 			v-model="showReviewsModal"
 			:reviews="allReviews"
-			:average-rating="reviewsAverageRating"
+			:average-rating="reviewsAverageRating || 0"
 			:total-reviews-count="reviewsTotalCount"
 			:rating-categories="ratingCategories"
 			:loading="isReviewsDataLoading"
@@ -195,6 +195,7 @@ import { useHotelDetails } from '~/composables/liteapi/data/hotels/useHotelDetai
 import { useHotelRates } from '~/composables/liteapi/rates/useHotelRates';
 import { useHotelReviews } from '~/composables/liteapi/data/hotels/useHotelReviews';
 import type { HotelData } from '~/types/liteAPI/rates/hotels-rates';
+import type { HotelDetailResponse } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
 import ImageCarousel from '~/components/ImageCarousel.vue';
 import HotelDetailsSkeleton from '~/components/HotelDetailsSkeleton.vue';
 import RoomRates from '~/components/RoomRates.vue';
@@ -233,7 +234,7 @@ const roomRatesParams = ref({
 	checkin: '',
 	checkout: '',
 	occupancies: [{ adults: 2 }],
-	hotelIds: [] as string[],
+	hotelIds: [hotelId],
 	countryCode: '',
 	currency: 'USD',
 	guestNationality: 'US',
@@ -241,8 +242,10 @@ const roomRatesParams = ref({
 
 const {
 	data: roomRatesResponse,
+	pending: roomRatesLoading,
 	error: roomRatesAsyncError,
 	refresh: refreshRoomRates,
+	hotels: roomRatesHotels,
 } = useHotelRates(roomRatesParams, {
 	immediate: false,
 	watch: false,
@@ -253,7 +256,7 @@ const {
 const bookingStore = useBookingStore();
 
 // Hotel reviews composable
-const { fetchHotelReviews, transformReviewForDisplay, getAverageRating } = useHotelReviews();
+const { fetchHotelReviews, transformReviewForDisplay, getAverageRating } = useHotelReviews(hotelId);
 
 // ============================================================================
 // REACTIVE STATE
@@ -266,13 +269,18 @@ const hotel = computed(() => {
 		hasData: !!hotelDetailsData.value,
 		raw: hotelDetailsData.value,
 	});
-	return hotelDetailsData.value;
+	return hotelDetailsData.value as HotelDetailResponse | null;
 });
 
-// Room rates state
-const roomRatesLoading = ref(false);
-const roomRatesError = ref('');
-const roomRatesData = ref<HotelData | null>(null);
+// Room rates state (using composable states)
+const roomRatesError = computed(() => roomRatesAsyncError.value?.message || '');
+const roomRatesData = computed(() => {
+	// Get the hotel data for current hotel from the rates response
+	if (roomRatesHotels.value && roomRatesHotels.value.length > 0) {
+		return roomRatesHotels.value.find((hotelData: HotelData) => hotelData.hotelId === hotelId) || null;
+	}
+	return null;
+});
 
 // Navigation state
 const activeTab = ref('overview');
@@ -297,7 +305,7 @@ const isReviewsDataLoading = ref(false);
 
 // Reviews data state
 const apiReviews = ref<any[]>([]);
-const reviewsAverageRating = ref(null);
+const reviewsAverageRating = ref<number | null>(null);
 const reviewsTotalCount = ref('7,445');
 
 // Rating categories with icons and scores
@@ -394,7 +402,7 @@ const tabs = [
 ];
 
 // Ensure first tab is selected by default
-activeTab.value = tabs[0].id;
+activeTab.value = tabs[0]?.id || 'photos';
 
 // Background styling (similar to headerSearch.vue)
 const backgroundStyle = ref({
@@ -448,7 +456,7 @@ const scrollToSection = (sectionId: string) => {
 	isScrolling.value = true;
 
 	// Special handling for first tab - scroll to top of page
-	if (sectionId === tabs[0].id) {
+	if (sectionId === tabs[0]?.id) {
 		window.scrollTo({
 			top: 0,
 			behavior: 'smooth',
@@ -535,7 +543,7 @@ watch(
 // ============================================================================
 /**
  * Fetches room rates for the current hotel
- * Uses search parameters from URL query or component state, and hotel location data
+ * Uses the improved composable for better state management
  */
 const fetchRoomRates = async () => {
 	const searchData = searchParams.value;
@@ -568,13 +576,8 @@ const fetchRoomRates = async () => {
 	const countryCode = searchData.countryCode || 'US';
 	console.log('🌍 Hotel Detail: Using country code:', countryCode);
 
-	// Set loading state manually (for compatibility with existing UI)
-	roomRatesLoading.value = true;
-	roomRatesError.value = '';
-	roomRatesData.value = null;
-
 	try {
-		// Update parameters for the new composable
+		// Update parameters for the composable
 		roomRatesParams.value = {
 			checkin: searchData.checkin,
 			checkout: searchData.checkout,
@@ -590,37 +593,9 @@ const fetchRoomRates = async () => {
 		// Refresh rates with new parameters
 		await refreshRoomRates();
 
-		// Handle the response
-		if (roomRatesAsyncError.value) {
-			throw new Error(roomRatesAsyncError.value.message || 'Failed to fetch room rates');
-		}
-
-		if (roomRatesResponse.value?.data) {
-			// Find rates for current hotel
-			const hotelRates = roomRatesResponse.value.data.find((hotelData: any) => hotelData.hotelId === hotelId);
-
-			console.log('🔍 Hotel Detail: Hotel search result:', {
-				targetHotelId: hotelId,
-				foundHotel: !!hotelRates,
-				availableHotelIds: roomRatesResponse.value.data.map((h: any) => h.hotelId),
-			});
-
-			if (hotelRates) {
-				roomRatesData.value = hotelRates;
-				console.log('✅ Hotel Detail: Successfully loaded room rates');
-			} else {
-				console.log('❌ Hotel Detail: No rates found for hotel ID:', hotelId);
-				roomRatesError.value = 'No room rates available for this hotel';
-			}
-		} else {
-			roomRatesError.value = 'Invalid response structure - no data field';
-		}
+		console.log('✅ Hotel Detail: Room rates fetch completed');
 	} catch (error: any) {
 		console.error('💥 Hotel Detail: Error fetching room rates:', error);
-		roomRatesError.value = error.message || 'Failed to load room rates';
-		roomRatesData.value = null;
-	} finally {
-		roomRatesLoading.value = false;
 	}
 };
 
@@ -687,7 +662,7 @@ watch(activeTab, () => {
  * Ensure first tab is visually active with proper indicator position
  */
 const ensureFirstTabActive = () => {
-	if (activeTab.value === tabs[0].id) {
+	if (activeTab.value === tabs[0]?.id) {
 		updateTabIndicator();
 	}
 };
@@ -711,7 +686,7 @@ const handleScroll = () => {
 	if (isScrolling.value || !showTabNav.value) return;
 
 	const scrollPosition = window.scrollY + 150; // Offset for sticky header
-	let newActiveTab = tabs[0].id;
+	let newActiveTab = tabs[0]?.id || 'photos';
 
 	for (const tab of tabs) {
 		const element = document.getElementById(tab.id);

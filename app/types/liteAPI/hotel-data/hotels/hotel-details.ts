@@ -1,6 +1,14 @@
 // LiteAPI Hotel Detail Response Types
 // Based on https://docs.liteapi.travel/reference/get_data-hotels-hotelid
 
+// ==========================================
+// Request Interface - Search Parameters
+// ==========================================
+
+export type HotelDetailParams = {
+  hotelId: string;
+}
+
 export interface HotelDetailResponse {
   data: HotelDetailData;
 }

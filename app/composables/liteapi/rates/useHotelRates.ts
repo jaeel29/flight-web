@@ -1,10 +1,9 @@
-import type { HotelRatesRequest, HotelRatesResponse } from '~/types/liteAPI/rates/hotels-rates';
+import type { HotelRatesParams, HotelRatesResponse } from '~/types/liteAPI/rates/hotels-rates';
 // ~/composables/useHotelRates.ts
 import { computed, isRef, readonly, ref, unref, watch } from 'vue'
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
 
 import type { Ref } from 'vue'
-import { useAsyncData } from 'nuxt/app'
 
 export interface UseHotelRatesOptions {
   // Control when the request should execute
@@ -23,22 +22,8 @@ export interface UseHotelRatesOptions {
   default?: () => any;
 }
 
-export interface HotelSearchParams {
-  checkin: string;
-  checkout: string;
-  occupancies: Array<{
-    adults: number;
-    children?: number;
-    childrenAges?: number[];
-  }>;
-  hotelIds?: string[];
-  countryCode?: string;
-  currency?: string;
-  guestNationality?: string;
-}
-
 export const useHotelRates = (
-  searchParams: Ref<HotelSearchParams> | HotelSearchParams,
+  searchParams: Ref<HotelRatesParams> | HotelRatesParams,
   options: UseHotelRatesOptions = {}
 ) => {
   const {
@@ -60,7 +45,7 @@ export const useHotelRates = (
     return `hotel-rates-${JSON.stringify(params)}`;
   };
 
-  // Main data fetching using useAsyncData
+  // Main data fetching using useFetch
   const {
     data,
     pending,
@@ -68,32 +53,14 @@ export const useHotelRates = (
     refresh,
     execute,
     status
-  } = useAsyncData<HotelRatesResponse>(
-    getCacheKey(),
-    async () => {
-      const params = unref(reactiveParams);
-
-      // Validate required parameters before making request
-      if (!params.checkin || !params.checkout) {
-        throw new Error('Check-in and check-out dates are required');
-      }
-
-      if (!params.occupancies || params.occupancies.length === 0) {
-        throw new Error('At least one occupancy is required');
-      }
-
-      console.log('🔍 Composable: Fetching hotel rates with params:', params);
-
-      const response = await $fetch<HotelRatesResponse>('/api/liteapi/rates/hotels', {
-        method: 'POST',
-        body: params as HotelRatesRequest
-      });
-
-      return response;
-    },
+  } = useFetch<HotelRatesResponse>(
+    '/api/liteapi/rates/hotels',
     {
+      method: 'POST',
+      body: computed(() => unref(reactiveParams)),
+      key: getCacheKey(),
       server,
-            default: defaultFn || (() => ({
+      default: defaultFn || (() => ({
         data: [],
         sessionId: undefined,
         guestLevel: 0,
@@ -102,7 +69,21 @@ export const useHotelRates = (
       }) as HotelRatesResponse),
       watch: watchParams ? [reactiveParams] : undefined,
       immediate,
-      transform: transform || ((data: HotelRatesResponse) => data)
+      transform: transform || ((data: HotelRatesResponse) => data),
+      onRequest({ request, options }) {
+        const params = unref(reactiveParams);
+
+        // Validate required parameters before making request
+        if (!params.checkin || !params.checkout) {
+          throw new Error('Check-in and check-out dates are required');
+        }
+
+        if (!params.occupancies || params.occupancies.length === 0) {
+          throw new Error('At least one occupancy is required');
+        }
+
+        console.log('🔍 Composable: Fetching hotel rates with params:', params);
+      }
     }
   );
 
@@ -113,11 +94,11 @@ export const useHotelRates = (
   const hasResults = computed(() => totalHotels.value > 0);
 
   // Helper methods
-  const updateSearchParams = (newParams: Partial<HotelSearchParams>) => {
+  const updateSearchParams = (newParams: Partial<HotelRatesParams>) => {
     reactiveParams.value = { ...reactiveParams.value, ...newParams };
   };
 
-  const searchHotels = async (newParams?: Partial<HotelSearchParams>) => {
+  const searchHotels = async (newParams?: Partial<HotelRatesParams>) => {
     if (newParams) {
       updateSearchParams(newParams);
     }
@@ -152,6 +133,72 @@ export const useHotelRates = (
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   };
 
+  // Price extraction helpers
+  const getOfferRetailRate = (hotelData: any) => {
+    return hotelData?.roomTypes?.[0]?.offerRetailRate || null;
+  };
+
+  const getSuggestedSellingPrice = (hotelData: any) => {
+    return hotelData?.roomTypes?.[0]?.suggestedSellingPrice || null;
+  };
+
+  const getOfferInitialPrice = (hotelData: any) => {
+    return hotelData?.roomTypes?.[0]?.offerInitialPrice || null;
+  };
+
+  // Get cheapest prices across all room types for a hotel
+  const getCheapestPrices = (hotelData: any) => {
+    if (!hotelData?.roomTypes?.length) return null;
+
+    const prices = hotelData.roomTypes.map((roomType: any) => ({
+      offerRetailRate: roomType.offerRetailRate,
+      suggestedSellingPrice: roomType.suggestedSellingPrice,
+      offerInitialPrice: roomType.offerInitialPrice
+    }));
+
+    // Find cheapest based on offerRetailRate
+    const cheapest = prices.reduce((min: any, current: any) => {
+      const minPrice = min?.offerRetailRate?.amount || Infinity;
+      const currentPrice = current?.offerRetailRate?.amount || Infinity;
+      return currentPrice < minPrice ? current : min;
+    }, prices[0]);
+
+    return cheapest;
+  };
+
+  // Get all price options for a hotel (useful for comparison)
+  const getAllPriceOptions = (hotelData: any) => {
+    if (!hotelData?.roomTypes?.length) return [];
+
+    return hotelData.roomTypes.map((roomType: any, index: number) => ({
+      roomTypeIndex: index,
+      roomTypeId: roomType.roomTypeId,
+      offerRetailRate: roomType.offerRetailRate,
+      suggestedSellingPrice: roomType.suggestedSellingPrice,
+      offerInitialPrice: roomType.offerInitialPrice,
+      priceType: roomType.priceType,
+      rateType: roomType.rateType
+    }));
+  };
+
+  // Helper to get formatted price strings
+  const getFormattedPrices = (hotelData: any) => {
+    const retailRate = getOfferRetailRate(hotelData);
+    const suggestedPrice = getSuggestedSellingPrice(hotelData);
+    const initialPrice = getOfferInitialPrice(hotelData);
+
+    return {
+      offerRetailRate: retailRate ? formatPrice(retailRate.amount, retailRate.currency) : null,
+      suggestedSellingPrice: suggestedPrice ? formatPrice(suggestedPrice.amount, suggestedPrice.currency) : null,
+      offerInitialPrice: initialPrice ? formatPrice(initialPrice.amount, initialPrice.currency) : null,
+      raw: {
+        offerRetailRate: retailRate,
+        suggestedSellingPrice: suggestedPrice,
+        offerInitialPrice: initialPrice
+      }
+    };
+  };
+
   return {
     // Data
     data,
@@ -176,19 +223,28 @@ export const useHotelRates = (
     formatPrice,
     getDaysBetween,
 
+    // Price extraction helpers
+    getOfferRetailRate,
+    getSuggestedSellingPrice,
+    getOfferInitialPrice,
+    getCheapestPrices,
+    getAllPriceOptions,
+    getFormattedPrices,
+
     // Raw search params for template access
     searchParams: readonly(reactiveParams)
   };
 };
 
 // Specialized composables for common use cases
-export const useHotelRatesSearch = (initialParams?: Partial<HotelSearchParams>) => {
-  const searchParams = ref<HotelSearchParams>({
+export const useManualHotelRates = (initialParams?: Partial<HotelRatesParams>) => {
+  const searchParams = ref<HotelRatesParams>({
     checkin: '',
     checkout: '',
     occupancies: [{ adults: 2 }],
     currency: 'USD',
     guestNationality: 'US',
+    hotelIds: [], // Provide default to satisfy the union type requirement
     ...initialParams
   });
 
@@ -208,8 +264,8 @@ export const useHotelRatesSearch = (initialParams?: Partial<HotelSearchParams>) 
   });
 };
 
-export const useHotelRatesLive = (
-  searchParams: Ref<HotelSearchParams>,
+export const useAutoRefreshHotelRates = (
+  searchParams: Ref<HotelRatesParams>,
   refreshInterval = 30000 // 30 seconds
 ) => {
   const hotelRates = useHotelRates(searchParams, {
@@ -241,32 +297,5 @@ export const useHotelRatesLive = (
     ...hotelRates,
     pauseLiveUpdates: pause,
     resumeLiveUpdates: resume
-  };
-};
-
-// Type-safe parameter builder
-export const createHotelSearchParams = (params: {
-  checkin: string;
-  checkout: string;
-  adults: number;
-  children?: number;
-  childrenAges?: number[];
-  hotelIds?: string[];
-  countryCode?: string;
-  currency?: string;
-  guestNationality?: string;
-}): HotelSearchParams => {
-  return {
-    checkin: params.checkin,
-    checkout: params.checkout,
-    occupancies: [{
-      adults: params.adults,
-      children: params.children,
-      childrenAges: params.childrenAges
-    }],
-    hotelIds: params.hotelIds,
-    countryCode: params.countryCode,
-    currency: params.currency || 'USD',
-    guestNationality: params.guestNationality || 'US'
   };
 };

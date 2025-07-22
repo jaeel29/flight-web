@@ -1,6 +1,7 @@
 <template>
-	<Transition name="hotel-fade" appear>
-		<div v-if="shouldShowHotel" class="hotel-card" @click.stop="handleCardClick" @auxclick.stop="handleCardClick">
+	<!-- Only render if hotel has pricing data -->
+	<Transition name="hotel-fade" appear v-if="props.batchPrice">
+		<div class="hotel-card" @click.stop="handleCardClick" @auxclick.stop="handleCardClick">
 		<div class="hotel-image">
 			<!-- Shimmer placeholder -->
 			<div v-if="isImageLoading" class="image-placeholder">
@@ -30,25 +31,24 @@
 			</div>
 
 			<div class="price-container">
-				<Transition name="price-transition" mode="out-in">
-					<div v-if="isPriceLoading" key="skeleton" class="price-skeleton">
-						<div class="skeleton-price">
-							<div class="shimmer-effect"></div>
-						</div>
-					</div>
-					<div v-else-if="displayPrice" key="price" class="price-info">
+				<div class="price-info">
+					<div class="price-main">
 						<span class="price-value">
-							${{ displayPrice.amount }}
+							${{ props.batchPrice.amount }}
 						</span>
-						<span class="price-label">Price per night</span>
+						<span class="price-label">per night</span>
 					</div>
-					<div v-else key="placeholder-price" class="price-info">
-						<span class="price-placeholder">
-							View rates
+
+					<!-- Show suggested selling price if it's different and higher -->
+					<div v-if="suggestedPrice && suggestedPrice.amount > props.batchPrice.amount" class="price-comparison">
+						<span class="suggested-price">
+							${{ suggestedPrice.amount }}
 						</span>
-						<span class="price-label">Click to see pricing</span>
+						<span class="savings-badge">
+							Save ${{ (suggestedPrice.amount - props.batchPrice.amount).toFixed(0) }}
+						</span>
 					</div>
-				</Transition>
+				</div>
 			</div>
 
 			<!-- <div class="hotel-actions">
@@ -61,13 +61,13 @@
 
 <script lang="ts" setup>
 import { ref, onMounted, computed, watch } from 'vue';
-import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
+import type { HotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
 import { useHotelRates } from '~/composables/liteapi/rates/useHotelRates';
-import type { HotelRatesRequest, PriceAmount } from '~/types/liteAPI/rates/hotels-rates';
+import type { PriceAmount } from '~/types/liteAPI/rates/hotels-rates';
 
 // Props
 const props = defineProps<{
-	hotel: LiteAPIHotelData;
+	hotel: HotelData;
 	searchParams?: {
 		checkin: string;
 		checkout: string;
@@ -79,6 +79,7 @@ const props = defineProps<{
 		city?: string;
 	};
 	batchPrice?: PriceAmount | null; // Phase 2: Price from batch fetch
+	suggestedPrice?: PriceAmount | null; // Suggested selling price from rates
 }>();
 
 // Emits
@@ -87,6 +88,11 @@ const emit = defineEmits<{
 	'view-details': [hotelId: string, event?: MouseEvent];
 	'hotel-hidden': [hotelId: string];
 }>();
+
+// Computed properties
+const suggestedPrice = computed(() => {
+	return props.suggestedPrice;
+});
 
 // Handle card click with immediate navigation (no waiting for prices)
 const handleCardClick = (event: MouseEvent) => {
@@ -99,38 +105,10 @@ const handleCardClick = (event: MouseEvent) => {
 
 // State
 const isImageLoading = ref(true);
-const isPriceLoading = ref(false);
-const hotelPrice = ref<PriceAmount | null>(null);
-const priceError = ref<string | null>(null);
 
-// Computed - Phase 2: Prioritize batch pricing over individual fetching
+// Computed - Phase 2: Show hotel only if it has pricing data
 const displayPrice = computed(() => {
-	// Phase 2: Use batch pricing if available (highest priority)
-	if (props.batchPrice) {
-		return {
-			amount: props.batchPrice.amount,
-			currency: props.batchPrice.currency
-		};
-	}
-
-	// Fallback to individual fetching (Phase 1 compatibility)
-	if (hotelPrice.value) {
-		return {
-			amount: hotelPrice.value.amount,
-			currency: hotelPrice.value.currency
-		};
-	}
-
-	// Return null when no price is available
-	return null;
-});
-
-// Hide hotels that don't have rates available for the selected dates
-const shouldShowHotel = computed(() => {
-	// Only show hotels that have actual pricing (either batch price or individual price)
-	// Hide hotels that would show "View rates" placeholder
-	// return displayPrice.value !== null;
-	return true;
+	return props.batchPrice;
 });
 
 // Methods
@@ -145,46 +123,9 @@ const onImageError = (event: Event) => {
 	isImageLoading.value = false;
 };
 
-const fetchPrice = async () => {
-	// Phase 2: Skip individual fetching since we now use batch pricing from parent
-	if (props.batchPrice) {
-		console.log('✅ Using batch pricing for hotel:', props.hotel.id, props.hotel.name, '$' + props.batchPrice.amount);
-		return;
-	}
-
-	// For backward compatibility, show placeholder when no batch price is available
-	console.log('⚠️ No batch pricing available for hotel:', props.hotel.id, props.hotel.name);
-
-	// Set loading state briefly to show user that pricing is being fetched
-	isPriceLoading.value = true;
-
-	// Simulate brief loading state then show "View rates" placeholder
-	setTimeout(() => {
-		isPriceLoading.value = false;
-	}, 500);
-};
-
-// Watch for hotel visibility changes
-watch(shouldShowHotel, (newValue, oldValue) => {
-	// If hotel was visible and now is hidden, emit the event
-	if (oldValue === true && newValue === false) {
-		emit('hotel-hidden', props.hotel.id);
-	}
-}, { immediate: false });
-
-// Phase 2: Rates watcher is now unnecessary since we use batch pricing
-// The parent component handles all rate fetching and passes prices via batchPrice prop
-
-// Lifecycle - Remove immediate price fetching to allow instant navigation
-// Price fetching moved to background/on-demand
+// Lifecycle
 onMounted(() => {
-	// Start background price fetching without blocking navigation
-	if (props.searchParams) {
-		// Use setTimeout to make price fetching non-blocking
-		setTimeout(() => {
-			fetchPrice();
-		}, 100);
-	}
+	console.log('✅ Hotel card mounted with batch price:', props.batchPrice?.amount || 'No price');
 });
 </script>
 
@@ -369,118 +310,89 @@ onMounted(() => {
 				align-self: flex-start;
 			}
 
-			.price-skeleton {
-				display: flex;
-				flex-direction: column;
-				align-items: flex-end;
-				gap: 8px;
-
-				.skeleton-price {
-					position: relative;
-					width: 80px;
-					height: 26px;
-					background: var(--neutral-200);
-					border-radius: 40px;
-					overflow: hidden;
-
-					.shimmer-effect {
-						position: absolute;
-						top: 0;
-						left: 0;
-						right: 0;
-						bottom: 0;
-						background: linear-gradient(
-							90deg,
-							transparent,
-							rgba(255, 255, 255, 0.6),
-							transparent
-						);
-						animation: shimmer 1.5s infinite;
-					}
-				}
-
-
-			}
-
 			.price-info {
 				display: flex;
 				flex-direction: column;
 				align-items: flex-end;
+				gap: 8px;
 
 				// Mobile styles (below tablet breakpoint)
 				@media screen and (max-width: $br-tablet) {
 					align-items: flex-start;
 				}
 
-				.price-label {
-					font-size: 12px;
-					color: var(--neutral-600);
-				}
-
-				.price-value {
-					font-size: 22px;
-					font-weight: 600;
-					color: var(--headline-color);
-					transition: opacity 0.3s ease;
-
-					// Tablet styles (below desktop breakpoint)
-					@media screen and (max-width: $br-desktop) {
-						font-size: 20px;
-					}
+				.price-main {
+					display: flex;
+					flex-direction: column;
+					align-items: flex-end;
 
 					// Mobile styles (below tablet breakpoint)
 					@media screen and (max-width: $br-tablet) {
-						font-size: 18px;
+						align-items: flex-start;
+					}
+
+					.price-value {
+						font-size: 22px;
+						font-weight: 600;
+						color: var(--headline-color);
+						transition: opacity 0.3s ease;
+
+						// Tablet styles (below desktop breakpoint)
+						@media screen and (max-width: $br-desktop) {
+							font-size: 20px;
+						}
+
+						// Mobile styles (below tablet breakpoint)
+						@media screen and (max-width: $br-tablet) {
+							font-size: 18px;
+						}
+					}
+
+					.price-label {
+						font-size: 12px;
+						color: var(--neutral-600);
 					}
 				}
 
-				.price-placeholder {
-					font-size: 18px;
-					font-weight: 600;
-					color: var(--primary-500);
-					transition: color 0.3s ease;
-
-					// Tablet styles (below desktop breakpoint)
-					@media screen and (max-width: $br-desktop) {
-						font-size: 16px;
-					}
+				.price-comparison {
+					display: flex;
+					flex-direction: column;
+					align-items: flex-end;
+					gap: 4px;
 
 					// Mobile styles (below tablet breakpoint)
 					@media screen and (max-width: $br-tablet) {
+						align-items: flex-start;
+					}
+
+					.suggested-price {
 						font-size: 14px;
+						color: var(--neutral-500);
+						text-decoration: line-through;
+						font-weight: 500;
+
+						// Mobile styles (below tablet breakpoint)
+						@media screen and (max-width: $br-tablet) {
+							font-size: 13px;
+						}
+					}
+
+					.savings-badge {
+						background: var(--primary-500);
+						color: var(--white);
+						font-size: 11px;
+						font-weight: 600;
+						padding: 4px 8px;
+						border-radius: 20px;
+						white-space: nowrap;
+
+						// Mobile styles (below tablet breakpoint)
+						@media screen and (max-width: $br-tablet) {
+							font-size: 10px;
+							padding: 3px 6px;
+						}
 					}
 				}
-
-				.price-error {
-					font-size: 11px;
-					color: var(--error-color, #dc2626);
-					margin-top: 2px;
-				}
-			}
-
-			// Transition styles
-			.price-transition-enter-active,
-			.price-transition-leave-active {
-				transition: all 0.4s ease;
-			}
-
-			.price-transition-enter-from {
-				opacity: 0;
-				filter: blur(8px);
-				transform: translateY(8px);
-			}
-
-			.price-transition-leave-to {
-				opacity: 0;
-				filter: blur(8px);
-				transform: translateY(-8px);
-			}
-
-			.price-transition-enter-to,
-			.price-transition-leave-from {
-				opacity: 1;
-				filter: blur(0px);
-				transform: translateY(0);
 			}
 		}
 	}

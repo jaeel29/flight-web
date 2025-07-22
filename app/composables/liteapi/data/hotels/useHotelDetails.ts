@@ -1,29 +1,20 @@
-import { useAsyncData } from 'nuxt/app';
+import { useFetch } from 'nuxt/app';
 import { computed, readonly, type Ref } from 'vue';
 import type { HotelDetailResponse } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
 
 /**
- * Composable for fetching hotel details using useAsyncData
+ * Composable for fetching hotel details using useFetch
  * @param hotelId - The hotel ID to fetch details for
  * @returns Object with data, pending, error states and helper functions
  */
 export const useHotelDetails = (hotelId: Ref<string> | string) => {
   const resolvedHotelId = computed(() => typeof hotelId === 'string' ? hotelId : hotelId.value);
 
-  // Use useAsyncData with caching and SSR support
-  const { data: hotelDetails, pending: isLoading, error, refresh } = useAsyncData<HotelDetailResponse>(
-    `hotel-details-${resolvedHotelId.value}`,
-    () => {
-      if (!resolvedHotelId.value) {
-        throw new Error('Hotel ID is required');
-      }
-
-      console.log('🔍 Fetching hotel details for ID:', resolvedHotelId.value);
-      return $fetch<HotelDetailResponse>(`/api/liteapi/data/hotels/${resolvedHotelId.value}`);
-    },
+  // Use useFetch with caching and SSR support
+  const { data: hotelDetails, pending: isLoading, error, refresh } = useFetch<HotelDetailResponse>(
+    `/api/liteapi/data/hotels/${resolvedHotelId.value}`,
     {
-      // Cache for 5 minutes (same as original implementation)
-      default: () => null,
+      key: `hotel-details-${resolvedHotelId.value}`,
       server: true, // Enable SSR
       lazy: false, // Fetch immediately
       transform: (data: HotelDetailResponse) => {
@@ -58,21 +49,23 @@ export const useHotelDetails = (hotelId: Ref<string> | string) => {
       }
     }
 
-    // Refresh current data
-    await refresh();
-    return hotelDetails.value;
+    // Refresh current data without blocking
+    refresh();
+    return hotelDetails.value || null;
   };
 
   // Helper functions with computed properties for reactivity
   const getMainImage = computed(() => {
-    if (!hotelDetails.value?.data?.hotelImages) return null;
-    const images = hotelDetails.value.data.hotelImages;
+    const data = hotelDetails.value as HotelDetailResponse | null;
+    if (!data?.data?.hotelImages) return null;
+    const images = data.data.hotelImages;
     return images.find((img: any) => img.defaultImage)?.url || images[0]?.url || null;
   });
 
   const getAllImages = computed(() => {
-    if (!hotelDetails.value?.data?.hotelImages) return [];
-    return hotelDetails.value.data.hotelImages.map((img: any) => ({
+    const data = hotelDetails.value as HotelDetailResponse | null;
+    if (!data?.data?.hotelImages) return [];
+    return data.data.hotelImages.map((img: any) => ({
       url: img.url,
       urlHd: img.urlHd,
       caption: img.caption,
@@ -81,13 +74,15 @@ export const useHotelDetails = (hotelId: Ref<string> | string) => {
   });
 
   const getFacilities = computed(() => {
-    if (!hotelDetails.value?.data) return [];
-    return hotelDetails.value.data.hotelFacilities || [];
+    const data = hotelDetails.value as HotelDetailResponse | null;
+    if (!data?.data) return [];
+    return data.data.hotelFacilities || [];
   });
 
   const getRooms = computed(() => {
-    if (!hotelDetails.value?.data?.rooms) return [];
-    return hotelDetails.value.data.rooms.map((room: any) => ({
+    const data = hotelDetails.value as HotelDetailResponse | null;
+    if (!data?.data?.rooms) return [];
+    return data.data.rooms.map((room: any) => ({
       id: room.id,
       name: room.roomName,
       description: room.description,
@@ -103,30 +98,34 @@ export const useHotelDetails = (hotelId: Ref<string> | string) => {
   });
 
   const getCheckInOutTimes = computed(() => {
-    return hotelDetails.value?.data?.checkinCheckoutTimes || null;
+    const data = hotelDetails.value as HotelDetailResponse | null;
+    return data?.data?.checkinCheckoutTimes || null;
   });
 
   const getPolicies = computed(() => {
-    return hotelDetails.value?.data?.policies || [];
+    const data = hotelDetails.value as HotelDetailResponse | null;
+    return data?.data?.policies || [];
   });
 
   const getSentimentAnalysis = computed(() => {
-    return hotelDetails.value?.data?.sentiment_analysis || null;
+    const data = hotelDetails.value as HotelDetailResponse | null;
+    return data?.data?.sentiment_analysis || null;
   });
 
-  // Clear cache method using useAsyncData's built-in cache clearing
-  const clearCache = async (targetHotelId?: string) => {
+  // Clear cache method using useFetch's built-in cache clearing
+  const clearCache = (targetHotelId?: string) => {
     if (targetHotelId) {
       // Clear specific hotel's cache
-      await $fetch.raw(`/api/_nuxt/clear-cache?key=hotel-details-${targetHotelId}`).catch(() => {});
+      clearNuxtData(`hotel-details-${targetHotelId}`);
     } else {
       // Clear current hotel's cache and refresh
-      await refresh();
+      clearNuxtData(`hotel-details-${resolvedHotelId.value}`);
+      refresh();
     }
   };
 
-  const clearDetails = async () => {
-    await clearCache();
+  const clearDetails = () => {
+    clearCache();
   };
 
   return {

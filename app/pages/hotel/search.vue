@@ -42,8 +42,11 @@
 							<div class="results-header">
 								<div class="results-info">
 									<h2>{{ visibleHotelsCount }} Hotels Found in {{ searchParams.cityName }}</h2>
-									<p class="results-note">
+									<p class="results-note" v-if="!isRatesLoading">
 										Showing {{ visibleHotelsCount }} of {{ hotels?.data?.length || 0 }} hotels with available prices
+									</p>
+									<p class="results-note" v-else>
+										🔍 Loading prices for {{ hotels?.data?.length || 0 }} hotels...
 									</p>
 								</div>
 
@@ -73,7 +76,8 @@
 										countryCode: resolvedCountryCode,
 										city: searchParams.cityName
 									}"
-									:batch-price="hotelPricing.get(hotel.id)"
+									:batch-price="getHotelPrice(hotel.id)"
+									:suggested-price="getHotelSuggestedPrice(hotel.id)"
 									@view-details="viewHotelDetails"
 									@hotel-hidden="handleHotelHidden"
 								/>
@@ -129,13 +133,13 @@
 <script lang="ts" setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick, watch, computed } from 'vue';
 import { useHead, useRouter, useRoute } from 'nuxt/app';
-import type { HotelSearchParams } from '~/types/liteAPI/searchParams/search-params';
-import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
+import type { HotelListParams, HotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
+import type { HotelRatesParams } from '~/types/liteAPI/rates/hotels-rates';
 import HotelCard from '~/components/hotelCard.vue';
 import HotelCardSkeleton from '~/components/hotelCardSkeleton.vue';
 import HotelMapView from '~/components/HotelMapView.vue';
-import { useHotelSearch } from '~/composables/liteapi/data/hotels/useHotelSearch';
-import { useHotelRatesSearch } from '~/composables/liteapi/rates/useHotelRates';
+import { useHotelsList } from '~/composables/liteapi/data/hotels/useHotelsList';
+import { useManualHotelRates } from '~/composables/liteapi/rates/useHotelRates';
 
 
 // SEO and meta
@@ -151,17 +155,26 @@ const route = useRoute();
 // Reactive state
 const isLoading = ref(true);
 const error = ref('');
-const hotels = ref<{ data: LiteAPIHotelData[] } | null>(null);
+const hotels = ref<{ data: HotelData[] } | null>(null);
 const hiddenHotels = ref<Set<string>>(new Set());
 const searchCompleted = ref(false);
 const resolvedCountryCode = ref<string>('');
 
+// Hotel rates state
+const isRatesLoading = ref(false);
+const ratesError = ref('');
+const hotelPrices = ref<Map<string, {
+	retailRate: { amount: number; currency: string };
+	suggestedPrice?: { amount: number; currency: string; source?: string };
+}>>(new Map());
+
 // Search parameters
-const searchParams = reactive<HotelSearchParams>({
+const searchParams = reactive({
 	cityName: '',
 	checkin: '',
 	checkout: '',
 	adults: 2,
+	placeId: '',
 });
 
 // View toggle state
@@ -190,96 +203,96 @@ const handleHotelHidden = (hotelId: string) => {
 
 
 // Use the composables
-const { searchHotels: searchHotelsComposable } = useHotelSearch();
+const { searchHotels } = useHotelsList();
+const hotelRatesComposable = useManualHotelRates();
 
-// Initialize hotel rates composable for batch pricing
-const hotelRatesComposable = useHotelRatesSearch({
-	checkin: '',
-	checkout: '',
-	occupancies: [{ adults: 2 }],
-	currency: 'USD',
-	guestNationality: 'US'
-});
+// Function to get retail price for a specific hotel
+const getHotelPrice = (hotelId: string) => {
+	const prices = hotelPrices.value.get(hotelId);
+	return prices?.retailRate || null;
+};
 
+// Function to get suggested price for a specific hotel
+const getHotelSuggestedPrice = (hotelId: string) => {
+	const prices = hotelPrices.value.get(hotelId);
+	return prices?.suggestedPrice || null;
+};
 
-
-// Add hotel pricing data state
-const hotelPricing = ref<Map<string, any>>(new Map());
-
-// Batch fetch hotel rates for all hotels at once using new composable
-const batchFetchHotelRates = async (hotelIds: string[]) => {
-	if (!hotelIds || hotelIds.length === 0) {
-		console.log('⚠️ No hotel IDs provided for batch rate fetch');
+// Function to fetch rates for all hotels
+const fetchHotelRates = async () => {
+	if (!hotels.value?.data?.length || !searchParams.checkin || !searchParams.checkout) {
+		console.log('⚠️ Cannot fetch rates: missing hotels or dates');
 		return;
 	}
 
-	console.log('💰 Phase 2: Batch fetching rates for', hotelIds.length, 'hotels');
-	console.time('batch-rate-fetch');
+	console.log('🔍 Fetching rates for', hotels.value.data.length, 'hotels');
+	isRatesLoading.value = true;
+	ratesError.value = '';
 
-	// Update search parameters for batch fetch
-	hotelRatesComposable.updateSearchParams({
-		hotelIds,
-		checkin: searchParams.checkin,
-		checkout: searchParams.checkout,
-		currency: 'USD',
-		guestNationality: 'US',
-		countryCode: resolvedCountryCode.value || 'US',
-		occupancies: [{ adults: searchParams.adults }]
-	});
-
-	// Trigger search with new parameters
 	try {
+		// Create hotel IDs array from the hotel list
+		const hotelIds = hotels.value.data.map(hotel => hotel.id);
+
+		// Create rates request parameters
+		const ratesParams: HotelRatesParams = {
+			currency: 'USD',
+			guestNationality: 'US',
+			checkin: searchParams.checkin,
+			checkout: searchParams.checkout,
+			occupancies: [{ adults: searchParams.adults }],
+			hotelIds: hotelIds
+		};
+
+		console.log('📋 Rates request params:', ratesParams);
+
+		// Update the composable's search params and fetch rates
+		hotelRatesComposable.updateSearchParams(ratesParams);
 		await hotelRatesComposable.searchHotels();
-		console.log('🔍 Rates search completed. Response:', {
-			hasData: !!hotelRatesComposable.data.value,
-			dataStructure: hotelRatesComposable.data.value ? Object.keys(hotelRatesComposable.data.value) : null,
-			error: hotelRatesComposable.error.value
-		});
-	} catch (error) {
-		console.error('❌ Error during rates search:', error);
-		return;
-	}
 
-	// Extract pricing data from the new composable
-	if (hotelRatesComposable.data.value?.data) {
-		console.timeEnd('batch-rate-fetch');
-		console.log('✅ Batch rates fetched:', hotelRatesComposable.data.value.data.length, 'hotels with pricing');
+		// Process the rates response
+		if (hotelRatesComposable.data.value?.data) {
+			const ratesData = hotelRatesComposable.data.value.data;
+			console.log('✅ Received rates for', ratesData.length, 'hotels');
 
-		// Store individual hotel pricing for easy access using the built-in helper
-		hotelPricing.value.clear();
-		hotelRatesComposable.data.value.data.forEach((hotelData: any) => {
-			console.log('🏨 Processing hotel data:', {
-				hotelId: hotelData.hotelId,
-				hasRoomTypes: !!hotelData.roomTypes,
-				roomTypesLength: hotelData.roomTypes?.length || 0,
-				firstRoomType: hotelData.roomTypes?.[0]
+			// Clear previous prices
+			hotelPrices.value.clear();
+
+			// Extract minimum prices for each hotel
+			ratesData.forEach(hotelRate => {
+				const retailRate = hotelRatesComposable.getOfferRetailRate(hotelRate);
+				const suggestedRate = hotelRatesComposable.getSuggestedSellingPrice(hotelRate);
+
+				if (retailRate) {
+					hotelPrices.value.set(hotelRate.hotelId, {
+						retailRate: {
+							amount: retailRate.amount,
+							currency: retailRate.currency
+						},
+						suggestedPrice: suggestedRate ? {
+							amount: suggestedRate.amount,
+							currency: suggestedRate.currency,
+							source: suggestedRate.source
+						} : undefined
+					});
+					console.log('💰 Prices for hotel', hotelRate.hotelId, '- Retail:', retailRate.amount, '- Suggested:', suggestedRate?.amount || 'N/A');
+				}
 			});
 
-			// Extract minimum price from room types and rates
-			const minPrice = hotelData.roomTypes?.[0]?.rates?.[0]?.retailRate?.total?.[0];
-			if (minPrice) {
-				const priceData = {
-					amount: minPrice.amount,
-					currency: minPrice.currency
-				};
-				hotelPricing.value.set(hotelData.hotelId, priceData);
-				console.log(`💰 Hotel ${hotelData.hotelId}: $${minPrice.amount}`);
-			} else {
-				console.log(`❌ No pricing found for hotel ${hotelData.hotelId}`);
-			}
-		});
-
-		console.log('🎯 Total hotels with pricing:', hotelPricing.value.size);
-		console.log('🗺️ Hotel pricing map:', Object.fromEntries(hotelPricing.value));
-	} else {
-		console.log('❌ No rates data received from batch fetch');
+			console.log('📊 Total hotels with prices:', hotelPrices.value.size);
+		}
+	} catch (err: any) {
+		console.error('❌ Error fetching hotel rates:', err);
+		ratesError.value = err.message || 'Failed to fetch hotel rates';
+	} finally {
+		isRatesLoading.value = false;
 	}
 };
 
+
 // Search function
 const performSearch = async () => {
-	if (!searchParams.cityName || searchParams.cityName.trim() === '') {
-		error.value = 'Please enter a city name';
+	if ((!searchParams.cityName || searchParams.cityName.trim() === '') && (!searchParams.placeId || searchParams.placeId.trim() === '')) {
+		error.value = 'Please enter a city name or provide a place ID';
 		return;
 	}
 
@@ -294,40 +307,32 @@ const performSearch = async () => {
 	hiddenHotels.value.clear();
 
 	try {
-		// Use the new composable that handles city resolution + hotel search
-		const searchData = {
-			cityName: searchParams.cityName,
-			checkin: searchParams.checkin,
-			checkout: searchParams.checkout,
-			adults: searchParams.adults,
+		// Create search data with placeId for the hotels list API
+		const searchData: HotelListParams = {
+			placeId: searchParams.placeId,
 		};
 
-		console.log('🔍 Searching hotels with data:', searchData);
-		console.log('🔍 Search params object:', searchParams);
-		const response = await searchHotelsComposable(searchData);
+		console.log('🔍 Searching hotels with placeID:', searchData);
+		const response = await searchHotels(searchData);
 		console.log('📦 Hotels API response received:', response);
-		console.log('📊 Response type:', typeof response);
-		console.log('📊 Response keys:', Object.keys(response || {}));
 
-		// Handle LiteAPI response directly without transformation
+		// Handle LiteAPI response directly
 		if (response && response.data && Array.isArray(response.data)) {
 			console.log('🏨 Found hotels:', response.data.length);
 			hotels.value = { data: response.data };
 
-			// We'll use a default country code for now since the response might not include it
-			// The backend search should have resolved this, but we'll set a fallback
+			// Set default country code if not available
 			if (!resolvedCountryCode.value) {
 				resolvedCountryCode.value = 'US'; // Default fallback
-				console.log('⚠️ Using fallback country code:', resolvedCountryCode.value);
 			}
 
-			// Phase 2: Batch fetch rates for all hotels at once
-			const hotelIds = response.data.map((hotel: LiteAPIHotelData) => hotel.id);
-			console.log('💰 Starting batch rate fetch for', hotelIds.length, 'hotels');
-			await batchFetchHotelRates(hotelIds);
+			console.log('✅ Hotels loaded successfully:', response.data.length, 'hotels');
+
+			// Fetch rates for the hotels after getting the hotel list
+			await fetchHotelRates();
 		} else {
 			hotels.value = { data: [] };
-			console.log('❌ No hotels in response, structure:', typeof response, Object.keys(response || {}));
+			console.log('❌ No hotels in response');
 		}
 
 		searchCompleted.value = true;
@@ -343,7 +348,7 @@ const performSearch = async () => {
 // View hotel details - opens in new tab
 const viewHotelDetails = (hotelId: string) => {
 	// Find the hotel to get its name
-	const hotel = hotels.value?.data.find((h: LiteAPIHotelData) => h.id === hotelId);
+	const hotel = hotels.value?.data.find((h: HotelData) => h.id === hotelId);
 	const hotelName = hotel?.name
 		? hotel.name
 				.toLowerCase()
@@ -449,8 +454,10 @@ const initializeSearchFromQuery = () => {
 
 	console.log('🔄 Search Page: Initializing search from query:', query);
 
-	// Restore search parameters from query (ignore timestamp 't' parameter used for cache busting)
-	if (query.city) {
+	// Restore search parameters from query (handle both old 'city' and new 'destination' parameters)
+	if (query.destination) {
+		searchParams.cityName = query.destination as string;
+	} else if (query.city) {
 		searchParams.cityName = query.city as string;
 	}
 
@@ -463,19 +470,34 @@ const initializeSearchFromQuery = () => {
 		searchParams.adults = parseInt(query.adults as string) || 2;
 	}
 
+	// Store placeID if available
+	if (query.placeID) {
+		searchParams.placeId = query.placeID as string;
+		console.log('🗺️ Search Page: Place ID received:', searchParams.placeId);
+	}
+
+	// Store children count if available
+	let childrenCount = 0;
+	if (query.children) {
+		childrenCount = parseInt(query.children as string) || 0;
+		console.log('👶 Search Page: Children count:', childrenCount);
+	}
+
 	// Store country code if available
 	if (query.countryCode) {
 		resolvedCountryCode.value = query.countryCode as string;
 	}
 
 	// If we have the minimum required parameters, automatically search
-	if (searchParams.cityName && searchParams.checkin && searchParams.checkout) {
+	if ((searchParams.cityName || searchParams.placeId) && searchParams.checkin && searchParams.checkout) {
 		console.log('✅ Search Page: Auto-searching with query parameters');
 		console.log('🔍 Search Page: Search params:', {
 			cityName: searchParams.cityName,
 			checkin: searchParams.checkin,
 			checkout: searchParams.checkout,
 			adults: searchParams.adults,
+			children: childrenCount,
+			placeID: searchParams.placeId,
 			countryCode: resolvedCountryCode.value,
 		});
 		performSearch();
@@ -501,11 +523,11 @@ watch(() => route.query, (newQuery, oldQuery) => {
 	console.log('🔍 Old query:', oldQuery);
 	console.log('🔍 New query:', newQuery);
 
-	// Check if important search parameters have changed
-	const importantParams = ['city', 'checkin', 'checkout', 'adults'];
+	// Check if important search parameters have changed (handle both old and new parameter names)
+	const importantParams = ['city', 'destination', 'checkin', 'checkout', 'adults', 'children', 'placeID'];
 	const hasChanged = importantParams.some(param => newQuery[param] !== oldQuery?.[param]);
 
-	if (hasChanged && newQuery.city) {
+	if (hasChanged && (newQuery.destination || newQuery.city)) {
 		console.log('✅ Search Page: Important parameters changed, re-initializing search');
 		initializeSearchFromQuery();
 	}

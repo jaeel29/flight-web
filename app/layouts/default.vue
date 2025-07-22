@@ -9,6 +9,7 @@
 <script lang="ts" setup>
 import Footer from '~/components/layout/footer.vue';
 import HeaderHome from '~/components/layout/headerHome.vue';
+import HeaderSearch from '~/components/layout/headerSearch.vue';
 </script>
 
 <style scoped>

@@ -1,6 +1,11 @@
 // LiteAPI Hotel Reviews Response Types
 // Based on https://docs.liteapi.travel/reference/get_data-hotels-reviews
 
+export interface HotelReviewsResponse {
+  data: HotelReview[];
+  total: number;
+}
+
 export interface HotelReview {
   // Core review information (most important)
   averageScore: number;
@@ -19,7 +24,3 @@ export interface HotelReview {
   source: string;
 }
 
-export interface HotelReviewsResponse {
-  data: HotelReview[];
-  total: number;
-}

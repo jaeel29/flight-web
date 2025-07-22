@@ -1,18 +1,34 @@
 // Request Interface
-export interface Occupancy {
-  adults: number;
-  children?: number;
-}
 
-export interface HotelRatesRequest {
-  hotelIds?: string[];
-  currency?: string;
-  guestNationality?: string;
+
+// Base interface with all possible fields
+interface BaseHotelRatesParams {
+  // Mandatory fields
+  currency: string;
+  guestNationality: string;
   checkin: string; // YYYY-MM-DD
   checkout: string; // YYYY-MM-DD
-  countryCode?: string;
   occupancies: Occupancy[];
+
+  // Optional search parameters - at least one must be provided
+  hotelIds?: string[];
+  countryCode?: string;
+  placeId?: string;
+  latitude?: number;
+  longitude?: number;
+  lastUpdatedAt?: string;
+  iataCode?: string;
 }
+
+// Union types ensuring at least one search parameter is required
+export type HotelRatesParams = BaseHotelRatesParams & (
+  | { hotelIds: string[] }
+  | { countryCode: string }
+  | { placeId: string }
+  | { latitude: number; longitude: number }
+  | { lastUpdatedAt: string }
+  | { iataCode: string }
+);
 
 // Main Response Interface
 export interface HotelRatesResponse {
@@ -21,6 +37,11 @@ export interface HotelRatesResponse {
   sandbox: boolean;
   weather: WeatherData[];
   sessionId?: string;
+}
+
+export interface Occupancy {
+  adults?: number;
+  children?: number[]; // Array of children ages
 }
 
 // Core Hotel Data Structures
