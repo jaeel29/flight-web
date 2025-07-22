@@ -1,4 +1,4 @@
-import { PrebookResponse } from "~/types/liteAPI/booking/make/prebook"
+import type { PrebookResponse } from "~/types/liteAPI/booking/make/prebook"
 
 export default defineEventHandler(async (event) => {
   try {

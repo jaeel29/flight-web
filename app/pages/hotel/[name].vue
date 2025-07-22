@@ -190,10 +190,10 @@
 
 <script lang="ts" setup>
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
-import { useHead, useRoute, useRouter, navigateTo, useFetch } from '#imports';
-import { useHotelDetails } from '~/composables/liteapi';
+import { useHead, useRoute, useRouter, navigateTo, useFetch } from 'nuxt/app';
+import { useHotelDetails } from '~/composables/liteapi/data/hotels/useHotelDetails';
 import { useHotelRates } from '~/composables/liteapi/rates/useHotelRates';
-import { useHotelReviews } from '~/composables/liteapi';
+import { useHotelReviews } from '~/composables/liteapi/data/hotels/useHotelReviews';
 import type { HotelData } from '~/types/liteAPI/rates/hotels-rates';
 import ImageCarousel from '~/components/ImageCarousel.vue';
 import HotelDetailsSkeleton from '~/components/HotelDetailsSkeleton.vue';

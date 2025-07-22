@@ -1,5 +1,6 @@
-import type { MinimumRateHotelsResponse } from '~/types/liteAPI/search/minimum-hotels-rates';
-import { ref, readonly } from 'vue';
+import { readonly, ref } from 'vue';
+
+import type { MinimumRateHotelsResponse } from '~/types/liteAPI/rates/minimum-hotels-rates';
 
 export interface MinimumRatesRequest {
   currency?: string;
@@ -64,7 +65,7 @@ export const useMinimumRates = () => {
 
   const getHotelsPriceRange = (minPrice: number, maxPrice: number) => {
     if (!minimumRates.value?.data) return [];
-    return minimumRates.value.data.filter(hotel => 
+    return minimumRates.value.data.filter(hotel =>
       hotel.price >= minPrice && hotel.price <= maxPrice
     );
   };
@@ -79,14 +80,14 @@ export const useMinimumRates = () => {
   const sortBySuggestedPrice = (ascending: boolean = true) => {
     if (!minimumRates.value?.data) return [];
     return [...minimumRates.value.data].sort((a, b) => {
-      return ascending ? a.suggestedSellingPrice - b.suggestedSellingPrice : 
+      return ascending ? a.suggestedSellingPrice - b.suggestedSellingPrice :
                         b.suggestedSellingPrice - a.suggestedSellingPrice;
     });
   };
 
   const getAveragePrice = (): number => {
     if (!minimumRates.value?.data || minimumRates.value.data.length === 0) return 0;
-    
+
     const totalPrice = minimumRates.value.data.reduce((sum, hotel) => sum + hotel.price, 0);
     return Math.round((totalPrice / minimumRates.value.data.length) * 100) / 100;
   };

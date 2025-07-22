@@ -8,17 +8,17 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
   const hotelId = getRouterParam(event, 'id');
 
-  // Check cache first
-  const cached = hotelCache.get(hotelId);
-  if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-    return cached.data;
-  }
-
   if (!hotelId) {
     throw createError({
       statusCode: 400,
       statusMessage: 'Hotel ID is required',
     });
+  }
+
+  // Check cache first
+  const cached = hotelCache.get(hotelId);
+  if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+    return cached.data;
   }
 
   // Validate API key
@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
 
   try {
     console.log('🚀 Server: Fetching hotel details with PRIORITY for ID:', hotelId);
-    
+
     // Make request to liteAPI hotel details endpoint with aggressive timeout configuration
     const response = await $fetch<{ data: any }>(`${config.liteApiBaseUrl}/data/hotel`, {
       method: 'GET',

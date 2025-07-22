@@ -1,6 +1,10 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
 	compatibilityDate: '2024-11-01',
+	future: {
+		compatibilityVersion: 4,
+	},
+	srcDir: 'app/',
 	devtools: { enabled: false },
 	modules: ['@nuxt/icon', '@vueuse/nuxt', '@nuxt/image', '@pinia/nuxt', '@vueuse/motion/nuxt', 'nuxt-mapbox'],
 
@@ -39,7 +43,7 @@ export default defineNuxtConfig({
 	},
 
 	pinia: {
-		autoImports: ['defineStore', 'storeToRefs'], // Optional: Enables auto-imports for Pinia
+		storesDirs: ['./stores/**'],
 	},
 	css: [
 		'~/assets/css/reset.css',
@@ -54,19 +58,19 @@ export default defineNuxtConfig({
 		customCollections: [
 			{
 				prefix: 'illus',
-				dir: './assets/illustrations',
+				dir: './app/assets/illustrations',
 			},
 			{
 				prefix: 'icons',
-				dir: './assets/icons',
+				dir: './app/assets/icons',
 			},
 			{
 				prefix: 'main',
-				dir: './assets/icons/main',
+				dir: './app/assets/icons/main',
 			},
 			{
 				prefix: 'airline',
-				dir: './assets/icons/airlines',
+				dir: './app/assets/icons/airlines',
 			},
 		],
 	},

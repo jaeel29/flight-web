@@ -1,4 +1,4 @@
-import type { MinimumRateHotelsResponse } from '~/types/liteAPI/search/minimum-hotels-rates';
+import type { MinimumRateHotelsResponse } from '~/types/liteAPI/rates/minimum-hotels-rates';
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();

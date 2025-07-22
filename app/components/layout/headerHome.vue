@@ -26,7 +26,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute } from 'nuxt/app';
 import { useTheme } from '~/composables/useTheme';
 
 const { theme, toggleTheme } = useTheme();

@@ -65,7 +65,7 @@
 											<!-- Search results -->
 											<div v-if="placesSearchQuery" class="search-results">
 												<div v-if="placesLoading" class="places-loading">
-													<Icon name="icons:clock" size="16" />
+													<Icon name="icons:clock" size="16" mode="svg" />
 													Searching places...
 												</div>
 												<ul v-else-if="places?.data?.length" class="places-list">
@@ -77,14 +77,14 @@
 														class="place-item"
 													>
 														<div class="place-main">
-															<Icon name="icons:location" size="16" />
+															<Icon name="icons:location" size="16" mode="svg" />
 															<span class="place-name">{{ place.displayName }}</span>
 														</div>
 														<div class="place-address">{{ place.formattedAddress }}</div>
 													</li>
 												</ul>
 												<div v-else-if="!placesLoading && placesSearchQuery" class="places-no-results">
-													<Icon name="icons:location" size="16" />
+													<Icon name="icons:location" size="16" mode="svg" />
 													No places found for "{{ placesSearchQuery }}"
 												</div>
 											</div>
@@ -92,7 +92,7 @@
 											<!-- Placeholder content during typing transition to prevent flickering -->
 											<div v-else-if="searchParams.cityName?.trim() && !placesSearchQuery" class="places-typing">
 												<div class="places-loading">
-													<Icon name="icons:clock" size="16" />
+													<Icon name="icons:clock" size="16" mode="svg" />
 													Searching places...
 												</div>
 											</div>
@@ -138,7 +138,7 @@
 
 <script lang="ts" setup>
 import { ref, reactive, onMounted } from 'vue';
-import { useHead, useRouter, useRoute, navigateTo, definePageMeta } from '#imports';
+import { useHead, useRouter, useRoute, navigateTo } from 'nuxt/app';
 import type { HotelSearchParams } from '~/types/liteAPI/searchParams/search-params';
 import type { PassengersType } from '~/types/search';
 import Button from '~/components/ui/button.vue';
@@ -850,14 +850,14 @@ onMounted(() => {
 
 						.places-list {
 							list-style: none;
-							padding: 8px 0;
+							padding: 8px;
 							margin: 0;
 
 							.place-item {
 								padding: 12px 16px;
 								cursor: pointer;
 								transition: background-color 0.2s ease;
-								border-bottom: 1px solid var(--neutral-200);
+								border-radius: 8px;
 
 								&:last-child {
 									border-bottom: none;

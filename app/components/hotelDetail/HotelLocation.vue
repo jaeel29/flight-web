@@ -5,8 +5,6 @@
 			<div class="location-info">
 				<h3>Address</h3>
 				<p>{{ hotel.address }}, {{ hotel.city }}, {{ hotel.country }}</p>
-				<p v-if="hotel.zip_code">Zip Code: {{ hotel.zip_code }}</p>
-				<p v-if="hotel.distance">Distance: {{ hotel.distance }}km from center</p>
 			</div>
 			<div class="map-placeholder">
 				<p>Map integration coming soon</p>
@@ -16,11 +14,11 @@
 </template>
 
 <script lang="ts" setup>
-import type { Hotel } from '~/composables/useHotels';
+import type { HotelDetailData } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
 
 // Props
 interface Props {
-	hotel: Hotel;
+	hotel: HotelDetailData;
 }
 
 const props = defineProps<Props>();

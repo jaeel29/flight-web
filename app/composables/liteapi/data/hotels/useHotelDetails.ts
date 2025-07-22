@@ -1,4 +1,4 @@
-import { useAsyncData } from '#imports';
+import { useAsyncData } from 'nuxt/app';
 import { computed, readonly, type Ref } from 'vue';
 import type { HotelDetailResponse } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
 

@@ -297,7 +297,7 @@
 <script lang="ts" setup>
 // =========================== IMPORTS ===========================
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'nuxt/app'
 import Button from '~/components/ui/button.vue'
 import Input from '~/components/input.vue'
 import { usePrebook } from '~/composables/liteapi/booking/usePrebook'

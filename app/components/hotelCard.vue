@@ -62,7 +62,7 @@
 <script lang="ts" setup>
 import { ref, onMounted, computed, watch } from 'vue';
 import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
-import { useHotelRates } from '~/composables/liteapi';
+import { useHotelRates } from '~/composables/liteapi/rates/useHotelRates';
 import type { HotelRatesRequest, PriceAmount } from '~/types/liteAPI/rates/hotels-rates';
 
 // Props

@@ -128,12 +128,15 @@
 
 <script lang="ts" setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick, watch, computed } from 'vue';
-import { useHead, useRouter, useRoute } from '#imports';
+import { useHead, useRouter, useRoute } from 'nuxt/app';
 import type { HotelSearchParams } from '~/types/liteAPI/searchParams/search-params';
 import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
 import HotelCard from '~/components/hotelCard.vue';
 import HotelCardSkeleton from '~/components/hotelCardSkeleton.vue';
 import HotelMapView from '~/components/HotelMapView.vue';
+import { useHotelSearch } from '~/composables/liteapi/data/hotels/useHotelSearch';
+import { useHotelRatesSearch } from '~/composables/liteapi/rates/useHotelRates';
+
 
 // SEO and meta
 useHead({
@@ -185,9 +188,6 @@ const handleHotelHidden = (hotelId: string) => {
 	console.log(`Hotel ${hotelId} hidden due to no price. Visible hotels: ${visibleHotelsCount.value}`);
 };
 
-// Import the new hotel search composable and rates composable
-import { useHotelSearch } from '~/composables/liteapi/data/hotels/useHotelSearch';
-import { useHotelRatesSearch } from '~/composables/liteapi/rates/useHotelRates';
 
 // Use the composables
 const { searchHotels: searchHotelsComposable } = useHotelSearch();
@@ -247,7 +247,7 @@ const batchFetchHotelRates = async (hotelIds: string[]) => {
 
 		// Store individual hotel pricing for easy access using the built-in helper
 		hotelPricing.value.clear();
-		hotelRatesComposable.data.value.data.forEach(hotelData => {
+		hotelRatesComposable.data.value.data.forEach((hotelData: any) => {
 			console.log('🏨 Processing hotel data:', {
 				hotelId: hotelData.hotelId,
 				hasRoomTypes: !!hotelData.roomTypes,
@@ -322,7 +322,7 @@ const performSearch = async () => {
 			}
 
 			// Phase 2: Batch fetch rates for all hotels at once
-			const hotelIds = response.data.map(hotel => hotel.id);
+			const hotelIds = response.data.map((hotel: LiteAPIHotelData) => hotel.id);
 			console.log('💰 Starting batch rate fetch for', hotelIds.length, 'hotels');
 			await batchFetchHotelRates(hotelIds);
 		} else {
@@ -343,7 +343,7 @@ const performSearch = async () => {
 // View hotel details - opens in new tab
 const viewHotelDetails = (hotelId: string) => {
 	// Find the hotel to get its name
-	const hotel = hotels.value?.data.find((h) => h.id === hotelId);
+	const hotel = hotels.value?.data.find((h: LiteAPIHotelData) => h.id === hotelId);
 	const hotelName = hotel?.name
 		? hotel.name
 				.toLowerCase()
