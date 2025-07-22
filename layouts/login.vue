@@ -5,7 +5,7 @@
 </template>
 
 <script lang="ts" setup>
-import HeaderHome from '~/components/headerHome.vue';
+import HeaderHome from '~/components/layout/headerHome.vue';
 </script>
 
 <style scoped>

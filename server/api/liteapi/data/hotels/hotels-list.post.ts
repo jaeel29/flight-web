@@ -1,4 +1,4 @@
-// server/api/liteapi/data/hotels/search.post.ts
+// server/api/liteapi/data/hotels/hotels-list.post.ts
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig();
@@ -6,37 +6,65 @@ export default defineEventHandler(async (event) => {
 
   console.log('📨 Server: Received search request:', JSON.stringify(body, null, 2));
 
-  // Extract required fields
+  // Extract search parameters
   const {
     cityName,
     countryCode,
+    latitude,
+    longitude,
+    placeId,
+    iataCode,
+    lastUpdatedAt,
     checkin,
     checkout,
     adults = 2,
     currency = 'USD',
-    guestNationality = 'US'
+    guestNationality = 'US',
+    limit,
+    offset
   } = body;
 
-  // Validate required fields
-  if (!cityName) {
+  // Build query parameters for LiteAPI
+  const queryParams: Record<string, any> = {};
+
+  // Determine search method and validate
+  if (countryCode) {
+    queryParams.countryCode = countryCode;
+    if (cityName) {
+      queryParams.cityName = cityName;
+    }
+  } else if (latitude && longitude) {
+    queryParams.latitude = latitude;
+    queryParams.longitude = longitude;
+  } else if (placeId) {
+    queryParams.placeId = placeId;
+  } else if (iataCode) {
+    queryParams.iataCode = iataCode;
+  } else if (cityName) {
+    // Fallback to cityName search (may require countryCode resolution)
+    queryParams.cityName = cityName;
+    if (!countryCode) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'countryCode is required when searching by cityName. Use the places endpoint to resolve city to country code first.',
+      });
+    }
+  } else {
     throw createError({
       statusCode: 400,
-      statusMessage: 'cityName is required',
+      statusMessage: 'At least one search parameter is required: countryCode, latitude/longitude, placeId, iataCode, or cityName with countryCode',
     });
   }
 
-  if (!countryCode) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'countryCode is required. Use the places endpoint to resolve city to country code first.',
-    });
+  // Add optional parameters
+  if (lastUpdatedAt) {
+    queryParams.lastUpdatedAt = lastUpdatedAt;
   }
-
-  if (!checkin || !checkout) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'Check-in and check-out dates are required',
-    });
+  if (limit) {
+    queryParams.limit = limit;
+  }
+  if (offset) {
+    queryParams.offset = offset;
   }
 
   // Get API key and validate it first
@@ -51,32 +79,20 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  console.log('🔍 Search parameters:', {
-    cityName,
-    countryCode,
-    checkin,
-    checkout,
-    adults,
-    currency,
-    guestNationality
-  });
-
-  console.log('🚀 Step 1: Getting hotels from liteAPI hotels endpoint');
+  console.log('🔍 Search parameters:', queryParams);
+  console.log('🚀 Getting hotels from liteAPI hotels endpoint');
   console.log('🌐 Hotels URL:', hotelsUrl);
   console.log('🔑 Using API key:', apiKey.substring(0, 20) + '...');
 
   try {
-    // Step 1: Get hotels from liteAPI hotels endpoint
+    // Get hotels from liteAPI hotels endpoint
     const hotelsResponse = await $fetch(hotelsUrl, {
       method: 'GET',
       headers: {
         'X-API-Key': apiKey,
         'accept': 'application/json',
       },
-      query: {
-        countryCode,
-        cityName
-      },
+      query: queryParams,
       timeout: 30000, // 30 seconds timeout
       retry: 2, // Retry 2 times on failure
       retryDelay: 1000, // 1 second delay between retries
@@ -90,24 +106,34 @@ export default defineEventHandler(async (event) => {
 
     // Log the actual response structure for debugging
     if (hotelsResponse) {
-      console.log('📄 Response structure:', JSON.stringify(hotelsResponse, null, 2));
+      console.log('📄 Response structure sample:', JSON.stringify({
+        ...hotelsResponse,
+        data: hotelsResponse.data ? `Array[${hotelsResponse.data.length}]` : hotelsResponse.data
+      }, null, 2));
     }
 
     // Handle different response formats from the hotels API
     let hotels = [];
+    let hotelIds = [];
+    let total = 0;
 
-    if (hotelsResponse && hotelsResponse.data && Array.isArray(hotelsResponse.data.hotels)) {
-      hotels = hotelsResponse.data.hotels;
+    if (hotelsResponse && hotelsResponse.data && Array.isArray(hotelsResponse.data)) {
+      hotels = hotelsResponse.data;
+      hotelIds = hotelsResponse.hotelIds || hotels.map((hotel: any) => hotel.id);
+      total = hotelsResponse.total || hotels.length;
     } else if (hotelsResponse && Array.isArray(hotelsResponse.hotels)) {
       hotels = hotelsResponse.hotels;
-    } else if (hotelsResponse && Array.isArray(hotelsResponse.data)) {
-      hotels = hotelsResponse.data;
+      hotelIds = hotels.map((hotel: any) => hotel.id);
+      total = hotels.length;
     } else if (hotelsResponse && Array.isArray(hotelsResponse)) {
       hotels = hotelsResponse;
+      hotelIds = hotels.map((hotel: any) => hotel.id);
+      total = hotels.length;
     } else {
       console.log('❌ Unexpected response format from hotels API');
       return {
         data: [],
+        hotelIds: [],
         total: 0,
       };
     }
@@ -118,24 +144,28 @@ export default defineEventHandler(async (event) => {
       console.log('❌ No hotels found in response');
       return {
         data: [],
+        hotelIds: [],
         total: 0,
       };
     }
 
-    // Return the raw liteAPI response format
+    // Return the LiteAPI response format
     console.log('✅ Server: Returning liteAPI response format');
-
     console.log('📊 Server: Returning response:', {
       totalHotels: hotels.length,
+      hotelIdsCount: hotelIds.length,
+      total: total,
       firstHotel: hotels[0]?.name || 'None'
     });
 
     return {
-      data: hotels
+      data: hotels,
+      hotelIds: hotelIds,
+      total: total
     };
 
   } catch (error: any) {
-    console.error('💥 liteAPI rates error details:', {
+    console.error('💥 liteAPI hotels error details:', {
       message: error.message,
       status: error.status,
       statusCode: error.statusCode,
@@ -150,7 +180,7 @@ export default defineEventHandler(async (event) => {
       console.error('⏱️ Request timeout - liteAPI took too long to respond');
       throw createError({
         statusCode: 504,
-        statusMessage: 'The hotel search is taking longer than expected. Please try again with a different city or check your search criteria.',
+        statusMessage: 'The hotel search is taking longer than expected. Please try again with different search criteria.',
       });
     }
 
@@ -167,7 +197,7 @@ export default defineEventHandler(async (event) => {
       console.error('❌ Bad request - check parameters');
       throw createError({
         statusCode: 400,
-        statusMessage: `liteAPI error: ${error.message || 'Invalid search parameters'}. Check city name and country code.`,
+        statusMessage: `liteAPI error: ${error.message || 'Invalid search parameters'}. Check your search criteria.`,
       });
     }
 
@@ -191,7 +221,7 @@ export default defineEventHandler(async (event) => {
     console.error('🚨 Unexpected error occurred');
     throw createError({
       statusCode: error.status || error.statusCode || 500,
-      statusMessage: error.message || 'Failed to search hotel rates',
+      statusMessage: error.message || 'Failed to search hotels',
     });
   }
 });

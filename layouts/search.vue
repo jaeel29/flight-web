@@ -6,8 +6,8 @@
 </template>
 
 <script lang="ts" setup>
-import HeaderHome from '~/components/headerHome.vue';
-import HeaderSearch from '~/components/headerSearch.vue';
+import HeaderHome from '~/components/layout/headerHome.vue';
+import HeaderSearch from '~/components/layout/headerSearch.vue';
 </script>
 
 <style scoped>

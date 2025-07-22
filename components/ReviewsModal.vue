@@ -115,7 +115,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import Modal from '~/components/modal.vue'
+import Modal from '~/components/ui/modal.vue'
 
 interface Props {
 	modelValue: boolean

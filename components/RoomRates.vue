@@ -227,7 +227,7 @@
 <script lang="ts" setup>
 import { ref } from 'vue';
 import type { HotelData, Rate, RoomType } from '~/types/liteAPI/rates/hotels-rates';
-import Button from '~/components/button.vue';
+import Button from '~/components/ui/button.vue';
 import RoomRatesSkeleton from '~/components/RoomRatesSkeleton.vue';
 import { formatCurrency, calculateNights } from '~/utils/booking';
 

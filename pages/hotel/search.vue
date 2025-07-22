@@ -129,8 +129,8 @@
 <script lang="ts" setup>
 import { ref, reactive, onMounted, onUnmounted, nextTick, watch, computed } from 'vue';
 import { useHead, useRouter, useRoute } from '#imports';
-import type { HotelSearchParams } from '~/types/liteAPI/search-params';
-import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/list-hotels';
+import type { HotelSearchParams } from '~/types/liteAPI/searchParams/search-params';
+import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
 import HotelCard from '~/components/hotelCard.vue';
 import HotelCardSkeleton from '~/components/hotelCardSkeleton.vue';
 import HotelMapView from '~/components/HotelMapView.vue';
@@ -146,7 +146,7 @@ const router = useRouter();
 const route = useRoute();
 
 // Reactive state
-const isLoading = ref(false);
+const isLoading = ref(true);
 const error = ref('');
 const hotels = ref<{ data: LiteAPIHotelData[] } | null>(null);
 const hiddenHotels = ref<Set<string>>(new Set());
@@ -174,61 +174,6 @@ const viewToggleBackgroundStyle = ref({
 	opacity: '1',
 });
 
-// City to country mapping - DEPRECATED: Backend now dynamically resolves country codes
-// const cityToCountry: Record<string, string> = {
-// 	paris: 'FR',
-// 	london: 'GB',
-// 	'new york': 'US',
-// 	tokyo: 'JP',
-// 	sydney: 'AU',
-// 	dubai: 'AE',
-// 	barcelona: 'ES',
-// 	rome: 'IT',
-// 	berlin: 'DE',
-// 	amsterdam: 'NL',
-// 	madrid: 'ES',
-// 	lisbon: 'PT',
-// 	vienna: 'AT',
-// 	prague: 'CZ',
-// 	istanbul: 'TR',
-// 	moscow: 'RU',
-// 	bangkok: 'TH',
-// 	singapore: 'SG',
-// 	'hong kong': 'HK',
-// 	seoul: 'KR',
-// 	mumbai: 'IN',
-// 	delhi: 'IN',
-// 	cairo: 'EG',
-// 	marrakech: 'MA',
-//	'cape town': 'ZA',
-//	'rio de janeiro': 'BR',
-//	'buenos aires': 'AR',
-//	'mexico city': 'MX',
-//	toronto: 'CA',
-//	vancouver: 'CA',
-//	melbourne: 'AU',
-//	athens: 'GR',
-//	stockholm: 'SE',
-//	copenhagen: 'DK',
-//	helsinki: 'FI',
-//	oslo: 'NO',
-//	zurich: 'CH',
-//	brussels: 'BE',
-//	dublin: 'IE',
-//	edinburgh: 'GB',
-//	florence: 'IT',
-//	venice: 'IT',
-//	milan: 'IT',
-//	naples: 'IT',
-//	nice: 'FR',
-//	lyon: 'FR',
-//	marseille: 'FR',
-//	cologne: 'DE',
-//	munich: 'DE',
-//	hamburg: 'DE',
-//	frankfurt: 'DE',
-// };
-
 // Computed property for visible hotels count
 const visibleHotelsCount = computed(() => {
 	return (hotels.value?.data?.length || 0) - hiddenHotels.value.size;
@@ -255,6 +200,8 @@ const hotelRatesComposable = useHotelRatesSearch({
 	currency: 'USD',
 	guestNationality: 'US'
 });
+
+
 
 // Add hotel pricing data state
 const hotelPricing = ref<Map<string, any>>(new Map());

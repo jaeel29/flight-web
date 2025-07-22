@@ -1,5 +1,5 @@
+import type { LiteAPIHotelsResponse } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
 import { ref } from 'vue';
-import type { LiteAPIHotelsResponse } from '~/types/liteAPI/hotel-data/hotels/list-hotels';
 
 export const useHotelSearch = () => {
   const isLoading = ref(false);
@@ -25,7 +25,7 @@ export const useHotelSearch = () => {
 
     try {
       console.log('🔍 Step 1: Resolving city to country code...');
-      
+
       // Step 1: Resolve city to country code using places endpoint
       const placesResponse = await $fetch<any>('/api/liteapi/data/places', {
         method: 'GET',
@@ -40,9 +40,9 @@ export const useHotelSearch = () => {
       }
 
       console.log(`✅ Resolved "${params.cityName}" to country: ${placesResponse.countryCode}`);
-      
+
       console.log('🏨 Step 2: Searching hotels...');
-      
+
       // Step 2: Search hotels with resolved country code
       const hotelSearchParams = {
         cityName: params.cityName,
@@ -55,13 +55,13 @@ export const useHotelSearch = () => {
         limit: params.limit || 20
       };
 
-      const hotelsResponse = await $fetch<LiteAPIHotelsResponse>('/api/liteapi/data/hotels/search', {
+      const hotelsResponse = await $fetch<LiteAPIHotelsResponse>('/api/liteapi/data/hotels/list-hotels', {
         method: 'POST',
         body: hotelSearchParams
       });
 
       console.log(`✅ Found ${hotelsResponse.data?.length || 0} hotels`);
-      
+
       return hotelsResponse;
 
     } catch (err: any) {
@@ -89,8 +89,8 @@ export const useHotelSearch = () => {
 
     try {
       console.log('🏨 Searching hotels with known country code...');
-      
-      const response = await $fetch<LiteAPIHotelsResponse>('/api/liteapi/data/hotels/search', {
+
+      const response = await $fetch<LiteAPIHotelsResponse>('/api/liteapi/data/hotels/list-hotels', {
         method: 'POST',
         body: {
           cityName: params.cityName,

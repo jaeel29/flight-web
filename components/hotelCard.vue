@@ -61,7 +61,7 @@
 
 <script lang="ts" setup>
 import { ref, onMounted, computed, watch } from 'vue';
-import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/list-hotels';
+import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
 import { useHotelRates } from '~/composables/liteapi';
 import type { HotelRatesRequest, PriceAmount } from '~/types/liteAPI/rates/hotels-rates';
 
@@ -129,7 +129,8 @@ const displayPrice = computed(() => {
 const shouldShowHotel = computed(() => {
 	// Only show hotels that have actual pricing (either batch price or individual price)
 	// Hide hotels that would show "View rates" placeholder
-	return displayPrice.value !== null;
+	// return displayPrice.value !== null;
+	return true;
 });
 
 // Methods

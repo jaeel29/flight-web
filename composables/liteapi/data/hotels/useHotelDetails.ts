@@ -1,3 +1,4 @@
+import { useAsyncData } from '#imports';
 import { computed, readonly, type Ref } from 'vue';
 import type { HotelDetailResponse } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
 

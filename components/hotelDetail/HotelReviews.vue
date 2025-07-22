@@ -77,7 +77,7 @@
 
 <script lang="ts" setup>
 import { computed } from 'vue';
-import Button from '~/components/button.vue';
+import Button from '~/components/ui/button.vue';
 
 // Props
 interface Props {

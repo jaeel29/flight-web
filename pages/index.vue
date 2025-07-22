@@ -29,13 +29,75 @@
 							<div class="search-inputs" @keydown.enter="handleSearch">
 								<div class="input-group">
 									<!-- <label>Destination</label> -->
-									<input
-										type="text"
-										v-model="searchParams.cityName"
-										placeholder="Where are you going?"
-										class="input-base"
-										@keydown.enter="handleSearch"
-									/>
+									<div class="destination-input-wrapper">
+										<input
+											type="text"
+											v-model="searchParams.cityName"
+											placeholder="Where are you going?"
+											class="input-base destination-input"
+											@keydown.enter="handleSearch"
+											@input="handleCityInput"
+											@focus="showDropdownOnFocus"
+											@keydown="handleKeydown"
+											@blur="hidePlacesDropdown"
+											autocomplete="off"
+										/>
+										<Icon name="icons:location" class="destination-icon" size="20" />
+									</div>
+																											<Transition name="places-dropdown">
+										<div v-if="showPlacesDropdown" class="places-dropdown-container">
+											<!-- Near me option - only show when not searching -->
+											<div
+												v-if="!searchParams.cityName?.trim()"
+												class="near-me-option"
+												:class="{ 'is-selected': selectedPlaceIndex === -1 }"
+												@click="selectNearMe"
+											>
+												<div class="near-me-icon">
+													<Icon name="icons:location" size="20" />
+												</div>
+												<div class="near-me-content">
+													<div class="near-me-title">Near me</div>
+													<div class="near-me-subtitle">Enable location services</div>
+												</div>
+											</div>
+
+											<!-- Search results -->
+											<div v-if="placesSearchQuery" class="search-results">
+												<div v-if="placesLoading" class="places-loading">
+													<Icon name="icons:clock" size="16" />
+													Searching places...
+												</div>
+												<ul v-else-if="places?.data?.length" class="places-list">
+													<li
+														v-for="(place, index) in places.data"
+														:key="place.placeId"
+														:class="{ 'is-selected': index === selectedPlaceIndex }"
+														@click="selectPlace(place)"
+														class="place-item"
+													>
+														<div class="place-main">
+															<Icon name="icons:location" size="16" />
+															<span class="place-name">{{ place.displayName }}</span>
+														</div>
+														<div class="place-address">{{ place.formattedAddress }}</div>
+													</li>
+												</ul>
+												<div v-else-if="!placesLoading && placesSearchQuery" class="places-no-results">
+													<Icon name="icons:location" size="16" />
+													No places found for "{{ placesSearchQuery }}"
+												</div>
+											</div>
+
+											<!-- Placeholder content during typing transition to prevent flickering -->
+											<div v-else-if="searchParams.cityName?.trim() && !placesSearchQuery" class="places-typing">
+												<div class="places-loading">
+													<Icon name="icons:clock" size="16" />
+													Searching places...
+												</div>
+											</div>
+										</div>
+									</Transition>
 								</div>
 
 								<div class="input-group">
@@ -77,9 +139,10 @@
 <script lang="ts" setup>
 import { ref, reactive, onMounted } from 'vue';
 import { useHead, useRouter, useRoute, navigateTo, definePageMeta } from '#imports';
-import type { HotelSearchParams } from '~/types/liteAPI/search-params';
+import type { HotelSearchParams } from '~/types/liteAPI/searchParams/search-params';
 import type { PassengersType } from '~/types/search';
-import Button from '~/components/button.vue';
+import Button from '~/components/ui/button.vue';
+import { usePlaces } from '~/composables/liteapi/data/places/usePlaces';
 
 // SEO and meta
 useHead({
@@ -98,6 +161,16 @@ const route = useRoute();
 // Reactive state
 const isLoading = ref(false);
 const error = ref('');
+
+// Places dropdown state
+const showPlacesDropdown = ref(false);
+const placesSearchQuery = ref('');
+const selectedPlaceIndex = ref(-1);
+const isInputFocused = ref(false);
+let searchTimeout: NodeJS.Timeout | null = null;
+
+// Use places composable
+const { places, isLoading: placesLoading } = usePlaces(placesSearchQuery);
 
 // Search parameters
 const searchParams = reactive<HotelSearchParams>({
@@ -288,6 +361,136 @@ const clearForm = () => {
 
 // No need for image error handler since it's in the component
 
+// Handle input changes for places search
+const handleCityInput = (event: Event) => {
+	const target = event.target as HTMLInputElement;
+	const value = target.value;
+
+	searchParams.cityName = value;
+
+	// Clear existing timeout
+	if (searchTimeout) {
+		clearTimeout(searchTimeout);
+	}
+
+	// Keep dropdown visible when input is focused (prevents flickering)
+	if (isInputFocused.value) {
+		showPlacesDropdown.value = true;
+	}
+
+	// Reset selection when user starts typing (hide "Near me" when typing)
+	if (value.trim().length > 0) {
+		selectedPlaceIndex.value = -1; // No selection initially when typing
+	} else {
+		selectedPlaceIndex.value = -1; // Select "Near me" when input is empty
+	}
+
+	// Debounce the search query to avoid too many API calls
+	if (value.trim().length > 0) {
+		searchTimeout = setTimeout(() => {
+			placesSearchQuery.value = value;
+		}, 200); // 200ms debounce - faster response with loading state
+	} else {
+		placesSearchQuery.value = '';
+	}
+};
+
+// Handle place selection
+const selectPlace = (place: any) => {
+	searchParams.cityName = place.displayName;
+	placesSearchQuery.value = '';
+	showPlacesDropdown.value = false;
+	selectedPlaceIndex.value = -1;
+};
+
+// Handle "Near me" selection
+const selectNearMe = () => {
+	// For now, just set a placeholder text
+	searchParams.cityName = 'Near me';
+	placesSearchQuery.value = '';
+	showPlacesDropdown.value = false;
+	selectedPlaceIndex.value = -1;
+	// TODO: Implement geolocation functionality later
+};
+
+// Handle keyboard navigation in dropdown
+const handleKeydown = (event: KeyboardEvent) => {
+	if (!showPlacesDropdown.value) return;
+
+	const placesCount = places.value?.data?.length || 0;
+	const hasNearMe = !searchParams.cityName?.trim(); // Near me only visible when input is empty
+
+	switch (event.key) {
+		case 'ArrowDown':
+			event.preventDefault();
+			if (hasNearMe && selectedPlaceIndex.value === -1) {
+				// From "Near me" to first place (if any)
+				selectedPlaceIndex.value = placesCount > 0 ? 0 : -1;
+			} else if (selectedPlaceIndex.value < placesCount - 1) {
+				selectedPlaceIndex.value++;
+			} else if (hasNearMe) {
+				// From last place back to "Near me" (only if visible)
+				selectedPlaceIndex.value = -1;
+			} else if (placesCount > 0) {
+				// Cycle to first place if no "Near me"
+				selectedPlaceIndex.value = 0;
+			}
+			break;
+		case 'ArrowUp':
+			event.preventDefault();
+			if (hasNearMe && selectedPlaceIndex.value === -1) {
+				// From "Near me" to last place (if any)
+				selectedPlaceIndex.value = placesCount > 0 ? placesCount - 1 : -1;
+			} else if (selectedPlaceIndex.value > 0) {
+				selectedPlaceIndex.value--;
+			} else if (hasNearMe) {
+				// From first place back to "Near me" (only if visible)
+				selectedPlaceIndex.value = -1;
+			} else if (placesCount > 0) {
+				// Cycle to last place if no "Near me"
+				selectedPlaceIndex.value = placesCount - 1;
+			}
+			break;
+		case 'Enter':
+			event.preventDefault();
+			if (hasNearMe && selectedPlaceIndex.value === -1) {
+				selectNearMe();
+			} else if (selectedPlaceIndex.value >= 0 && places.value?.data?.[selectedPlaceIndex.value]) {
+				selectPlace(places.value.data[selectedPlaceIndex.value]);
+			} else {
+				handleSearch();
+			}
+			break;
+		case 'Escape':
+			showPlacesDropdown.value = false;
+			selectedPlaceIndex.value = -1;
+			break;
+	}
+};
+
+// Show dropdown on focus
+const showDropdownOnFocus = () => {
+	isInputFocused.value = true;
+	showPlacesDropdown.value = true;
+	// Set appropriate selection based on whether there's text in input
+	if (searchParams.cityName?.trim()) {
+		selectedPlaceIndex.value = -1; // No initial selection when there's text
+		// Trigger search for existing text
+		placesSearchQuery.value = searchParams.cityName;
+	} else {
+		selectedPlaceIndex.value = -1; // Select "Near me" if input is empty
+	}
+};
+
+// Hide dropdown when clicking outside
+const hidePlacesDropdown = () => {
+	setTimeout(() => {
+		isInputFocused.value = false;
+		showPlacesDropdown.value = false;
+		selectedPlaceIndex.value = -1;
+	}, 150);
+};
+
 // Initialize with default dates
 onMounted(() => {
 	// Set default dates
@@ -306,9 +509,6 @@ onMounted(() => {
 <style scoped lang="scss">
 .hotel-search-page {
 	height: 100vh;
-	background-image: url('/images/hero-bg.png');
-	background-size: cover;
-	background-position: center;
 
 
 	.container-wrapper {
@@ -352,7 +552,7 @@ onMounted(() => {
 
 .search-header {
 	width: 100%;
-	height: 100%;
+	height: 80vh;
 	margin: 0 auto;
 	min-height: 600px;
 	display: flex;
@@ -360,7 +560,11 @@ onMounted(() => {
 	justify-content: center;
 	align-items: center;
 	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-	/* background-color: var(--bg-surface-secondary); */
+
+	background-image: url('/images/hero-bg.png');
+	background-size: contain;
+	background-position: center;
+	background-repeat: no-repeat;
 
 	.container {
 		height: 100%;
@@ -523,6 +727,176 @@ onMounted(() => {
 					gap: 6px;
 				}
 
+				// Destination input specific styles
+				&:first-child {
+					position: relative;
+
+					.destination-input-wrapper {
+						position: relative;
+						display: flex;
+						align-items: center;
+
+
+						.destination-input {
+							padding-right: 40px;
+
+							&:focus {
+								border-color: var(--primary-500);
+								box-shadow: 0 0 0 3px rgba(3, 143, 163, 0.1);
+							}
+						}
+
+						.destination-icon {
+							position: absolute;
+							right: 12px;
+							color: var(--neutral-500);
+							pointer-events: none;
+						}
+					}
+
+					.places-dropdown-container {
+						min-width: 300px;
+						position: absolute;
+						top: 100%;
+						left: 0;
+						right: 0;
+						z-index: 1000;
+						background: var(--white);
+						border: 1px solid var(--neutral-300);
+						border-radius: 12px;
+						box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+						margin-top: 4px;
+						max-height: 300px;
+						overflow-y: auto;
+
+						scrollbar-width: none;
+						-ms-overflow-style: none;
+						&::-webkit-scrollbar {
+							display: none;
+						}
+
+						.near-me-option {
+							padding: 16px;
+							display: flex;
+							align-items: center;
+							gap: 12px;
+							cursor: pointer;
+							transition: background-color 0.2s ease;
+							border-bottom: 1px solid var(--neutral-200);
+
+							&:hover,
+							&.is-selected {
+								background-color: var(--primary-100);
+							}
+
+							.near-me-icon {
+								width: 40px;
+								height: 40px;
+								border-radius: 12px;
+								display: flex;
+								align-items: center;
+								justify-content: center;
+								flex-shrink: 0;
+
+								:deep(svg) {
+									color: white;
+								}
+							}
+
+							.near-me-content {
+								flex: 1;
+
+								.near-me-title {
+									font-weight: 600;
+									color: var(--neutral-900);
+									font-size: 15px;
+									margin-bottom: 2px;
+								}
+
+								.near-me-subtitle {
+									font-size: 13px;
+									color: var(--neutral-600);
+									line-height: 1.2;
+								}
+							}
+						}
+
+						.search-results,
+						.places-typing {
+							// No additional padding needed
+						}
+
+						.places-loading,
+						.places-no-results {
+							padding: 16px;
+							display: flex;
+							align-items: center;
+							gap: 8px;
+							color: var(--neutral-600);
+							font-size: 14px;
+						}
+
+						.places-loading {
+							:deep(svg) {
+								animation: spin 1s linear infinite;
+							}
+						}
+
+						.places-no-results {
+							:deep(svg) {
+								color: var(--neutral-500);
+							}
+						}
+
+						.places-list {
+							list-style: none;
+							padding: 8px 0;
+							margin: 0;
+
+							.place-item {
+								padding: 12px 16px;
+								cursor: pointer;
+								transition: background-color 0.2s ease;
+								border-bottom: 1px solid var(--neutral-200);
+
+								&:last-child {
+									border-bottom: none;
+								}
+
+								&:hover,
+								&.is-selected {
+									background-color: var(--primary-100);
+								}
+
+								.place-main {
+									display: flex;
+									align-items: center;
+									gap: 8px;
+									margin-bottom: 4px;
+
+									:deep(svg) {
+										color: var(--primary-600);
+										flex-shrink: 0;
+									}
+
+									.place-name {
+										font-weight: 500;
+										color: var(--neutral-900);
+										font-size: 14px;
+									}
+								}
+
+								.place-address {
+									font-size: 12px;
+									color: var(--neutral-600);
+									margin-left: 24px;
+									line-height: 1.3;
+								}
+							}
+						}
+					}
+				}
+
 				label {
 					font-size: 14px;
 					font-weight: 500;
@@ -680,6 +1054,41 @@ onMounted(() => {
 
 .container-item-move {
 	transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+// Places dropdown transition styles
+.places-dropdown-enter-active {
+	transition: all 0.3s ease-out;
+}
+
+.places-dropdown-leave-active {
+	transition: all 0.3s ease-in;
+}
+
+.places-dropdown-enter-from {
+	opacity: 0;
+	transform: translateY(-10px);
+}
+
+.places-dropdown-leave-to {
+	opacity: 0;
+	transform: translateY(10px);
+}
+
+.places-dropdown-enter-to,
+.places-dropdown-leave-from {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+// Animations
+@keyframes spin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 // Additional responsive improvements

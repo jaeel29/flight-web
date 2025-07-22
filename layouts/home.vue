@@ -7,8 +7,8 @@
 </template>
 
 <script lang="ts" setup>
-import Footer from '~/components/footer.vue';
-import HeaderHome from '~/components/headerHome.vue';
+import Footer from '~/components/layout/footer.vue';
+import HeaderHome from '~/components/layout/headerHome.vue';
 </script>
 
 <style scoped>

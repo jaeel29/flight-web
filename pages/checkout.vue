@@ -298,7 +298,7 @@
 // =========================== IMPORTS ===========================
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Button from '~/components/button.vue'
+import Button from '~/components/ui/button.vue'
 import Input from '~/components/input.vue'
 import { usePrebook } from '~/composables/liteapi/booking/usePrebook'
 import { useBooking } from '~/composables/liteapi/booking/useBooking'

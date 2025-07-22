@@ -17,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/list-hotels'
+import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list'
 import { computed, ref, createApp, onUnmounted } from 'vue'
 import mapboxgl from 'mapbox-gl'
 import PriceMarker from '~/components/priceMarker.vue'

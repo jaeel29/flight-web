@@ -1,8 +1,9 @@
-import type { LiteAPIHotelsResponse } from '~/types/liteAPI/hotel-data/hotels/list-hotels';
-import type { HotelSearchParams } from '~/types/liteAPI/search-params';
-import { ref, readonly } from 'vue';
+import { computed, readonly, ref } from 'vue';
 
-export const useHotelsSearch = () => {
+import type { HotelSearchParams } from '~/types/liteAPI/searchParams/search-params';
+import type { LiteAPIHotelsResponse } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
+
+export const useHotelsList = () => {
   const hotels = ref<LiteAPIHotelsResponse | null>(null);
   const isLoading = ref(false);
   const error = ref<string | null>(null);
@@ -16,14 +17,16 @@ export const useHotelsSearch = () => {
     try {
       console.log('🔍 Searching hotels with params:', JSON.stringify(params, null, 2));
 
-      const response = await $fetch<LiteAPIHotelsResponse>('/api/liteapi/data/hotels/search', {
+      const response = await $fetch<LiteAPIHotelsResponse>('/api/liteapi/data/hotels/hotels-list', {
         method: 'POST',
         body: params,
       });
 
       console.log('✅ Hotels search completed:', {
         hotelsCount: response.data?.length || 0,
-        searchLocation: params.cityName
+        hotelIdsCount: response.hotelIds?.length || 0,
+        total: response.total || 0,
+        searchLocation: params.cityName || params.placeId || params.iataCode || 'coordinates'
       });
 
       hotels.value = response;
@@ -54,6 +57,14 @@ export const useHotelsSearch = () => {
     return hotels.value.data.filter(hotel => (hotel.stars || 0) >= minStars);
   };
 
+  const filterHotelsByFacilities = (facilityIds: number[]) => {
+    if (!hotels.value?.data) return [];
+    return hotels.value.data.filter(hotel => {
+      if (!hotel.facilityIds) return false;
+      return facilityIds.some(id => hotel.facilityIds!.includes(id));
+    });
+  };
+
   const sortHotelsByPrice = (ascending: boolean = true) => {
     if (!hotels.value?.data) return [];
     return [...hotels.value.data].sort((a, b) => {
@@ -72,23 +83,55 @@ export const useHotelsSearch = () => {
     });
   };
 
+  const sortHotelsByStars = (ascending: boolean = false) => {
+    if (!hotels.value?.data) return [];
+    return [...hotels.value.data].sort((a, b) => {
+      const starsA = a.stars || 0;
+      const starsB = b.stars || 0;
+      return ascending ? starsA - starsB : starsB - starsA;
+    });
+  };
+
+  const getHotelsByIds = (hotelIds: string[]) => {
+    if (!hotels.value?.data) return [];
+    return hotels.value.data.filter(hotel => hotelIds.includes(hotel.id));
+  };
+
   const clearResults = () => {
     hotels.value = null;
     searchParams.value = null;
     error.value = null;
   };
 
+  // Computed properties for easy access to response data
+  const hotelIds = computed(() => hotels.value?.hotelIds || []);
+  const totalHotels = computed(() => hotels.value?.total || 0);
+  const hasMoreResults = computed(() => {
+    const currentCount = hotels.value?.data?.length || 0;
+    return currentCount < totalHotels.value;
+  });
+
   return {
     hotels: readonly(hotels),
     isLoading: readonly(isLoading),
     error: readonly(error),
     searchParams: readonly(searchParams),
+    
+    // Computed properties
+    hotelIds,
+    totalHotels,
+    hasMoreResults,
+    
+    // Methods
     searchHotels,
     getHotelById,
+    getHotelsByIds,
     filterHotelsByRating,
     filterHotelsByStars,
+    filterHotelsByFacilities,
     sortHotelsByPrice,
     sortHotelsByRating,
+    sortHotelsByStars,
     clearResults
   };
 };

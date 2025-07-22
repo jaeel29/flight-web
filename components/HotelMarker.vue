@@ -66,7 +66,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { onClickOutside } from '@vueuse/core'
-import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/list-hotels'
+import type { LiteAPIHotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list'
 import mapboxgl from 'mapbox-gl'
 
 interface Props {
