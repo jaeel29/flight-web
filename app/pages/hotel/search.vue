@@ -1,36 +1,35 @@
 <template>
 	<!-- Error Section -->
-		<div v-if="error" class="error-display-section">
-			<div class="error-content-container">
-				<div class="error-message-card">
-					<Icon name="icons:cancel" mode="svg" size="24" />
-					{{ error }}
-					<Icon name="icons:close" mode="svg" size="20" class="error-dismiss-button" @click="clearError" />
-				</div>
-			</div>
-		</div>
-
-	<!-- Loading Section -->
-	<div v-if="isLoading" class="loading-display-section">
-		<div class="loading-content-container">
-			<div class="loading-state-wrapper">
-				<div class="loading-spinner"></div>
+	<div v-if="error" class="error-display-section">
+		<div class="error-content-container">
+			<div class="error-message-card">
+				<Icon name="icons:cancel" mode="svg" size="24" />
+				{{ error }}
+				<Icon name="icons:close" mode="svg" size="20" class="error-dismiss-button" @click="clearError" />
 			</div>
 		</div>
 	</div>
 
+	<!-- Loading Section -->
+	<LoadingPage v-if="isLoading" :auto-start="true" :duration="2000" :loop="true" size="xl" color="primary" />
+
 	<!-- Search Results Section -->
-	<div v-else-if="hotels?.data && hotels.data.length > 0 && !isLoading" class="search-results-section">
+	<div v-else-if="!isLoading && hotels?.data && hotels.data.length > 0" class="search-results-section">
 		<div class="search-results-container">
 			<div class="search-results-content">
 				<div class="results-header-section">
 					<div class="results-summary-info">
-						<h2>{{ visibleHotelsCount }} {{ visibleHotelsCount === 1 ? 'Hotel' : 'Hotels' }} Found in {{ searchParams.cityName }}</h2>
+						<h2>
+							{{ visibleHotelsCount }} {{ visibleHotelsCount === 1 ? 'Hotel' : 'Hotels' }} Found in
+							{{ searchParams.cityName }}
+						</h2>
 						<p class="results-status-note" v-if="!isRatesLoading">
-							Showing {{ visibleHotelsCount }} of {{ hotels?.data?.length || 0 }} {{ visibleHotelsCount === 1 ? 'hotel' : 'hotels' }} with available prices
+							Showing {{ visibleHotelsCount }} of {{ hotels?.data?.length || 0 }}
+							{{ visibleHotelsCount === 1 ? 'hotel' : 'hotels' }} with available prices
 						</p>
 						<p class="results-status-note" v-else>
-							🔍 Loading prices for {{ hotels?.data?.length || 0 }} {{ (hotels?.data?.length || 0) === 1 ? 'hotel' : 'hotels' }}...
+							🔍 Loading prices for {{ hotels?.data?.length || 0 }}
+							{{ (hotels?.data?.length || 0) === 1 ? 'hotel' : 'hotels' }}...
 						</p>
 					</div>
 
@@ -67,7 +66,7 @@
 							currency: 'USD',
 							guestNationality: 'US',
 							countryCode: resolvedCountryCode,
-							city: searchParams.cityName
+							city: searchParams.cityName,
 						}"
 						:batch-price="getHotelPrice(hotel.id)"
 						:suggested-price="getHotelSuggestedPrice(hotel.id)"
@@ -98,18 +97,15 @@
 	</div>
 
 	<!-- No Results Section -->
-	<div
-		v-if="searchCompleted && visibleHotelsCount === 0 && !isLoading"
-		class="no-results-display-section"
-	>
+	<div v-if="searchCompleted && visibleHotelsCount === 0 && !isLoading" class="no-results-display-section">
 		<div class="no-results-content-container">
 			<Icon name="lucide:search" size="48" />
 			<h3 v-if="hotels?.data?.length === 0">No hotels found</h3>
 			<h3 v-else>No hotels with available prices</h3>
 			<p v-if="hotels?.data?.length === 0">Try searching for a different city or check your spelling.</p>
 			<p v-else>
-				Hotels were found for this search but none have available prices for the selected dates. Try different dates
-				or search criteria.
+				Hotels were found for this search but none have available prices for the selected dates. Try different dates or
+				search criteria.
 			</p>
 			<Button @click="goBackToSearch" variant="primary" size="medium" label="Search Again">
 				<Icon name="icons:search" size="20" />
@@ -119,11 +115,7 @@
 	</div>
 
 	<!-- Filters Modal -->
-	<HotelFilters
-		v-model="showFilters"
-		:results-count="visibleHotelsCount"
-		@apply-filters="handleFiltersApplied"
-	/>
+	<HotelFilters v-model="showFilters" :results-count="visibleHotelsCount" @apply-filters="handleFiltersApplied" />
 </template>
 
 <script lang="ts" setup>
@@ -132,12 +124,15 @@ import { useHead, useRouter, useRoute } from 'nuxt/app';
 import type { HotelListParams, HotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
 import type { HotelRatesParams } from '~/types/liteAPI/rates/hotels-rates';
 import HotelCard from '~/components/hotelCard.vue';
-import HotelCardSkeleton from '~/components/hotelCardSkeleton.vue';
 import HotelMapView from '~/components/HotelMapView.vue';
 import HotelFilters from '~/components/HotelFilters.vue';
+import LoadingPage from '~/components/loading-page.vue.vue';
 import { useHotelsList } from '~/composables/liteapi/data/hotels/useHotelsList';
 import { useManualHotelRates } from '~/composables/liteapi/rates/useHotelRates';
 
+definePageMeta({
+	layout: 'header',
+});
 
 // SEO and meta
 useHead({
@@ -148,6 +143,7 @@ useHead({
 // Composables
 const router = useRouter();
 const route = useRoute();
+const { setHeaderHidden } = useHideHeader();
 
 // Reactive state
 const isLoading = ref(true);
@@ -159,10 +155,15 @@ const resolvedCountryCode = ref<string>('');
 // Hotel rates state
 const isRatesLoading = ref(false);
 const ratesError = ref('');
-const hotelPrices = ref<Map<string, {
-	retailRate: { amount: number; currency: string };
-	suggestedPrice?: { amount: number; currency: string; source?: string };
-}>>(new Map());
+const hotelPrices = ref<
+	Map<
+		string,
+		{
+			retailRate: { amount: number; currency: string };
+			suggestedPrice?: { amount: number; currency: string; source?: string };
+		}
+	>
+>(new Map());
 
 // Search parameters
 const searchParams = reactive({
@@ -182,6 +183,7 @@ const viewToggleRef = ref<HTMLElement | null>(null);
 const showFilters = ref(false);
 const appliedFilters = ref<any>(null);
 
+
 // View toggle background styling
 const viewToggleBackgroundStyle = ref({
 	transform: 'translateX(0px)',
@@ -190,11 +192,16 @@ const viewToggleBackgroundStyle = ref({
 	opacity: '1',
 });
 
+// Sync local loading state with global loading state for layout
+watch(isLoading, (newValue) => {
+	setHeaderHidden(newValue);
+}, { immediate: true });
+
 // Computed property for hotels with available prices
 const hotelsWithPrices = computed(() => {
 	if (!hotels.value?.data) return [];
 
-	return hotels.value.data.filter(hotel => {
+	return hotels.value.data.filter((hotel) => {
 		const hasPrice = hotelPrices.value.has(hotel.id);
 		return hasPrice;
 	});
@@ -209,7 +216,6 @@ const visibleHotelsCount = computed(() => {
 const handleHotelHidden = (hotelId: string) => {
 	console.log(`Hotel ${hotelId} would have been hidden due to no price`);
 };
-
 
 // Use the composables
 const { searchHotels } = useHotelsList();
@@ -240,7 +246,7 @@ const fetchHotelRates = async () => {
 
 	try {
 		// Create hotel IDs array from the hotel list
-		const hotelIds = hotels.value.data.map(hotel => hotel.id);
+		const hotelIds = hotels.value.data.map((hotel) => hotel.id);
 
 		// Create rates request parameters
 		const ratesParams: HotelRatesParams = {
@@ -249,7 +255,7 @@ const fetchHotelRates = async () => {
 			checkin: searchParams.checkin,
 			checkout: searchParams.checkout,
 			occupancies: [{ adults: searchParams.adults }],
-			hotelIds: hotelIds
+			hotelIds: hotelIds,
 		};
 
 		console.log('📋 Rates request params:', ratesParams);
@@ -267,7 +273,7 @@ const fetchHotelRates = async () => {
 			hotelPrices.value.clear();
 
 			// Extract minimum prices for each hotel
-			ratesData.forEach(hotelRate => {
+			ratesData.forEach((hotelRate) => {
 				const retailRate = hotelRatesComposable.getOfferRetailRate(hotelRate);
 				const suggestedRate = hotelRatesComposable.getSuggestedSellingPrice(hotelRate);
 
@@ -275,15 +281,24 @@ const fetchHotelRates = async () => {
 					hotelPrices.value.set(hotelRate.hotelId, {
 						retailRate: {
 							amount: retailRate.amount,
-							currency: retailRate.currency
+							currency: retailRate.currency,
 						},
-						suggestedPrice: suggestedRate ? {
-							amount: suggestedRate.amount,
-							currency: suggestedRate.currency,
-							source: suggestedRate.source
-						} : undefined
+						suggestedPrice: suggestedRate
+							? {
+									amount: suggestedRate.amount,
+									currency: suggestedRate.currency,
+									source: suggestedRate.source,
+								}
+							: undefined,
 					});
-					console.log('💰 Prices for hotel', hotelRate.hotelId, '- Retail:', retailRate.amount, '- Suggested:', suggestedRate?.amount || 'N/A');
+					console.log(
+						'💰 Prices for hotel',
+						hotelRate.hotelId,
+						'- Retail:',
+						retailRate.amount,
+						'- Suggested:',
+						suggestedRate?.amount || 'N/A'
+					);
 				}
 			});
 
@@ -297,10 +312,12 @@ const fetchHotelRates = async () => {
 	}
 };
 
-
 // Search function
 const performSearch = async () => {
-	if ((!searchParams.cityName || searchParams.cityName.trim() === '') && (!searchParams.placeId || searchParams.placeId.trim() === '')) {
+	if (
+		(!searchParams.cityName || searchParams.cityName.trim() === '') &&
+		(!searchParams.placeId || searchParams.placeId.trim() === '')
+	) {
 		error.value = 'Please enter a city name or provide a place ID';
 		return;
 	}
@@ -313,6 +330,7 @@ const performSearch = async () => {
 	isLoading.value = true;
 	error.value = '';
 	searchCompleted.value = false;
+
 
 	try {
 		// Create search data with placeId for the hotels list API
@@ -538,20 +556,24 @@ watch(currentView, () => {
 });
 
 // Watch for route query changes to re-run search
-watch(() => route.query, (newQuery, oldQuery) => {
-	console.log('🔄 Search Page: Route query changed');
-	console.log('🔍 Old query:', oldQuery);
-	console.log('🔍 New query:', newQuery);
+watch(
+	() => route.query,
+	(newQuery, oldQuery) => {
+		console.log('🔄 Search Page: Route query changed');
+		console.log('🔍 Old query:', oldQuery);
+		console.log('🔍 New query:', newQuery);
 
-	// Check if important search parameters have changed (handle both old and new parameter names)
-	const importantParams = ['city', 'destination', 'checkin', 'checkout', 'adults', 'children', 'placeID'];
-	const hasChanged = importantParams.some(param => newQuery[param] !== oldQuery?.[param]);
+		// Check if important search parameters have changed (handle both old and new parameter names)
+		const importantParams = ['city', 'destination', 'checkin', 'checkout', 'adults', 'children', 'placeID'];
+		const hasChanged = importantParams.some((param) => newQuery[param] !== oldQuery?.[param]);
 
-	if (hasChanged && (newQuery.destination || newQuery.city)) {
-		console.log('✅ Search Page: Important parameters changed, re-initializing search');
-		initializeSearchFromQuery();
-	}
-}, { deep: true });
+		if (hasChanged && (newQuery.destination || newQuery.city)) {
+			console.log('✅ Search Page: Important parameters changed, re-initializing search');
+			initializeSearchFromQuery();
+		}
+	},
+	{ deep: true }
+);
 
 // Initialize search on mount
 onMounted(() => {
@@ -677,30 +699,7 @@ onUnmounted(() => {
 	}
 }
 
-// Loading Display Section
-.loading-display-section {
-	@extend %section-base;
 
-	.loading-content-container {
-		@extend %container-base;
-	}
-
-	.loading-state-wrapper {
-		display: flex;
-		justify-content: center;
-		align-items: center;
-		height: calc(100vh - 80px);
-
-		.loading-spinner {
-			width: 24px;
-			height: 24px;
-			border: 2px solid var(--neutral-300);
-			border-top: 2px solid var(--primary-500);
-			border-radius: 50%;
-			animation: spin 1s linear infinite;
-		}
-	}
-}
 
 // Search Results Section
 .search-results-section {

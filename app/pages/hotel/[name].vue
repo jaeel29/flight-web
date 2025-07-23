@@ -107,85 +107,19 @@
 		/>
 
 		<!-- Booking Preview Modal -->
-		<Modal v-model:modelValue="showBookingPreview" title="Confirm Your Booking" @close="closeBookingPreview">
-			<!-- Loading state -->
-			<div v-if="isBookingDataLoading" class="booking-loading">
-				<div class="loading-content">
-					<Icon name="lucide:loader-2" class="loading-spinner" size="32" />
-
-					<div class="loading-spinner-container">
-						<h3>Preparing your booking...</h3>
-						<p>Getting room details and pricing information</p>
-					</div>
-				</div>
-			</div>
-
-			<!-- Actual booking content -->
-			<div v-else-if="selectedRoomData && hotel?.data" class="booking-preview">
-				<!-- Hotel Summary -->
-				<div class="hotel-summary">
-					<div class="hotel-image">
-						<img
-							:src="hotel.data.hotelImages?.[0]?.url || '/images/hotels.png'"
-							:alt="hotel.data.name"
-							class="summary-image"
-						/>
-					</div>
-					<div class="hotel-info">
-						<h3>{{ hotel.data.name }}</h3>
-						<div class="hotel-rating">
-							<Rating :modelValue="hotel.data.starRating || 4" :size="16" />
-							<span v-if="hotel.data.rating" class="review-score">{{ hotel.data.rating }}/10</span>
-						</div>
-						<div class="hotel-location">
-							<Icon name="lucide:map-pin" size="16" />
-							<span>{{ hotel.data.address || `${hotel.data.city}, ${hotel.data.country}` }}</span>
-						</div>
-					</div>
-				</div>
-
-				<!-- Selected Room Details -->
-				<div class="room-summary">
-					<h4>Selected Room</h4>
-					<div class="room-details">
-						<p>
-							<strong>{{ selectedRoomData.rate.name }}</strong>
-						</p>
-						<p>{{ selectedRoomData.rate.adultCount }} Adults • {{ selectedRoomData.rate.boardName }}</p>
-						<div class="room-price">
-							<span class="price">
-								{{
-									formatCurrency(
-										selectedRoomData.rate.retailRate.total[0]?.amount || 0,
-										selectedRoomData.rate.retailRate.total[0]?.currency || 'USD'
-									)
-								}}
-							</span>
-							<span class="price-label">Total</span>
-						</div>
-					</div>
-				</div>
-
-				<!-- Booking Dates -->
-				<div class="booking-dates">
-					<h4>Stay Dates</h4>
-					<p>{{ formatDate(searchParams.checkin) }} - {{ formatDate(searchParams.checkout) }}</p>
-					<p class="nights-count">{{ calculateNights(searchParams.checkin, searchParams.checkout) }} nights</p>
-				</div>
-
-				<!-- Action Buttons -->
-				<div class="booking-actions">
-					<Button @click="closeBookingPreview" label="Cancel" variant="outline" :disabled="isCreatingPrebook" />
-					<Button
-						@click="proceedWithBooking"
-						:label="isCreatingPrebook ? 'Creating Prebook...' : 'Proceed to Checkout'"
-						variant="primary"
-						:loading="isCreatingPrebook"
-						:disabled="isCreatingPrebook"
-					/>
-				</div>
-			</div>
-		</Modal>
+		<BookingPreviewModal
+			v-model="showBookingPreview"
+			:is-loading="isBookingDataLoading"
+			:is-creating-prebook="isCreatingPrebook"
+			:room-data="selectedRoomData"
+			:hotel-data="hotel?.data"
+			:booking-dates="{
+				checkin: searchParams.checkin,
+				checkout: searchParams.checkout,
+			}"
+			@close="closeBookingPreview"
+			@proceed-with-booking="proceedWithBooking"
+		/>
 	</div>
 </template>
 
@@ -207,11 +141,13 @@ import HotelReviews from '~/components/hotelDetail/HotelReviews.vue';
 // import HotelLocation from '~/components/hotelDetail/HotelLocation.vue';
 import HotelPolicies from '~/components/hotelDetail/HotelPolicies.vue';
 import ReviewsModal from '~/components/ReviewsModal.vue';
-import Modal from '~/components/ui/modal.vue';
-import Button from '~/components/ui/button.vue';
-import Rating from '~/components/Rating.vue';
-import { formatCurrency, formatDate, calculateNights } from '~/utils/booking';
+import BookingPreviewModal from '~/components/BookingPreviewModal.vue';
 import { useBookingStore } from '~/stores/booking';
+import { usePrebook } from '~/composables/liteapi/booking/usePrebook';
+
+definePageMeta({
+	layout: 'header',
+});
 
 // ============================================================================
 // ROUTE AND NAVIGATION SETUP
@@ -255,6 +191,9 @@ const {
 
 // Booking store
 const bookingStore = useBookingStore();
+
+// Prebook composable
+const { createPrebook, isLoading: isPrebookLoading, error: prebookError } = usePrebook();
 
 // Hotel reviews composable
 const { fetchHotelReviews, transformReviewForDisplay, getAverageRating } = useHotelReviews(hotelId);
@@ -742,39 +681,24 @@ const proceedWithBooking = async () => {
 	isCreatingPrebook.value = true;
 
 	try {
-		console.log('🔄 Creating prebook...');
+		console.log('🔄 Creating prebook using composable...');
 
 		// Create prebook request
-		const prebookData = {
+		const prebookRequestData = {
 			offerId: selectedRoomData.value.roomType.offerId,
 			sessionId: roomRatesData.value?.sessionId,
 		};
 
-		console.log('📡 Making prebook API call:', prebookData);
+		// Use the prebook composable
+		const prebookResponse = await createPrebook(prebookRequestData);
 
-		// Call prebook API using useFetch
-		const { data: prebookResponse, error: prebookError } = await useFetch<any>('/api/liteapi/booking/prebook', {
-			method: 'POST',
-			body: prebookData,
-			server: false, // Client-side only for user actions
-			key: `prebook-${selectedRoomData.value.roomType.offerId}-${Date.now()}`, // Unique key to prevent caching
-		});
-
-		if (prebookError.value) {
-			throw new Error(prebookError.value.data?.message || prebookError.value.message || 'Failed to create prebook');
-		}
-
-		if (!prebookResponse.value) {
-			throw new Error('No response from prebook API');
-		}
-
-		console.log('✅ Prebook created successfully:', prebookResponse.value);
+		console.log('✅ Prebook created successfully via composable:', prebookResponse);
 
 		// Prepare complete booking data for checkout
 		const bookingData = {
 			// Prebook data
-			prebookId: prebookResponse.value.data.prebookId,
-			offerId: prebookResponse.value.data.offerId,
+			prebookId: prebookResponse.data.prebookId,
+			offerId: prebookResponse.data.offerId,
 
 			// Hotel information for summary
 			hotel: {
@@ -807,7 +731,7 @@ const proceedWithBooking = async () => {
 				city: searchParams.value.city,
 			},
 			// Prebook response data
-			prebookData: prebookResponse.value.data,
+			prebookData: prebookResponse.data,
 		};
 
 		// Store booking data in Pinia store
@@ -818,13 +742,34 @@ const proceedWithBooking = async () => {
 		// Close the booking preview modal before navigation
 		showBookingPreview.value = false;
 
-		// Navigate to checkout page
-		await navigateTo('/checkout');
-	} catch (error: any) {
+		// Prepare checkout URL parameters for better structure and tracking
+		const checkoutParams = {
+			prebookId: prebookResponse.data.prebookId,
+			checkin: searchParams.value.checkin,
+			checkout: searchParams.value.checkout,
+			adults: searchParams.value.adults.toString(),
+			children: '0', // Default to 0 children for now, can be enhanced later
+			rooms: '1', // Default to 1 room, can be enhanced based on occupancies
+			hotelId: hotel.value.data?.id || hotelId,
+			placeId: searchParams.value.countryCode || '', // Use countryCode as fallback for placeId
+			currency: searchParams.value.currency || 'USD',
+			language: 'en', // Default language
+			trackingId: `booking-${Date.now()}`, // Generate a simple tracking ID
+		};
+
+		// Navigate to checkout page with parameters
+		await navigateTo({
+			path: '/checkout',
+			query: checkoutParams,
+		});
+		} catch (error: any) {
 		console.error('❌ Failed to create prebook:', error);
 
+		// Safely extract error message using utility function
+		const errorMessage = extractErrorMessage(error, 'Unknown error');
+
 		// Show error message to user
-		alert(`Failed to create booking: ${error.message || 'Unknown error'}`);
+		alert(`Failed to create booking: ${errorMessage}`);
 	} finally {
 		isCreatingPrebook.value = false;
 	}
@@ -841,22 +786,27 @@ const closeBookingPreview = () => {
 
 /**
  * Handle opening reviews modal
- * Shows modal with loading state first, then displays reviews data
+ * Opens modal immediately with smooth animation and shows loading state inside
  */
 const handleOpenReviewsModal = async () => {
 	console.log('🔍 Hotel page received open reviews modal event');
 
-	// Show modal immediately with loading state
+	// Set loading state before opening to ensure stable content during animation
 	isReviewsDataLoading.value = true;
-	showReviewsModal.value = true;
 
-	// Simulate data preparation time for better UX
-	await new Promise(resolve => setTimeout(resolve, 400));
-
-	// Wait for next tick to ensure data is processed
+	// Small delay to ensure loading state is rendered
 	await nextTick();
 
-	// Hide loading state
+	// Open modal with smooth animation
+	showReviewsModal.value = true;
+
+	// Wait for modal animation to complete (modal slide takes 0.4s)
+	await new Promise(resolve => setTimeout(resolve, 500));
+
+	// Simulate data preparation time (you can replace this with actual data fetching)
+	await new Promise(resolve => setTimeout(resolve, 800));
+
+	// Hide loading state to show the reviews content
 	isReviewsDataLoading.value = false;
 };
 
@@ -1624,159 +1574,5 @@ onUnmounted(() => {
 	}
 }
 
-// Booking Preview Modal Styles
-.booking-preview {
-	padding: 0;
-	width: 600px;
 
-	.hotel-summary {
-		display: flex;
-		gap: 16px;
-		margin-bottom: 24px;
-		padding: 24px;
-
-		.hotel-image {
-			flex-shrink: 0;
-			width: 80px;
-			height: 80px;
-			border-radius: 8px;
-			overflow: hidden;
-
-			.summary-image {
-				width: 100%;
-				height: 100%;
-				object-fit: cover;
-			}
-		}
-
-		.hotel-info {
-			flex: 1;
-
-			h3 {
-				margin: 0 0 8px 0;
-				font-size: 18px;
-				color: var(--headline-color);
-			}
-
-			.hotel-rating {
-				display: flex;
-				align-items: center;
-				gap: 8px;
-				margin-bottom: 8px;
-
-				.review-score {
-					font-size: 14px;
-					color: var(--body-color);
-				}
-			}
-
-			.hotel-location {
-				display: flex;
-				align-items: center;
-				gap: 6px;
-				color: var(--body-color);
-				font-size: 14px;
-			}
-		}
-	}
-
-	.room-summary,
-	.booking-dates {
-		padding: 0 24px;
-
-		h4 {
-			margin: 0 0 12px 0;
-			font-size: 16px;
-			color: var(--headline-color);
-		}
-
-		.room-details {
-			p {
-				margin: 0 0 8px 0;
-				color: var(--body-color);
-			}
-
-			.room-price {
-				margin-top: 12px;
-
-				.price {
-					font-size: 20px;
-					font-weight: 700;
-					color: var(--headline-color);
-				}
-
-				.price-label {
-					font-size: 14px;
-					color: var(--body-color);
-					margin-left: 8px;
-				}
-			}
-		}
-
-		.nights-count {
-			color: var(--body-color);
-			font-size: 14px;
-			margin: 4px 0 0 0;
-		}
-	}
-
-	.booking-actions {
-		display: flex;
-		gap: 12px;
-		justify-content: flex-end;
-		border-top: 1px solid var(--neutral-200);
-		padding: 24px;
-		margin-top: 24px;
-	}
-}
-
-// Booking Loading Modal Styles
-.booking-loading {
-	padding: 60px 40px;
-	text-align: center;
-	width: 500px;
-	min-height: 200px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-
-	.loading-content {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 20px;
-
-		.loading-spinner {
-			animation: spin 1s linear infinite;
-			color: var(--primary-500);
-		}
-
-		.loading-spinner-container {
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			gap: 4px;
-		}
-
-		h3 {
-			margin: 0;
-			font-size: 20px;
-			color: var(--headline-color);
-			font-weight: 600;
-		}
-
-		p {
-			margin: 0;
-			font-size: 16px;
-			color: var(--body-color);
-			opacity: 0.8;
-		}
-	}
-}
-
-// Animation keyframes
-@keyframes spin {
-	0% { transform: rotate(0deg); }
-	100% { transform: rotate(360deg); }
-}
 </style>

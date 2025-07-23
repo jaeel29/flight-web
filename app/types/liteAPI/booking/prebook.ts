@@ -2,25 +2,21 @@
 // Based on https://docs.liteapi.travel/reference/post_book-prebook
 
 // ====================================
+// REQUEST WRAPPERS (API Interface)
+// ====================================
+
+export interface PrebookRequest {
+  offerId: string;
+  sessionId?: string;
+}
+
+// ====================================
 // RESPONSE WRAPPERS (API Interface)
 // ====================================
 
 export interface PrebookResponse {
   data: PrebookData;
   guestLevel: number;
-}
-
-
-export interface PrebookRequest {
-  offerId: string;
-  guestInfo: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-  };
-  sessionId?: string;
-  specialRequests?: string;
 }
 
 // ======================================

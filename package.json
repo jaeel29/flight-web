@@ -13,6 +13,7 @@
 		"@nuxt/icon": "^1.10.3",
 		"@nuxt/image": "^1.9.0",
 		"@pinia/nuxt": "^0.11.0",
+		"@stripe/stripe-js": "^7.6.1",
 		"@vuepic/vue-datepicker": "^11.0.1",
 		"@vueuse/core": "^12.7.0",
 		"@vueuse/motion": "^2.2.6",
@@ -23,6 +24,7 @@
 		"nuxt-mapbox": "^1.6.3",
 		"pinia": "^2.2.6",
 		"pinia-plugin-persistedstate": "^4.4.1",
+		"stripe": "^18.3.0",
 		"vue": "^3.5.13",
 		"vue-router": "4.2.5"
 	},

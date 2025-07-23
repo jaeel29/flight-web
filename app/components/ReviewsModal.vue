@@ -177,32 +177,21 @@ const filteredReviews = computed(() => {
 
 <style scoped lang="scss">
 .reviews-modal {
-	width: 100%;
-	height: 100%;
-    min-width: 1000px;
-	background: white;
+	width: 1000px;
+	height: 800px;
+	background: var(--white);
 	display: flex;
 	flex-direction: column;
-	max-height: 90vh;
-    width: 100%;
-
-
-
-	@media (min-width: 768px) {
-		max-width: 1200px;
-	}
-
-
+	overflow: hidden;
 }
 
 .modal-header {
-	padding: 24px;
+	padding: 0 24px;
 	border-bottom: 1px solid var(--neutral-200);
-	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-    width: 100%;
+	min-height: 80px;
 
 	.close-btn {
 		position: absolute;
@@ -270,12 +259,16 @@ const filteredReviews = computed(() => {
 }
 
 .search-section {
-	padding: 16px 24px;
+	padding:  0 24px;
 	border-bottom: 1px solid var(--neutral-200);
+	background: var(--white);
+	min-height: 80px;
+	display: flex;
+	align-items: center;
+
 
 	.search-input-wrapper {
 		position: relative;
-		max-width: 400px;
 
 		.search-icon {
 			position: absolute;
@@ -307,34 +300,16 @@ const filteredReviews = computed(() => {
 
 .modal-body {
 	display: flex;
+	overflow-y: auto;
 	flex: 1;
-	overflow: hidden;
 
-	@media (max-width: 767px) {
-		flex-direction: column;
-	}
 }
 
 .sidebar {
-	flex: 0 0 320px;
 	padding: 32px 24px;
 	border-right: 1px solid var(--neutral-200);
-	overflow-y: auto;
-
-	/* Hide scrollbar */
-	scrollbar-width: none; /* Firefox */
-	-ms-overflow-style: none; /* Internet Explorer 10+ */
-
-	&::-webkit-scrollbar { /* WebKit */
-		display: none;
-	}
-
-	@media (max-width: 767px) {
-		flex: none;
-		border-right: none;
-		border-bottom: 1px solid var(--neutral-200);
-		padding: 24px;
-	}
+	overflow: hidden;
+	width: 300px;
 
 	.rating-breakdown {
 		margin-bottom: 48px;
@@ -418,10 +393,11 @@ const filteredReviews = computed(() => {
 
 .reviews-content {
 	flex: 1;
-	overflow: hidden;
+	height: 100%;
+	overflow-y: scroll;
 
 	.reviews-list {
-		height: 100%;
+		flex: 1;
 		overflow-y: auto;
 		padding: 32px 24px;
 

@@ -18,10 +18,11 @@ export default defineNuxtConfig({
 		// Private keys (only available on server-side)
 		liteApiKey: process.env.LITEAPI_API_KEY,
 		liteApiBaseUrl: process.env.LITEAPI_BASE_URL || 'https://api.liteapi.travel/v3.0',
+		stripeSecretKey: process.env.STRIPE_SECRET_KEY,
 
 		// Public keys (exposed to client-side)
 		public: {
-			// Add public configs here if needed
+			stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 		}
 	},
 
@@ -71,6 +72,10 @@ export default defineNuxtConfig({
 			{
 				prefix: 'airline',
 				dir: './app/assets/icons/airlines',
+			},
+			{
+				prefix: 'logo',
+				dir: './app/assets/icons/logo',
 			},
 		],
 	},

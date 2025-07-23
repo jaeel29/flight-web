@@ -1,6 +1,6 @@
 <template>
 	<div class="layout-wrapper">
-		<HeaderSearch />
+		<HeaderSearch v-if="!isHeaderHidden" />
 		<slot />
 		<!-- <Footer /> -->
 	</div>
@@ -10,6 +10,8 @@
 import Footer from '~/components/layout/footer.vue';
 import HeaderHome from '~/components/layout/headerHome.vue';
 import HeaderSearch from '~/components/layout/headerSearch.vue';
+
+const { isHeaderHidden } = useHideHeader();
 </script>
 
 <style scoped>

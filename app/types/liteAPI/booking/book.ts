@@ -1,5 +1,30 @@
-// LiteAPI Book Response Types
+// LiteAPI Book Request and Response Types
 // Based on https://docs.liteapi.travel/reference/post_book-book
+
+// ====================================
+// REQUEST TYPES (API Interface)
+// ====================================
+
+export interface BookRequest {
+  prebookId: string;
+  holder: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+  };
+  guestPayment: {
+    phone: string;
+    method: string;
+    payee_last_name: string;
+    payee_first_name: string;
+    last_4_digits: string;
+  };
+  payment: {
+    method: string;
+  };
+
+}
 
 // ====================================
 // RESPONSE WRAPPERS (API Interface)
@@ -19,57 +44,57 @@ export interface BookingData {
   // Core booking identifiers (most important)
   bookingId: string;
   clientReference: string;
-  supplierBookingId: string;
-  supplierBookingName: string;
-  supplier: string;
-  supplierId: number;
+  supplierBookingId?: string;
+  supplierBookingName?: string;
+  supplier?: string;
+  supplierId?: number;
   status: string;
-  hotelConfirmationCode: string;
+  hotelConfirmationCode?: string;
 
   // Booking dates and hotel (high importance)
   checkin: string;
   checkout: string;
-  hotel: HotelInfo;
+  hotel?: BookingHotelInfo;
 
   // Room and guest information (high importance)
-  bookedRooms: BookedRoom[];
-  holder: ContactInfo;
+  bookedRooms?: BookedRoom[];
+  holder?: ContactInfo;
 
   // Pricing information (high importance)
-  price: number;
-  commission: number;
-  currency: string;
-  sellingPrice: string;
-  exchangeRate: number;
-  exchangeRateUsd: number;
+  price?: number;
+  commission?: number;
+  currency?: string;
+  sellingPrice?: number;
+  exchangeRate?: number;
+  exchangeRateUsd?: number;
 
   // Policies and cancellation (medium importance)
-  cancellationPolicies: CancellationPolicies;
-  tag: string;
-  lastFreeCancellationDate: string;
+  cancellationPolicies?: CancellationPolicy[];
+  tag?: string;
+  lastFreeCancellationDate?: string;
 
   // Add-ons and extras (medium importance)
-  addonsTotalAmount: number;
-  addons: Addon[];
+  addonsTotalAmount?: number;
+  addons?: Addon[];
 
   // Tracking and references (medium importance)
-  guestId: number;
-  trackingId: string;
-  prebookId: string;
-  apiCommission: number;
-  userId: number;
+  guestId?: number;
+  trackingId?: string;
+  prebookId?: string;
+  apiCommission?: number;
+  userId?: number;
 
   // Additional details (lower importance)
-  nationality: string;
-  loyaltyGuestId: number;
-  remarks: string;
+  nationality?: string;
+  loyaltyGuestId?: number;
+  remarks?: string;
 
   // Status tracking (lower importance)
-  createdAt: string;
-  updatedAt: string;
-  cancelledAt: string | null;
-  refundedAt: string | null;
-  cancelledBy: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  cancelledAt?: string | null;
+  refundedAt?: string | null;
+  cancelledBy?: string | null;
 }
 
 export interface HotelInfo {
@@ -77,35 +102,65 @@ export interface HotelInfo {
   name: string;
 }
 
-export interface BookedRoom {
-  // Room type and board information
-  roomType: RoomTypeInfo;
-  boardType: string;
-  boardName: string;
-  board: string;
-  boardCode: string;
+export interface BookingHotelInfo {
+  hotelId?: string;
+  name: string;
+  address?: string;
+  city?: string;
+  country?: string;
+  starRating?: number;
+  imageUrl?: string;
+}
 
-  // Guest capacity
-  adults: number;
-  children: number;
-  children_count: number;
-  childrenAges: number[];
+export interface CancellationPolicy {
+  cancelTime?: string;
+  penalty?: {
+    amount: number;
+    currency: string;
+  };
+  type?: string;
+  timezone?: string;
+}
+
+export interface BookedRoom {
+  // Room identification
+  roomId?: string;
+  room_id?: string;
+  mappedRoomId?: number;
+  roomName?: string;
+  name?: string;
+
+  // Room type and board information
+  roomType?: RoomTypeInfo;
+  boardType?: string;
+  boardName?: string;
+  board?: string;
+  boardCode?: string;
+
+  // Guest capacity and occupancy
+  adults?: number;
+  children?: number;
+  children_count?: number;
+  childrenAges?: number[];
+  quantity?: number;
+  occupancy?: {
+    adults: number;
+    children?: number;
+  };
+  occupancy_number?: number;
 
   // Rate and pricing
-  rate: RoomRate;
-  amount: number;
-  currency: string;
+  rate?: RoomRate;
+  amount?: number;
+  currency?: string;
 
   // Guest information
-  firstName: string;
-  lastName: string;
-  guests: Guest[];
+  firstName?: string;
+  lastName?: string;
+  guests?: Guest[];
 
-  // Room details
-  room_id: string;
-  mappedRoomId: number;
-  occupancy_number: number;
-  remarks: string;
+  // Additional details
+  remarks?: string;
 }
 
 export interface ContactInfo {

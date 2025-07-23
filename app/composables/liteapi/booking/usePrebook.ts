@@ -1,143 +1,130 @@
-import type { PrebookRequest, PrebookResponse } from '~/types/liteAPI/booking/make/prebook';
+import type { PrebookRequest, PrebookResponse } from '~/types/liteAPI/booking/prebook';
 import { readonly, ref } from 'vue';
 
+/**
+ * Composable for handling hotel booking prebook operations
+ *
+ * @example
+ * ```ts
+ * const { createPrebook, isLoading, error, data } = usePrebook();
+ *
+ * try {
+ *   const result = await createPrebook({
+ *     offerId: 'room-offer-123',
+ *     sessionId: 'session-456'
+ *   });
+ *   console.log('Prebook created:', result);
+ * } catch (err) {
+ *   console.error('Prebook failed:', err);
+ * }
+ * ```
+ */
 export const usePrebook = () => {
-  const prebookData = ref<PrebookResponse | null>(null);
-  const isLoading = ref(false);
-  const error = ref<string | null>(null);
-  const prebookId = ref<string | null>(null);
+	// Reactive state
+	const isLoading = ref(false);
+	const error = ref<string | null>(null);
+	const data = ref<PrebookResponse | null>(null);
 
-  const createPrebook = async (request: PrebookRequest): Promise<PrebookResponse | null> => {
-    isLoading.value = true;
-    error.value = null;
+	/**
+	 * Create a prebook with the LiteAPI
+	 */
+	const createPrebook = async (requestData: PrebookRequest): Promise<PrebookResponse> => {
+		isLoading.value = true;
+		error.value = null;
+		data.value = null;
 
-    try {
-      console.log('🔍 Creating prebook with request:', {
-        offerId: request.offerId,
-        sessionId: request.sessionId || 'not provided',
-        guestName: `${request.guestInfo.firstName} ${request.guestInfo.lastName}`,
-        email: request.guestInfo.email
-      });
+		try {
+			console.log('🔄 Creating prebook with composable...');
+			console.log('📡 Prebook request data:', requestData);
 
-      const response = await $fetch<PrebookResponse>('/api/liteapi/booking/prebook', {
-        method: 'POST',
-        body: request,
-      });
+			// Call prebook API using useFetch
+			const { data: prebookResponse, error: prebookError } = await useFetch<PrebookResponse>(
+				'/api/liteapi/booking/prebook',
+				{
+					method: 'POST',
+					body: requestData,
+					server: false, // Client-side only for user actions
+					key: `prebook-${requestData.offerId}-${Date.now()}`, // Unique key to prevent caching
+				}
+			);
 
-      console.log('✅ Prebook created successfully:', {
-        prebookId: response.data?.prebookId,
-        hotelId: response.data?.hotelId,
-        price: response.data?.price,
-        currency: response.data?.currency
-      });
+			if (prebookError.value) {
+				// Safely extract error message from Nuxt error object
+				let errorMessage = 'Failed to create prebook';
 
-      prebookData.value = response;
-      prebookId.value = response.data?.prebookId || null;
-      return response;
+				if (typeof prebookError.value === 'string') {
+					errorMessage = prebookError.value;
+				} else if (prebookError.value.data?.message && typeof prebookError.value.data.message === 'string') {
+					errorMessage = prebookError.value.data.message;
+				} else if (prebookError.value.data?.statusMessage && typeof prebookError.value.data.statusMessage === 'string') {
+					errorMessage = prebookError.value.data.statusMessage;
+				} else if (prebookError.value.statusMessage && typeof prebookError.value.statusMessage === 'string') {
+					errorMessage = prebookError.value.statusMessage;
+				} else if (prebookError.value.message && typeof prebookError.value.message === 'string') {
+					errorMessage = prebookError.value.message;
+				}
 
-    } catch (err: any) {
-      console.error('❌ Error creating prebook:', err);
-      error.value = err.message || 'Failed to create prebook';
-      prebookData.value = null;
-      prebookId.value = null;
-      return null;
-    } finally {
-      isLoading.value = false;
-    }
-  };
+				error.value = errorMessage;
+				throw new Error(errorMessage);
+			}
 
-  const getPrebookDetails = () => {
-    return prebookData.value?.data || null;
-  };
+			if (!prebookResponse.value) {
+				const errorMessage = 'No response from prebook API';
+				error.value = errorMessage;
+				throw new Error(errorMessage);
+			}
 
-  const getRoomTypes = () => {
-    return prebookData.value?.data?.roomTypes || [];
-  };
+			console.log('✅ Prebook created successfully:', prebookResponse.value);
 
-  const getPricing = () => {
-    if (!prebookData.value?.data) return null;
+			// Store successful response
+			data.value = prebookResponse.value;
 
-    const data = prebookData.value.data;
-    return {
-      price: data.price,
-      suggestedSellingPrice: data.suggestedSellingPrice,
-      commission: data.commission,
-      currency: data.currency,
-      priceType: data.priceType,
-      priceDifferencePercent: data.priceDifferencePercent,
-      addonsTotalAmount: data.addonsTotalAmount,
-      voucherTotalAmount: data.voucherTotalAmount,
-      voucherCode: data.voucherCode
-    };
-  };
+			return prebookResponse.value;
+		} catch (err: any) {
+			console.error('❌ Failed to create prebook:', err);
 
-  const getCancellationPolicies = () => {
-    const roomTypes = getRoomTypes();
-    if (roomTypes.length === 0) return [];
+			// Ensure error is set with safe error message extraction
+			if (!error.value) {
+				let errorMessage = 'Unknown error occurred during prebook creation';
 
-    // Get cancellation policies from first room type's first rate
-    const firstRate = roomTypes[0]?.rates?.[0];
-    return firstRate?.cancellationPolicies || null;
-  };
+				if (typeof err === 'string') {
+					errorMessage = err;
+				} else if (err?.message && typeof err.message === 'string') {
+					errorMessage = err.message;
+				} else if (err?.statusMessage && typeof err.statusMessage === 'string') {
+					errorMessage = err.statusMessage;
+				} else if (err?.data?.message && typeof err.data.message === 'string') {
+					errorMessage = err.data.message;
+				} else if (err?.data?.statusMessage && typeof err.data.statusMessage === 'string') {
+					errorMessage = err.data.statusMessage;
+				}
 
-  const getTermsAndConditions = () => {
-    return prebookData.value?.data?.termsAndConditions || null;
-  };
+				error.value = errorMessage;
+			}
 
-  const getAddons = () => {
-    return prebookData.value?.data?.addonsRequest || [];
-  };
+			throw err;
+		} finally {
+			isLoading.value = false;
+		}
+	};
 
-  const getSupplierInfo = () => {
-    if (!prebookData.value?.data) return null;
+	/**
+	 * Reset the composable state
+	 */
+	const reset = () => {
+		isLoading.value = false;
+		error.value = null;
+		data.value = null;
+	};
 
-    const data = prebookData.value.data;
-    return {
-      supplier: data.supplier,
-      supplierId: data.supplierId,
-      transactionId: data.transactionId,
-      secretKey: data.secretKey
-    };
-  };
+	return {
+		// State
+		isLoading: readonly(isLoading),
+		error: readonly(error),
+		data: readonly(data),
 
-  const getBookingFlags = () => {
-    if (!prebookData.value?.data) return null;
-
-    const data = prebookData.value.data;
-    return {
-      isPackageRate: data.isPackageRate,
-      cancellationChanged: data.cancellationChanged,
-      boardChanged: data.boardChanged
-    };
-  };
-
-  const isExpired = (): boolean => {
-    // Note: LiteAPI doesn't provide expiration time in response
-    // This would need to be tracked separately or configured
-    return false;
-  };
-
-  const clearPrebook = () => {
-    prebookData.value = null;
-    prebookId.value = null;
-    error.value = null;
-  };
-
-  return {
-    prebookData: readonly(prebookData),
-    isLoading: readonly(isLoading),
-    error: readonly(error),
-    prebookId: readonly(prebookId),
-    createPrebook,
-    getPrebookDetails,
-    getRoomTypes,
-    getPricing,
-    getCancellationPolicies,
-    getTermsAndConditions,
-    getAddons,
-    getSupplierInfo,
-    getBookingFlags,
-    isExpired,
-    clearPrebook
-  };
+		// Methods
+		createPrebook,
+		reset,
+	};
 };

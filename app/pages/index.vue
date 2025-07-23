@@ -198,6 +198,10 @@ interface HotelSearchParams {
 	adults: number;
 }
 
+definePageMeta({
+	layout: 'header',
+});
+
 // SEO and meta
 useHead({
 	title: 'Search Hotels - Find Your Perfect Stay',

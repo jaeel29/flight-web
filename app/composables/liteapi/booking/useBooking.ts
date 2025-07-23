@@ -1,225 +1,298 @@
-import { readonly, ref } from 'vue';
-
-import type { BookResponse } from '~/types/liteAPI/booking/make/book';
-
-export interface BookingRequest {
-  prebookId: string;
-  holder: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-  };
-  guests: Array<{
-    firstName: string;
-    lastName: string;
-    email?: string;
-    phone?: string;
-    occupancyNumber?: number;
-    remarks?: string;
-  }>;
-  paymentMethod?: string;
-  transactionId?: string;
-  remarks?: string;
-  clientReference?: string;
-}
+import type { BookRequest, BookResponse } from '~/types/liteAPI/booking/book'
+import { computed, readonly, ref } from 'vue'
 
 export const useBooking = () => {
-  const bookingData = ref<BookResponse | null>(null);
-  const isLoading = ref(false);
-  const error = ref<string | null>(null);
-  const bookingId = ref<string | null>(null);
-  const confirmationNumber = ref<string | null>(null);
+  // =========================== REACTIVE STATE ===========================
+  const isLoading = ref(false)
+  const error = ref<string | null>(null)
+  const data = ref<BookResponse | null>(null)
+  const bookingId = ref<string>('')
+  const confirmationNumber = ref<string>('')
 
-  const confirmBooking = async (request: BookingRequest): Promise<BookResponse | null> => {
-    isLoading.value = true;
-    error.value = null;
+  // =========================== COMPUTED PROPERTIES ===========================
+  const isProcessing = computed(() => isLoading.value)
+  const hasBookingData = computed(() => !!data.value?.data)
+  const bookingData = computed(() => data.value?.data || null)
+  const isSuccess = computed(() => !!data.value?.data && !!bookingId.value)
+
+  // =========================== HELPER FUNCTIONS ===========================
+  /**
+   * Reset all booking state to initial values
+   */
+  const resetState = () => {
+    isLoading.value = false
+    error.value = null
+    data.value = null
+    bookingId.value = ''
+    confirmationNumber.value = ''
+  }
+
+    /**
+   * Process payment with Stripe (simplified for booking completion)
+   * Note: Actual Stripe payment processing is now handled in the checkout page
+   */
+  const processStripePayment = async (
+    transactionId: string
+  ): Promise<{ success: boolean; transactionId: string; error?: string }> => {
+    // Since Stripe payment is already processed in checkout page,
+    // we just validate the transaction ID
+    if (!transactionId) {
+      return {
+        success: false,
+        transactionId: '',
+        error: 'No transaction ID provided'
+      }
+    }
+
+    return {
+      success: true,
+      transactionId
+    }
+  }
+
+  // =========================== MAIN BOOKING FUNCTIONS ===========================
+  /**
+   * Confirm booking with LiteAPI using the official BookRequest format
+   */
+  const confirmBooking = async (bookingRequest: BookRequest) => {
+    isLoading.value = true
+    error.value = null
 
     try {
-      console.log('🔍 Confirming booking with request:', {
-        prebookId: request.prebookId,
-        holder: `${request.holder.firstName} ${request.holder.lastName}`,
-        guestsCount: request.guests.length,
-        paymentMethod: request.paymentMethod,
-        hasTransactionId: !!request.transactionId
-      });
+      console.log('🔄 Confirming booking with LiteAPI request:', bookingRequest)
 
-      const response = await $fetch<BookResponse>('/api/liteapi/booking/book', {
-        method: 'POST',
-        body: request,
-      });
+      // Call the booking API endpoint using useFetch
+      const { data: bookingResponse, error: bookingApiError } = await useFetch<BookResponse>(
+        '/api/liteapi/booking/book',
+        {
+          method: 'POST',
+          body: bookingRequest,
+          server: false, // Client-side only for user actions
+          key: `booking-${bookingRequest.prebookId}-${Date.now()}`, // Unique key to prevent caching
+        }
+      )
 
-      console.log('✅ Booking confirmed successfully:', {
-        bookingId: response.data?.bookingId,
-        status: response.data?.status,
-        hotelConfirmationCode: response.data?.hotelConfirmationCode
-      });
+      if (bookingApiError.value) {
+        // Safely extract error message from Nuxt error object
+        let errorMessage = 'Failed to confirm booking';
 
-      bookingData.value = response;
-      bookingId.value = response.data?.bookingId || null;
-      confirmationNumber.value = response.data?.hotelConfirmationCode ||
-                                 `CONF-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
-      return response;
+        if (typeof bookingApiError.value === 'string') {
+          errorMessage = bookingApiError.value;
+        } else if (bookingApiError.value.data?.message && typeof bookingApiError.value.data.message === 'string') {
+          errorMessage = bookingApiError.value.data.message;
+        } else if (bookingApiError.value.data?.statusMessage && typeof bookingApiError.value.data.statusMessage === 'string') {
+          errorMessage = bookingApiError.value.data.statusMessage;
+        } else if (bookingApiError.value.statusMessage && typeof bookingApiError.value.statusMessage === 'string') {
+          errorMessage = bookingApiError.value.statusMessage;
+        } else if (bookingApiError.value.message && typeof bookingApiError.value.message === 'string') {
+          errorMessage = bookingApiError.value.message;
+        }
 
-    } catch (err: any) {
-      console.error('❌ Error confirming booking:', err);
-
-      // Handle specific booking errors
-      if (err.statusCode === 400 && err.message?.includes('expired')) {
-        error.value = 'Your booking session has expired. Please start over.';
-      } else if (err.statusCode === 409) {
-        error.value = 'This room is no longer available. Please select a different room.';
-      } else if (err.statusCode === 402) {
-        error.value = 'Payment processing failed. Please check your payment details.';
-      } else {
-        error.value = err.message || 'Failed to confirm booking';
+        throw new Error(errorMessage)
       }
 
-      bookingData.value = null;
-      bookingId.value = null;
-      confirmationNumber.value = null;
-      return null;
+      if (!bookingResponse.value) {
+        throw new Error('No response from booking API')
+      }
+
+      // Update state with booking response
+      data.value = bookingResponse.value
+      bookingId.value = bookingResponse.value.data.bookingId || ''
+      confirmationNumber.value = bookingResponse.value.data.hotelConfirmationCode || bookingResponse.value.data.clientReference || ''
+
+      console.log('✅ Booking confirmed successfully:', {
+        bookingId: bookingId.value,
+        confirmationNumber: confirmationNumber.value
+      })
+
+      return bookingResponse.value
+
+        } catch (err: any) {
+      // Safely extract error message from different error formats
+      let errorMessage = 'An error occurred during booking confirmation';
+
+      if (typeof err === 'string') {
+        errorMessage = err;
+      } else if (err?.message && typeof err.message === 'string') {
+        errorMessage = err.message;
+      } else if (err?.data?.message && typeof err.data.message === 'string') {
+        errorMessage = err.data.message;
+      } else if (err?.statusMessage && typeof err.statusMessage === 'string') {
+        errorMessage = err.statusMessage;
+      } else if (err?.data?.statusMessage && typeof err.data.statusMessage === 'string') {
+        errorMessage = err.data.statusMessage;
+      }
+
+      error.value = errorMessage
+      console.error('❌ Booking confirmation failed:', err)
+
+      throw new Error(errorMessage)
     } finally {
-      isLoading.value = false;
+      isLoading.value = false
     }
-  };
+  }
 
-  const getBookingDetails = () => {
-    return bookingData.value?.data || null;
-  };
+  /**
+   * Create a proper LiteAPI BookRequest from simplified parameters
+   */
+  const createBookRequest = (
+    prebookId: string,
+    holder: {
+      firstName: string
+      lastName: string
+      email: string
+      phone: string
+    },
+    paymentInfo: {
+      cardNumber: string
+      cardholderName: string
+      cvv: string
+      expiryMonth: string
+      expiryYear: string
+    },
+    paymentMethod: string = 'CREDIT_CARD'
+  ): BookRequest => {
+    // Extract first and last name from cardholder name
+    const nameParts = paymentInfo.cardholderName.trim().split(' ')
+    const firstName = nameParts[0] || ''
+    const lastName = nameParts.slice(1).join(' ') || nameParts[0] || ''
 
-  const getHotelInfo = () => {
-    return bookingData.value?.data?.hotel || null;
-  };
-
-  const getBookedRooms = () => {
-    return bookingData.value?.data?.bookedRooms || [];
-  };
-
-  const getGuestInfo = () => {
-    return bookingData.value?.data?.holder || null;
-  };
-
-  const getPricingInfo = () => {
-    if (!bookingData.value?.data) return null;
-
-    const data = bookingData.value.data;
     return {
-      price: data.price,
-      commission: data.commission,
-      currency: data.currency,
-      sellingPrice: data.sellingPrice,
-      exchangeRate: data.exchangeRate,
-      exchangeRateUsd: data.exchangeRateUsd,
-      addonsTotalAmount: data.addonsTotalAmount
-    };
-  };
+      prebookId,
+      holder,
+      guestPayment: {
+        phone: holder.phone,
+        method: paymentMethod,
+        payee_last_name: lastName,
+        payee_first_name: firstName,
+        last_4_digits: paymentInfo.cardNumber.replace(/\s/g, '').slice(-4)
+      },
+      payment: {
+        method: paymentMethod
+      }
+    }
+  }
 
-  const getBookingDates = () => {
-    if (!bookingData.value?.data) return null;
+  /**
+   * Complete booking process including payment and confirmation
+   */
+  const completeBooking = async (
+    prebookId: string,
+    guestInfo: {
+      firstName: string
+      lastName: string
+      email: string
+      phone: string
+      specialRequests?: string
+    },
+    amount: number,
+    metadata: Record<string, string> = {}
+  ) => {
+    isLoading.value = true
+    error.value = null
 
-    const data = bookingData.value.data;
-    return {
-      checkin: data.checkin,
-      checkout: data.checkout,
-      lastFreeCancellationDate: data.lastFreeCancellationDate
-    };
-  };
+    try {
+      if (!prebookId) {
+        throw new Error('No prebook ID available. Please try again.')
+      }
 
-  const getCancellationPolicies = () => {
-    return bookingData.value?.data?.cancellationPolicies || null;
-  };
+      // Step 1: Payment is already processed in checkout page via Stripe
+      // We expect to receive the transaction ID in metadata
+      const transactionId = metadata.transactionId || metadata.paymentIntentId || ''
+      const paymentResult = await processStripePayment(transactionId)
+      if (!paymentResult.success) {
+        throw new Error(paymentResult.error || 'Payment validation failed')
+      }
 
-  const getAddons = () => {
-    return bookingData.value?.data?.addons || [];
-  };
+      // Step 2: Create LiteAPI BookRequest
+      const bookingRequest = createBookRequest(
+        prebookId,
+        {
+          firstName: guestInfo.firstName,
+          lastName: guestInfo.lastName,
+          email: guestInfo.email,
+          phone: guestInfo.phone
+        },
+        {
+          cardNumber: 'xxxx-xxxx-xxxx-****', // Masked since payment is already processed
+          cardholderName: `${guestInfo.firstName} ${guestInfo.lastName}`,
+          cvv: '***',
+          expiryMonth: '**',
+          expiryYear: '****'
+        },
+        'CREDIT_CARD'
+      )
 
-  const getSupplierInfo = () => {
-    if (!bookingData.value?.data) return null;
+      // Step 3: Confirm booking with LiteAPI
+      const result = await confirmBooking(bookingRequest)
 
-    const data = bookingData.value.data;
-    return {
-      supplier: data.supplier,
-      supplierId: data.supplierId,
-      supplierBookingId: data.supplierBookingId,
-      supplierBookingName: data.supplierBookingName
-    };
-  };
+      return result
 
-  const getBookingStatus = () => {
-    return bookingData.value?.data?.status || null;
-  };
+    } catch (err: any) {
+      // Safely extract error message from different error formats
+      let errorMessage = 'An error occurred during booking process';
 
-  const getTrackingInfo = () => {
-    if (!bookingData.value?.data) return null;
+      if (typeof err === 'string') {
+        errorMessage = err;
+      } else if (err?.message && typeof err.message === 'string') {
+        errorMessage = err.message;
+      } else if (err?.data?.message && typeof err.data.message === 'string') {
+        errorMessage = err.data.message;
+      } else if (err?.statusMessage && typeof err.statusMessage === 'string') {
+        errorMessage = err.statusMessage;
+      } else if (err?.data?.statusMessage && typeof err.data.statusMessage === 'string') {
+        errorMessage = err.data.statusMessage;
+      }
 
-    const data = bookingData.value.data;
-    return {
-      trackingId: data.trackingId,
-      prebookId: data.prebookId,
-      clientReference: data.clientReference,
-      guestId: data.guestId,
-      userId: data.userId
-    };
-  };
+      error.value = errorMessage
+      throw new Error(errorMessage)
+    } finally {
+      isLoading.value = false
+    }
+  }
 
-  const getBookingTimestamps = () => {
-    if (!bookingData.value?.data) return null;
+  /**
+   * Get booking details by booking ID (for future use)
+   */
+  const getBookingDetails = async (bookingId: string) => {
+    isLoading.value = true
+    error.value = null
 
-    const data = bookingData.value.data;
-    return {
-      createdAt: data.createdAt,
-      updatedAt: data.updatedAt,
-      cancelledAt: data.cancelledAt,
-      refundedAt: data.refundedAt,
-      cancelledBy: data.cancelledBy
-    };
-  };
+    try {
+      // TODO: Implement API call to get booking details
+      // const response = await $fetch(`/api/liteapi/booking/${bookingId}`)
+      // return response.data
 
-  const isActive = (): boolean => {
-    const status = getBookingStatus();
-    return status === 'confirmed' || status === 'active';
-  };
+      console.log('Getting booking details for:', bookingId)
+      return null
+    } catch (err: any) {
+      error.value = err.message || 'Failed to get booking details'
+      throw err
+    } finally {
+      isLoading.value = false
+    }
+  }
 
-  const isCancelled = (): boolean => {
-    const data = bookingData.value?.data;
-    return !!data?.cancelledAt;
-  };
-
-  const isRefunded = (): boolean => {
-    const data = bookingData.value?.data;
-    return !!data?.refundedAt;
-  };
-
-  const clearBooking = () => {
-    bookingData.value = null;
-    bookingId.value = null;
-    confirmationNumber.value = null;
-    error.value = null;
-  };
-
+  // =========================== RETURN COMPOSABLE ===========================
   return {
-    bookingData: readonly(bookingData),
+    // State (using official LiteAPI types)
     isLoading: readonly(isLoading),
     error: readonly(error),
+    data: readonly(data),
+    bookingData,
     bookingId: readonly(bookingId),
     confirmationNumber: readonly(confirmationNumber),
+
+    // Computed
+    isProcessing,
+    hasBookingData,
+    isSuccess,
+
+    // Methods
     confirmBooking,
+    createBookRequest,
+    completeBooking,
     getBookingDetails,
-    getHotelInfo,
-    getBookedRooms,
-    getGuestInfo,
-    getPricingInfo,
-    getBookingDates,
-    getCancellationPolicies,
-    getAddons,
-    getSupplierInfo,
-    getBookingStatus,
-    getTrackingInfo,
-    getBookingTimestamps,
-    isActive,
-    isCancelled,
-    isRefunded,
-    clearBooking
-  };
-};
+    resetState
+  }
+}

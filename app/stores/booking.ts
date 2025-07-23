@@ -1,5 +1,6 @@
+import type { PrebookResponse } from '~/types/liteAPI/booking/prebook'
+import type { BookingData as CompletedBookingData } from '~/types/liteAPI/booking/book'
 import { defineStore } from 'pinia'
-import type { PrebookResponse } from '~/types/liteAPI/booking/make/prebook'
 
 export interface BookingSearchParams {
   checkin: string
@@ -76,6 +77,7 @@ export interface BookingData {
 export interface BookingState {
   prebookData: PrebookResponse | null
   bookingData: BookingData | null
+  completedBookingData: CompletedBookingData | null
   isLoading: boolean
   error: string | null
 }
@@ -84,19 +86,21 @@ export const useBookingStore = defineStore('booking', {
   state: (): BookingState => ({
     prebookData: null,
     bookingData: null,
+    completedBookingData: null,
     isLoading: false,
     error: null
   }),
 
   persist: {
     key: 'booking-store',
-    storage: typeof window !== 'undefined' ? localStorage : undefined,
-    pick: ['bookingData'], // Only persist bookingData, not loading states or errors
+    storage: typeof window !== 'undefined' ? sessionStorage : undefined,
+    pick: ['bookingData', 'completedBookingData'], // Only persist booking data, not loading states or errors
   },
 
   getters: {
     hasActivePrebook: (state) => !!state.prebookData,
     hasBookingData: (state) => !!state.bookingData,
+    hasCompletedBooking: (state) => !!state.completedBookingData,
     prebookId: (state) => state.prebookData?.data?.prebookId || null,
     hotelId: (state) => state.prebookData?.data?.hotelId || state.bookingData?.hotel.id || null,
     offerId: (state) => state.bookingData?.room.offerId || null,
@@ -111,7 +115,10 @@ export const useBookingStore = defineStore('booking', {
         searchParams: state.bookingData.searchParams,
         sessionId: state.bookingData.sessionId
       }
-    }
+    },
+
+    // Get completed booking data
+    completedBooking: (state) => state.completedBookingData
   },
 
   actions: {
@@ -169,9 +176,18 @@ export const useBookingStore = defineStore('booking', {
       this.error = null
     },
 
-    setBookingConfirmation(bookingResponse: any) {
+    setBookingConfirmation(bookingResponse: CompletedBookingData) {
       // Store final booking confirmation data
       console.log('📝 Storing booking confirmation:', bookingResponse)
+      this.completedBookingData = bookingResponse
+    },
+
+    getCompletedBookingData(): CompletedBookingData | null {
+      return this.completedBookingData
+    },
+
+    clearCompletedBooking() {
+      this.completedBookingData = null
     }
   }
 })

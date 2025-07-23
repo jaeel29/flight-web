@@ -121,43 +121,65 @@ export default defineEventHandler(async (event) => {
                                response.data?.clientReference ||
                                `CONF-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`
 
+    // Return in the official LiteAPI BookResponse format
     return {
-      success: true,
       data: {
         bookingId: response.data.bookingId,
-        confirmationNumber: confirmationNumber,
-        status: response.data.status,
+        clientReference: response.data.clientReference || `BOOKING-${Date.now()}`,
         supplierBookingId: response.data.supplierBookingId,
         supplierBookingName: response.data.supplierBookingName,
+        supplier: response.data.supplier || '',
+        supplierId: response.data.supplierId || 0,
+        status: response.data.status,
         hotelConfirmationCode: response.data.hotelConfirmationCode,
 
-        // Hotel and booking details
-        hotel: response.data.hotel,
+        // Booking dates and hotel
         checkin: response.data.checkin,
         checkout: response.data.checkout,
-        bookedRooms: response.data.bookedRooms,
+        hotel: response.data.hotel,
 
-        // Guest and contact information
+        // Room and guest information
+        bookedRooms: response.data.bookedRooms,
         holder: response.data.holder,
 
         // Pricing information
         price: response.data.price,
-        currency: response.data.currency,
         commission: response.data.commission,
+        currency: response.data.currency,
         sellingPrice: response.data.sellingPrice,
+        exchangeRate: response.data.exchangeRate || 1,
+        exchangeRateUsd: response.data.exchangeRateUsd || 1,
 
         // Policies and cancellation
         cancellationPolicies: response.data.cancellationPolicies,
+        tag: response.data.tag || '',
         lastFreeCancellationDate: response.data.lastFreeCancellationDate,
 
-        // Tracking information
+        // Add-ons and extras
+        addonsTotalAmount: response.data.addonsTotalAmount || 0,
+        addons: response.data.addons || [],
+
+        // Tracking and references
+        guestId: response.data.guestId || 0,
         trackingId: response.data.trackingId,
         prebookId: response.data.prebookId,
+        apiCommission: response.data.apiCommission || 0,
+        userId: response.data.userId || 0,
 
-        // Timestamps
+        // Additional details
+        nationality: response.data.nationality || '',
+        loyaltyGuestId: response.data.loyaltyGuestId || 0,
+        remarks: response.data.remarks || '',
+
+        // Status tracking
         createdAt: response.data.createdAt,
-        updatedAt: response.data.updatedAt
-      }
+        updatedAt: response.data.updatedAt,
+        cancelledAt: response.data.cancelledAt || null,
+        refundedAt: response.data.refundedAt || null,
+        cancelledBy: response.data.cancelledBy || null
+      },
+      guestLevel: response.guestLevel || 0,
+      sandbox: response.sandbox || false
     }
 
   } catch (error: any) {

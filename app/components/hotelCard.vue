@@ -16,9 +16,25 @@
 					:class="{ 'image-loaded': !isImageLoading }"
 				/>
 
-				<!-- VIP Access badge if hotel has high rating -->
-				<div v-if="hotel.stars && hotel.stars >= 4" class="vip-badge">
-					VIP Access
+				<!-- Save badge if there's a discount -->
+				<div v-if="suggestedPrice && suggestedPrice.amount > props.batchPrice.amount" class="save-badge">
+					<Icon name="lucide:crown" size="16" mode="svg" />
+					<span>
+						Save ${{ Math.round(suggestedPrice.amount - props.batchPrice.amount) }}
+					</span>
+				</div>
+
+				<!-- Heart/Favorite icon -->
+				<button class="favorite-btn" @click.stop="toggleFavorite" aria-label="Add to favorites">
+					<Icon :name="isFavorite ? 'lucide:heart' : 'lucide:heart'"
+						  :class="{ 'filled': isFavorite }"
+						  size="20" />
+				</button>
+
+				<!-- Image pagination dots -->
+				<div class="image-dots">
+					<span v-for="dot in 5" :key="dot"
+						  :class="['dot', { active: dot === 1 }]"></span>
 				</div>
 
 				<!-- Navigation arrows (placeholder for image carousel) -->
@@ -32,42 +48,35 @@
 				</div>
 			</div>
 
-			<div class="hotel-content">
-				<!-- Rating Section -->
-				<div v-if="hotel.stars" class="hotel-rating-section">
-					<div class="rating-score">{{ hotel.stars.toFixed(1) }}</div>
-					<div class="rating-text">
-						<span class="rating-label">{{ getRatingLabel(hotel.stars) }}</span>
-						<span class="rating-reviews">{{ getReviewCount() }} reviews</span>
-					</div>
+						<div class="hotel-content">
+				<!-- Star Rating Section -->
+				<div class="hotel-rating-stars">
+					<Rating
+						:model-value="hotel.stars || 0"
+						:size="20"
+						:show-label="false"
+						:interactive="false"
+						:precision="0.5"
+					/>
 				</div>
 
 				<!-- Hotel Details -->
 				<div class="hotel-details">
 					<h3 class="hotel-name">{{ hotel.name }}</h3>
-					<p class="hotel-location">{{ hotel?.address }}, {{ hotel?.city }}</p>
+					<p class="hotel-location">
+						<Icon name="lucide:map-pin" size="16" mode="svg" />
+						<span>
+							{{ hotel?.address }}, {{ hotel?.city }}
+						</span>
+					</p>
 				</div>
 
 				<!-- Pricing -->
 				<div class="hotel-pricing">
-					<!-- Discount badge if there's a suggested price difference -->
-					<div v-if="suggestedPrice && suggestedPrice.amount > props.batchPrice.amount" class="discount-badge">
-						{{ getDiscountPercentage() }}% off
+					<div class="price-main">
+						<span class="price-amount">${{ props.batchPrice.amount }} USD</span>
+						<span class="price-period">Per nights</span>
 					</div>
-
-					<div class="price-per-night">${{ props.batchPrice.amount }} nightly</div>
-
-					<div class="price-total">
-						<span class="total-amount">${{ calculateTotalPrice() }}</span>
-						<span v-if="suggestedPrice && suggestedPrice.amount > props.batchPrice.amount" class="original-price">
-							${{ calculateTotalPrice(suggestedPrice.amount) }}
-							<Icon name="lucide:info" size="14" />
-						</span>
-					</div>
-
-					<div class="price-label">Total with taxes and fees</div>
-
-
 				</div>
 			</div>
 		</div>
@@ -79,6 +88,7 @@ import { ref, onMounted, computed, watch } from 'vue';
 import type { HotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
 import { useHotelRates } from '~/composables/liteapi/rates/useHotelRates';
 import type { PriceAmount } from '~/types/liteAPI/rates/hotels-rates';
+import Rating from './Rating.vue';
 
 // Props
 const props = defineProps<{
@@ -102,7 +112,12 @@ const emit = defineEmits<{
 	click: [];
 	'view-details': [hotelId: string, event?: MouseEvent];
 	'hotel-hidden': [hotelId: string];
+	'toggle-favorite': [hotelId: string];
 }>();
+
+// State
+const isImageLoading = ref(true);
+const isFavorite = ref(false);
 
 // Computed properties
 const suggestedPrice = computed(() => {
@@ -113,6 +128,12 @@ const suggestedPrice = computed(() => {
 const handleCardClick = (event: MouseEvent) => {
 	// Emit immediately without waiting for price loading
 	emit('view-details', props.hotel.id, event);
+};
+
+// Toggle favorite
+const toggleFavorite = () => {
+	isFavorite.value = !isFavorite.value;
+	emit('toggle-favorite', props.hotel.id);
 };
 
 // Helper methods
@@ -145,9 +166,6 @@ const getDiscountPercentage = () => {
 	return Math.round(discount);
 };
 
-// State
-const isImageLoading = ref(true);
-
 // Computed - Phase 2: Show hotel only if it has pricing data
 const displayPrice = computed(() => {
 	return props.batchPrice;
@@ -174,23 +192,19 @@ onMounted(() => {
 <style scoped lang="scss">
 .hotel-card {
 	/* background: var(--white); */
-	/* border-radius: 16px; */
+	border-radius: 16px;
 	/* border: 1px solid var(--neutral-200); */
 	transition: all 0.3s ease;
 	overflow: hidden;
 	display: flex;
 	flex-direction: column;
 	cursor: pointer;
+	/* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); */
 
 	&:hover {
-		transform: translateY(-2px);
-		border-color: transparent;
-		/* box-shadow:
-			0 4px 8px rgba(41, 41, 41, 0.06),
-			0 2px 4px rgba(41, 41, 41, 0.04),
-			0 1px 2px rgba(41, 41, 41, 0.04),
-			0 0 0 1px rgba(41, 41, 41, 0.04),
-			inset 0 -0.5px 0.5px rgba(41, 41, 41, 0.08); */
+		/* transform: translateY(-4px); */
+		/* border-color: transparent; */
+		/* box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15); */
 
 		.image-nav {
 			opacity: 1;
@@ -199,20 +213,20 @@ onMounted(() => {
 
 	.hotel-image {
 		position: relative;
-		height: 240px;
+		height: 280px;
 		overflow: hidden;
 		border-radius: 16px;
 
 		@media screen and (max-width: $br-desktop) {
-			height: 220px;
+			height: 250px;
 		}
 
 		@media screen and (max-width: $br-tablet) {
-			height: 200px;
+			height: 220px;
 		}
 
 		@media screen and (max-width: $br-mobile) {
-			height: 180px;
+			height: 200px;
 		}
 
 		.image-placeholder {
@@ -252,17 +266,70 @@ onMounted(() => {
 			}
 		}
 
-		.vip-badge {
+		.save-badge {
 			position: absolute;
-			top: 12px;
-			left: 12px;
-			background: rgba(0, 0, 0, 0.8);
-			color: var(--white);
-			padding: 6px 12px;
-			border-radius: 6px;
-			font-size: 12px;
-			font-weight: 600;
+			top: 16px;
+			left: 16px;
+			background: var(--white);
+			color: #ff6b35;
+			padding: 8px 12px;
+			border-radius: 20px;
+			font-size: 13px;
+			z-index: 2;
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+
+		.favorite-btn {
+			position: absolute;
+			top: 16px;
+			right: 16px;
+			width: 40px;
+			height: 40px;
+			border-radius: 50%;
+			background: rgba(255, 255, 255, 0.9);
+			border: none;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			cursor: pointer;
+			transition: all 0.2s ease;
 			backdrop-filter: blur(4px);
+			z-index: 2;
+
+			&:hover {
+				background: var(--white);
+				transform: scale(1.1);
+			}
+
+			.filled {
+				color: #ff4757;
+			}
+		}
+
+		.image-dots {
+			position: absolute;
+			bottom: 16px;
+			left: 50%;
+			transform: translateX(-50%);
+			display: flex;
+			gap: 6px;
+			z-index: 2;
+
+			.dot {
+				width: 8px;
+				height: 8px;
+				border-radius: 50%;
+				background: rgba(255, 255, 255, 0.5);
+				transition: all 0.2s ease;
+
+				&.active {
+					background: var(--white);
+					width: 10px;
+					height: 10px;
+				}
+			}
 		}
 
 		.image-nav {
@@ -304,63 +371,35 @@ onMounted(() => {
 		padding: 20px 0;
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: 12px;
 		flex: 1;
 
 		@media screen and (max-width: $br-tablet) {
 			padding: 16px;
-			gap: 14px;
+			gap: 10px;
 		}
 
 		@media screen and (max-width: $br-mobile) {
 			padding: 14px;
-			gap: 12px;
+			gap: 8px;
 		}
 
-		.hotel-rating-section {
+		.hotel-rating-stars {
 			display: flex;
 			align-items: center;
-			gap: 12px;
-
-			.rating-score {
-				background: var(--primary-500);
-				color: var(--white);
-				padding: 8px 12px;
-				border-radius: 8px;
-				font-size: 14px;
-				font-weight: 700;
-				min-width: 40px;
-				text-align: center;
-			}
-
-			.rating-text {
-				display: flex;
-				flex-direction: column;
-				gap: 2px;
-
-				.rating-label {
-					font-weight: 600;
-					color: var(--headline-color);
-					font-size: 14px;
-				}
-
-				.rating-reviews {
-					color: var(--neutral-600);
-					font-size: 12px;
-				}
-			}
 		}
 
 		.hotel-details {
 			.hotel-name {
 				font-size: 18px;
-				font-weight: 600;
+				font-weight: 550;
 				color: var(--headline-color);
 				margin-bottom: 6px;
 				line-height: 1.3;
+				width: 90%;
 
 				@media screen and (max-width: $br-tablet) {
-					font-size: 16px;
+					font-size: 18px;
 				}
 			}
 
@@ -368,6 +407,9 @@ onMounted(() => {
 				color: var(--neutral-600);
 				font-size: 14px;
 				line-height: 1.4;
+				display: flex;
+				align-items: center;
+				gap: 6px;
 
 				@media screen and (max-width: $br-tablet) {
 					font-size: 13px;
@@ -378,59 +420,26 @@ onMounted(() => {
 		.hotel-pricing {
 			margin-top: auto;
 
-			.price-per-night {
-				font-size: 14px;
-				color: var(--neutral-600);
-				margin-bottom: 4px;
-			}
-
-			.price-total {
+			.price-main {
 				display: flex;
-				align-items: center;
-				gap: 8px;
-				margin-bottom: 4px;
+				flex-direction: column;
+				gap: 2px;
 
-				.total-amount {
-					font-size: 22px;
-					font-weight: 700;
+				.price-amount {
+					font-size: 20px;
+					font-weight: 600;
 					color: var(--headline-color);
 
 					@media screen and (max-width: $br-tablet) {
-						font-size: 20px;
+						font-size: 22px;
 					}
 				}
 
-				.original-price {
+				.price-period {
 					font-size: 14px;
-					color: var(--neutral-500);
-					text-decoration: line-through;
-					font-weight: 500;
-					display: flex;
-					align-items: center;
-					gap: 4px;
-
-					@media screen and (max-width: $br-tablet) {
-						font-size: 13px;
-					}
+					color: var(--neutral-600);
+					font-weight: 400;
 				}
-			}
-
-			.price-label {
-				font-size: 12px;
-				color: var(--neutral-600);
-				margin-bottom: 8px;
-			}
-
-			.discount-badge {
-				display: inline-block;
-				background: rgb(0, 179, 0);
-				color: var(--white);
-				padding: 4px 8px;
-				border-radius: 20px;
-				font-size: 12px;
-				font-weight: 600;
-				margin-bottom: 8px;
-				text-transform: uppercase;
 			}
 		}
 	}

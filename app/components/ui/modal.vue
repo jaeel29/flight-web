@@ -96,16 +96,16 @@ onClickOutside(modalRef, () => {
 /* Modal Content */
 .modal-content {
 	background: white;
-	border-radius: 24px 24px 0 0;
-	position: relative;
+	border-radius: 24px;
 	overflow: hidden;
-	width: 100%;
-	max-width: 100%;
-	max-height: 90vh;
-	overflow-y: auto;
+	position: relative;
 	box-shadow:
-		0px -10px 25px 0px rgba(0, 0, 0, 0.1),
-		0px -4px 10px 0px rgba(0, 0, 0, 0.05);
+			0px 100px 110px 0px rgba(35, 36, 41, 0.04),
+			0px 41.778px 45.955px 0px rgba(35, 36, 41, 0.06),
+			0px 22.336px 24.57px 0px rgba(35, 36, 41, 0.08),
+			0px 12.522px 13.774px 0px rgba(35, 36, 41, 0.09),
+			0px 6.65px 7.315px 0px rgba(35, 36, 41, 0.11),
+			0px 2.767px 3.044px 0px rgba(35, 36, 41, 0.15);
 
 			/* Hide scrollbar */
 	scrollbar-width: none; /* Firefox */
@@ -115,19 +115,6 @@ onClickOutside(modalRef, () => {
 		display: none;
 	}
 
-	@media (min-width: 768px) {
-		border-radius: 24px;
-		width: auto;
-		/* max-width: 600px; */
-		max-height: 80vh;
-		box-shadow:
-			0px 100px 110px 0px rgba(35, 36, 41, 0.04),
-			0px 41.778px 45.955px 0px rgba(35, 36, 41, 0.06),
-			0px 22.336px 24.57px 0px rgba(35, 36, 41, 0.08),
-			0px 12.522px 13.774px 0px rgba(35, 36, 41, 0.09),
-			0px 6.65px 7.315px 0px rgba(35, 36, 41, 0.11),
-			0px 2.767px 3.044px 0px rgba(35, 36, 41, 0.15);
-	}
 }
 
 /* Close Button */
