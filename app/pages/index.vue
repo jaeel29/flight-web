@@ -16,15 +16,15 @@
 					</div>
 				</Transition>
 
-				<!-- Search Header -->
-				<div key="search-header" class="search-header">
-					<div class="container">
-						<div class="header-content">
-							<h1>Find the Best Hotels</h1>
-							<!-- <p>Discover amazing stays for your next trip</p> -->
-						</div>
+						<!-- Search Header -->
+		<div key="search-header" class="search-header">
+			<div class="container">
+				<div class="header-content">
+					<h1>Find the Best Hotels</h1>
+					<!-- <p>Discover amazing stays for your next trip</p> -->
+				</div>
 
-						<!-- Search Form -->
+				<!-- Search Form -->
 						<div class="search-form">
 							<div class="search-inputs" @keydown.enter="handleSearch">
 								<div class="input-group">
@@ -120,14 +120,59 @@
 
 								<!-- :disabled="isLoading || !searchParams.cityName" -->
 								<Button @click="handleSearch" label="Search" size="large" variant="primary">
-									<!-- <Icon v-show="isLoading" name="icons:clock" class="loading-icon" size="24" />
-									<Icon v-show="!isLoading" name="icons:search" size="24" /> -->
-									{{ isLoading ? 'Searching...' : 'Search Hotels' }}
+									<Icon v-show="isLoading" name="lucide:loader-circle" size="24" mode="svg" />
+									<Icon v-show="!isLoading" name="lucide:search" size="24" mode="svg" />
+									<!-- {{ isLoading ? 'Searching...' : 'Search Hotels' }} -->
 								</Button>
 
 								<!-- Quick test button -->
 								<!-- <Button @click="testQuickSearch" type="button" label="Test NYC" size="large" variant="danger" /> -->
 							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Recent Searches Section -->
+				<div key="recent-searches" class="recent-searches-section">
+					<div class="container">
+						<h2 class="recent-searches-title">Your recent searches</h2>
+						<div class="recent-searches-grid">
+							<RecentSearchCard
+								v-for="search in recentSearches"
+								:key="search.id"
+								:title="search.title"
+								:dates="search.dates"
+								:travelers="search.travelers"
+								:rooms="search.rooms"
+								:destination="search.destination"
+								:checkin="search.checkin"
+								:checkout="search.checkout"
+								:adults="search.adults"
+								:children="search.children"
+								@click="handleRecentSearchClick"
+							/>
+						</div>
+					</div>
+				</div>
+
+				<!-- Recently Viewed Properties Section -->
+				<div key="recently-viewed" class="recently-viewed-section">
+					<div class="container">
+						<h2 class="recently-viewed-title">Your recently viewed properties</h2>
+						<div class="recently-viewed-grid">
+							<RecentlyViewedPropertyCard
+								v-for="property in recentlyViewedProperties"
+								:key="property.id"
+								:hotel-name="property.hotelName"
+								:rating="property.rating"
+								:review-count="property.reviewCount"
+								:image-url="property.imageUrl"
+								:hotel-id="property.hotelId"
+								:location="property.location"
+								:is-favorite-initial="property.isFavoriteInitial"
+								@click="handlePropertyClick"
+								@favorite-toggle="handleFavoriteToggle"
+							/>
 						</div>
 					</div>
 				</div>
@@ -139,19 +184,24 @@
 <script lang="ts" setup>
 import { ref, reactive, onMounted } from 'vue';
 import { useHead, useRouter, useRoute, navigateTo } from 'nuxt/app';
-import type { HotelSearchParams } from '~/types/liteAPI/searchParams/search-params';
 import type { PassengersType } from '~/types/search';
 import Button from '~/components/ui/button.vue';
+import RecentSearchCard from '~/components/RecentSearchCard.vue';
+import RecentlyViewedPropertyCard from '~/components/RecentlyViewedPropertyCard.vue';
 import { usePlaces } from '~/composables/liteapi/data/places/usePlaces';
+
+// Define HotelSearchParams interface inline
+interface HotelSearchParams {
+	cityName: string;
+	checkin: string;
+	checkout: string;
+	adults: number;
+}
 
 // SEO and meta
 useHead({
 	title: 'Search Hotels - Find Your Perfect Stay',
 	meta: [{ name: 'description', content: 'Search and discover hotels worldwide with liteAPI.' }],
-});
-
-definePageMeta({
-	layout: 'home',
 });
 
 // Composables
@@ -191,6 +241,102 @@ const passengers = ref<PassengersType>({
 	infantsOnLap: 0,
 	students: 0,
 });
+
+// Recent searches static data
+const recentSearches = ref([
+	{
+		id: 1,
+		title: 'Stays in London',
+		dates: 'Wed, Jul 23 – Fri, Jul 25',
+		travelers: '2 travelers',
+		rooms: '1 room',
+		destination: 'London',
+		checkin: '2024-07-23',
+		checkout: '2024-07-25',
+		adults: 2,
+		children: 0,
+	},
+	{
+		id: 2,
+		title: 'Stays in Paris',
+		dates: 'Mon, Aug 5 – Wed, Aug 7',
+		travelers: '1 traveler',
+		rooms: '1 room',
+		destination: 'Paris',
+		checkin: '2024-08-05',
+		checkout: '2024-08-07',
+		adults: 1,
+		children: 0,
+	},
+	{
+		id: 3,
+		title: 'Stays in New York',
+		dates: 'Sat, Sep 14 – Sun, Sep 15',
+		travelers: '4 travelers',
+		rooms: '2 rooms',
+		destination: 'New York',
+		checkin: '2024-09-14',
+		checkout: '2024-09-15',
+		adults: 4,
+		children: 0,
+	},
+	{
+		id: 4,
+		title: 'Stays in Tokyo',
+		dates: 'Thu, Oct 10 – Mon, Oct 14',
+		travelers: '2 travelers',
+		rooms: '1 room',
+		destination: 'Tokyo',
+		checkin: '2024-10-10',
+		checkout: '2024-10-14',
+		adults: 2,
+		children: 0,
+	},
+]);
+
+// Recently viewed properties static data
+const recentlyViewedProperties = ref([
+	{
+		id: 1,
+		hotelName: 'Strand Palace Hotel',
+		rating: 9.0,
+		reviewCount: 4195,
+		imageUrl: '/images/hotels.png',
+		hotelId: 'strand-palace',
+		location: 'London',
+		isFavoriteInitial: false,
+	},
+	{
+		id: 2,
+		hotelName: "St. James' Court, A Taj Hotel, London",
+		rating: 9.0,
+		reviewCount: 1587,
+		imageUrl: '/images/hotels.png',
+		hotelId: 'st-james-court',
+		location: 'London',
+		isFavoriteInitial: true,
+	},
+	{
+		id: 3,
+		hotelName: 'The Ritz London',
+		rating: 8.8,
+		reviewCount: 2341,
+		imageUrl: '/images/hotels.png',
+		hotelId: 'ritz-london',
+		location: 'London',
+		isFavoriteInitial: false,
+	},
+	{
+		id: 4,
+		hotelName: 'Claridge\'s',
+		rating: 9.2,
+		reviewCount: 1876,
+		imageUrl: '/images/hotels.png',
+		hotelId: 'claridges',
+		location: 'London',
+		isFavoriteInitial: true,
+	},
+]);
 
 // Set default dates (today and tomorrow)
 const setDefaultDates = () => {
@@ -488,6 +634,32 @@ const hidePlacesDropdown = () => {
 	}, 150);
 };
 
+// Handle recent search click
+const handleRecentSearchClick = (search: any) => {
+	// Pre-fill the search form with the selected recent search
+	searchParams.cityName = search.destination;
+	selectedPlaceId.value = ''; // Clear placeId since we don't have it for static data
+	dateRange.value = `${search.checkin} → ${search.checkout}`;
+	passengers.value.adults = search.adults;
+	passengers.value.children = search.children ? Array(search.children).fill({}) : [];
+
+	// Optionally trigger the search automatically
+	// handleSearch();
+};
+
+// Handle recently viewed property click
+const handlePropertyClick = (property: any) => {
+	// Navigate to hotel detail page or trigger search for this property
+	console.log('Property clicked:', property);
+	// TODO: Navigate to hotel detail page
+};
+
+// Handle favorite toggle
+const handleFavoriteToggle = (hotelId: string, isFavorite: boolean) => {
+	console.log(`Hotel ${hotelId} favorite status: ${isFavorite}`);
+	// TODO: Save favorite status to backend/local storage
+};
+
 // Initialize with default dates
 onMounted(() => {
 	// Set default dates
@@ -505,7 +677,7 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .hotel-search-page {
-	height: 100vh;
+	/* height: 100vh; */
 
 
 	.container-wrapper {
@@ -543,6 +715,116 @@ onMounted(() => {
 
 		@media (max-width: $br-mobile) {
 			padding: 24px 0;
+		}
+	}
+}
+
+// Recent searches section styles
+.recent-searches-section {
+	padding: 60px 0;
+	/* background: var(--neutral-100); */
+	width: 100%;
+
+	@media (max-width: $br-tablet) {
+		padding: 48px 0;
+	}
+
+	@media (max-width: $br-mobile) {
+		padding: 40px 0;
+	}
+
+	.recent-searches-title {
+		font-size: 28px;
+		color: var(--headline-color);
+		margin: 0 0 32px 0;
+		text-align: center;
+		font-family: var(--font-libre);
+
+		@media (max-width: $br-tablet) {
+			font-size: 28px;
+			margin-bottom: 24px;
+		}
+
+		@media (max-width: $br-mobile) {
+			font-size: 24px;
+			margin-bottom: 20px;
+		}
+	}
+
+	.recent-searches-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 20px;
+		justify-items: center;
+
+		@media (max-width: $br-desktop) {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 20px;
+		}
+
+		@media (max-width: $br-tablet) {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 16px;
+		}
+
+		@media (max-width: $br-mobile) {
+			grid-template-columns: 1fr;
+			gap: 16px;
+		}
+	}
+}
+
+// Recently viewed properties section styles
+.recently-viewed-section {
+	padding: 60px 0;
+	background: var(--white);
+	width: 100%;
+
+	@media (max-width: $br-tablet) {
+		padding: 48px 0;
+	}
+
+	@media (max-width: $br-mobile) {
+		padding: 40px 0;
+	}
+
+	.recently-viewed-title {
+		font-size: 28px;
+		color: var(--headline-color);
+		margin: 0 0 32px 0;
+		text-align: center;
+		font-family: var(--font-libre);
+
+		@media (max-width: $br-tablet) {
+			font-size: 28px;
+			margin-bottom: 24px;
+		}
+
+		@media (max-width: $br-mobile) {
+			font-size: 24px;
+			margin-bottom: 20px;
+		}
+	}
+
+	.recently-viewed-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 20px;
+		justify-items: center;
+
+		@media (max-width: $br-desktop) {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 20px;
+		}
+
+		@media (max-width: $br-tablet) {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 16px;
+		}
+
+		@media (max-width: $br-mobile) {
+			grid-template-columns: 1fr;
+			gap: 16px;
 		}
 	}
 }

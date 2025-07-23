@@ -63,6 +63,7 @@
 						:room-rates-error="roomRatesError"
 						:checkin="searchParams.checkin"
 						:checkout="searchParams.checkout"
+						:hotel-details="hotel?.data || null"
 						@book-room="handleBookRoom"
 					/>
 
@@ -930,7 +931,7 @@ onMounted(async () => {
 
 		if (reviewsResponse && reviewsResponse.data) {
 			apiReviews.value = reviewsResponse.data;
-			reviewsAverageRating.value = getAverageRating();
+			reviewsAverageRating.value = getAverageRating.value;
 			reviewsTotalCount.value = reviewsResponse.total?.toString() || reviewsResponse.data.length.toString();
 			console.log('✅ Hotel Detail: Reviews loaded successfully:', {
 				count: reviewsResponse.data.length,

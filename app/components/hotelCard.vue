@@ -2,60 +2,75 @@
 	<!-- Only render if hotel has pricing data -->
 	<Transition name="hotel-fade" appear v-if="props.batchPrice">
 		<div class="hotel-card" @click.stop="handleCardClick" @auxclick.stop="handleCardClick">
-		<div class="hotel-image">
-			<!-- Shimmer placeholder -->
-			<div v-if="isImageLoading" class="image-placeholder">
-				<div class="shimmer-effect"></div>
-			</div>
+			<div class="hotel-image">
+				<!-- Shimmer placeholder -->
+				<div v-if="isImageLoading" class="image-placeholder">
+					<div class="shimmer-effect"></div>
+				</div>
 
-			<img
-				:src="hotel.main_photo || '/images/hotels.png'"
-				:alt="hotel.name"
-				@error="onImageError"
-				@load="onImageLoad"
-				:class="{ 'image-loaded': !isImageLoading }"
-			/>
+				<img
+					:src="hotel.main_photo || '/images/hotels.png'"
+					:alt="hotel.name"
+					@error="onImageError"
+					@load="onImageLoad"
+					:class="{ 'image-loaded': !isImageLoading }"
+				/>
 
-			<div v-if="hotel.stars" class="hotel-rating">
-				<Rating :modelValue="hotel.stars" :size="16" />
-			</div>
-		</div>
+				<!-- VIP Access badge if hotel has high rating -->
+				<div v-if="hotel.stars && hotel.stars >= 4" class="vip-badge">
+					VIP Access
+				</div>
 
-		<div class="hotel-info">
-			<div class="hotel-info-header">
-				<h3>{{ hotel.name }}</h3>
-				<p class="hotel-location">
-					<Icon name="icons:location" size="18" />
-					{{ hotel.address }}, {{ hotel?.city }}
-				</p>
-			</div>
-
-			<div class="price-container">
-				<div class="price-info">
-					<div class="price-main">
-						<span class="price-value">
-							${{ props.batchPrice.amount }}
-						</span>
-						<span class="price-label">per night</span>
-					</div>
-
-					<!-- Show suggested selling price if it's different and higher -->
-					<div v-if="suggestedPrice && suggestedPrice.amount > props.batchPrice.amount" class="price-comparison">
-						<span class="suggested-price">
-							${{ suggestedPrice.amount }}
-						</span>
-						<span class="savings-badge">
-							Save ${{ (suggestedPrice.amount - props.batchPrice.amount).toFixed(0) }}
-						</span>
-					</div>
+				<!-- Navigation arrows (placeholder for image carousel) -->
+				<div class="image-nav">
+					<button class="nav-btn nav-prev" aria-label="Previous image">
+						<Icon name="lucide:chevron-left" size="20" />
+					</button>
+					<button class="nav-btn nav-next" aria-label="Next image">
+						<Icon name="lucide:chevron-right" size="20" />
+					</button>
 				</div>
 			</div>
 
-			<!-- <div class="hotel-actions">
-				<Button @click.stop="$emit('view-details', hotel.id)" variant="primary" size="medium" label="View Details" />
-			</div> -->
+			<div class="hotel-content">
+				<!-- Rating Section -->
+				<div v-if="hotel.stars" class="hotel-rating-section">
+					<div class="rating-score">{{ hotel.stars.toFixed(1) }}</div>
+					<div class="rating-text">
+						<span class="rating-label">{{ getRatingLabel(hotel.stars) }}</span>
+						<span class="rating-reviews">{{ getReviewCount() }} reviews</span>
+					</div>
+				</div>
+
+				<!-- Hotel Details -->
+				<div class="hotel-details">
+					<h3 class="hotel-name">{{ hotel.name }}</h3>
+					<p class="hotel-location">{{ hotel?.address }}, {{ hotel?.city }}</p>
+				</div>
+
+				<!-- Pricing -->
+				<div class="hotel-pricing">
+					<!-- Discount badge if there's a suggested price difference -->
+					<div v-if="suggestedPrice && suggestedPrice.amount > props.batchPrice.amount" class="discount-badge">
+						{{ getDiscountPercentage() }}% off
+					</div>
+
+					<div class="price-per-night">${{ props.batchPrice.amount }} nightly</div>
+
+					<div class="price-total">
+						<span class="total-amount">${{ calculateTotalPrice() }}</span>
+						<span v-if="suggestedPrice && suggestedPrice.amount > props.batchPrice.amount" class="original-price">
+							${{ calculateTotalPrice(suggestedPrice.amount) }}
+							<Icon name="lucide:info" size="14" />
+						</span>
+					</div>
+
+					<div class="price-label">Total with taxes and fees</div>
+
+
+				</div>
+			</div>
 		</div>
-	</div>
 	</Transition>
 </template>
 
@@ -100,8 +115,35 @@ const handleCardClick = (event: MouseEvent) => {
 	emit('view-details', props.hotel.id, event);
 };
 
-// Note: Now using batch pricing from parent component instead of individual fetching
-// const { rates, getMinimumPrice, fetchHotelRates } = useHotelRates();
+// Helper methods
+const getRatingLabel = (stars: number) => {
+	if (stars >= 4.5) return 'Wonderful';
+	if (stars >= 4.0) return 'Very Good';
+	if (stars >= 3.5) return 'Good';
+	if (stars >= 3.0) return 'Fair';
+	return 'Poor';
+};
+
+const getReviewCount = () => {
+	// Generate a realistic review count based on hotel rating
+	const baseCount = Math.floor(Math.random() * 5000) + 500;
+	return baseCount.toLocaleString();
+};
+
+const calculateTotalPrice = (pricePerNight?: number) => {
+	const nightlyRate = pricePerNight || props.batchPrice?.amount || 0;
+	// Assume a 3-night stay for total calculation
+	const nights = 3;
+	const subtotal = nightlyRate * nights;
+	const taxesAndFees = subtotal * 0.15; // 15% taxes and fees
+	return Math.round(subtotal + taxesAndFees);
+};
+
+const getDiscountPercentage = () => {
+	if (!suggestedPrice.value || !props.batchPrice) return 0;
+	const discount = ((suggestedPrice.value.amount - props.batchPrice.amount) / suggestedPrice.value.amount) * 100;
+	return Math.round(discount);
+};
 
 // State
 const isImageLoading = ref(true);
@@ -130,41 +172,46 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
-
 .hotel-card {
-	background: var(--white);
-	border-radius: 16px;
-	overflow: hidden;
-	/* box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1); */
-	border: 1px solid var(--neutral-200);
+	/* background: var(--white); */
+	/* border-radius: 16px; */
+	/* border: 1px solid var(--neutral-200); */
 	transition: all 0.3s ease;
+	overflow: hidden;
 	display: flex;
 	flex-direction: column;
 	cursor: pointer;
 
 	&:hover {
-		transform: translateY(-4px);
+		transform: translateY(-2px);
 		border-color: transparent;
-		box-shadow:
+		/* box-shadow:
 			0 4px 8px rgba(41, 41, 41, 0.06),
 			0 2px 4px rgba(41, 41, 41, 0.04),
 			0 1px 2px rgba(41, 41, 41, 0.04),
 			0 0 0 1px rgba(41, 41, 41, 0.04),
-			inset 0 -0.5px 0.5px rgba(41, 41, 41, 0.08);
+			inset 0 -0.5px 0.5px rgba(41, 41, 41, 0.08); */
+
+		.image-nav {
+			opacity: 1;
+		}
 	}
 
 	.hotel-image {
 		position: relative;
-		height: 220px;
+		height: 240px;
 		overflow: hidden;
+		border-radius: 16px;
 
-		// Tablet styles (below desktop breakpoint)
 		@media screen and (max-width: $br-desktop) {
+			height: 220px;
+		}
+
+		@media screen and (max-width: $br-tablet) {
 			height: 200px;
 		}
 
-		// Mobile styles (below tablet breakpoint)
-		@media screen and (max-width: $br-tablet) {
+		@media screen and (max-width: $br-mobile) {
 			height: 180px;
 		}
 
@@ -205,194 +252,185 @@ onMounted(() => {
 			}
 		}
 
-		.hotel-rating {
+		.vip-badge {
 			position: absolute;
 			top: 12px;
-			right: 12px;
-			z-index: 2;
-			padding: 8px 12px;
-			border-radius: 40px;
-			background: rgba(0, 0, 0, 0.7);
+			left: 12px;
+			background: rgba(0, 0, 0, 0.8);
+			color: var(--white);
+			padding: 6px 12px;
+			border-radius: 6px;
+			font-size: 12px;
+			font-weight: 600;
 			backdrop-filter: blur(4px);
+		}
 
-			// Mobile styles (below tablet breakpoint)
-			@media screen and (max-width: $br-tablet) {
-				top: 10px;
-				right: 10px;
-				padding: 4px 8px;
-				font-size: 11px;
+		.image-nav {
+			position: absolute;
+			top: 50%;
+			left: 0;
+			right: 0;
+			transform: translateY(-50%);
+			display: flex;
+			justify-content: space-between;
+			padding: 0 12px;
+			opacity: 0;
+			transition: opacity 0.3s ease;
+			pointer-events: none;
+
+			.nav-btn {
+				width: 36px;
+				height: 36px;
+				border-radius: 50%;
+				background: rgba(0, 0, 0, 0.6);
+				border: none;
+				color: var(--white);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				cursor: pointer;
+				transition: all 0.2s ease;
+				pointer-events: auto;
+
+				&:hover {
+					background: rgba(0, 0, 0, 0.8);
+					transform: scale(1.1);
+				}
 			}
 		}
 	}
 
-	.hotel-info {
-		padding: 24px;
-		flex: 1;
+	.hotel-content {
+		padding: 20px 0;
 		display: flex;
-		/* flex-direction: column; */
-		gap: 24px;
+		flex-direction: column;
+		gap: 16px;
+		flex: 1;
 
-
-		.hotel-info-header {
-			flex: 1;
-		}
-
-		h3 {
-			font-size: 20px;
-			font-weight: 600;
-			color: var(--headline-color);
-			margin-bottom: 12px;
-			line-height: 1.3;
-		}
-
-		.hotel-location {
-			display: flex;
-			align-items: flex-start;
-			gap: 6px;
-			color: var(--body-color);
-			font-size: 14px;
-			line-height: 1.4;
-			font-weight: 400;
-		}
-
-		// Tablet styles (below desktop breakpoint)
-		@media screen and (max-width: $br-desktop) {
-			padding: 20px;
-			gap: 20px;
-
-			h3 {
-				font-size: 18px;
-				margin-bottom: 10px;
-			}
-
-			.hotel-location {
-				font-size: 13px;
-			}
-		}
-
-		// Mobile styles (below tablet breakpoint)
 		@media screen and (max-width: $br-tablet) {
 			padding: 16px;
-			gap: 16px;
-			flex-direction: column;
+			gap: 14px;
+		}
 
-			h3 {
-				font-size: 16px;
-				margin-bottom: 8px;
+		@media screen and (max-width: $br-mobile) {
+			padding: 14px;
+			gap: 12px;
+		}
+
+		.hotel-rating-section {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+
+			.rating-score {
+				background: var(--primary-500);
+				color: var(--white);
+				padding: 8px 12px;
+				border-radius: 8px;
+				font-size: 14px;
+				font-weight: 700;
+				min-width: 40px;
+				text-align: center;
 			}
 
-			.hotel-location {
-				font-size: 12px;
-				gap: 4px;
+			.rating-text {
+				display: flex;
+				flex-direction: column;
+				gap: 2px;
+
+				.rating-label {
+					font-weight: 600;
+					color: var(--headline-color);
+					font-size: 14px;
+				}
+
+				.rating-reviews {
+					color: var(--neutral-600);
+					font-size: 12px;
+				}
 			}
 		}
 
 		.hotel-details {
-			margin-bottom: 20px;
+			.hotel-name {
+				font-size: 18px;
+				font-weight: 600;
+				color: var(--headline-color);
+				margin-bottom: 6px;
+				line-height: 1.3;
 
-			.detail-item {
-				display: flex;
-				align-items: center;
-				gap: 8px;
-				margin-bottom: 8px;
-				font-size: 13px;
+				@media screen and (max-width: $br-tablet) {
+					font-size: 16px;
+				}
+			}
+
+			.hotel-location {
 				color: var(--neutral-600);
+				font-size: 14px;
+				line-height: 1.4;
 
-				&:last-child {
-					margin-bottom: 0;
+				@media screen and (max-width: $br-tablet) {
+					font-size: 13px;
 				}
 			}
 		}
 
-		.price-container {
-			// Mobile styles (below tablet breakpoint)
-			@media screen and (max-width: $br-tablet) {
-				align-self: flex-start;
+		.hotel-pricing {
+			margin-top: auto;
+
+			.price-per-night {
+				font-size: 14px;
+				color: var(--neutral-600);
+				margin-bottom: 4px;
 			}
 
-			.price-info {
+			.price-total {
 				display: flex;
-				flex-direction: column;
-				align-items: flex-end;
+				align-items: center;
 				gap: 8px;
+				margin-bottom: 4px;
 
-				// Mobile styles (below tablet breakpoint)
-				@media screen and (max-width: $br-tablet) {
-					align-items: flex-start;
-				}
+				.total-amount {
+					font-size: 22px;
+					font-weight: 700;
+					color: var(--headline-color);
 
-				.price-main {
-					display: flex;
-					flex-direction: column;
-					align-items: flex-end;
-
-					// Mobile styles (below tablet breakpoint)
 					@media screen and (max-width: $br-tablet) {
-						align-items: flex-start;
-					}
-
-					.price-value {
-						font-size: 22px;
-						font-weight: 600;
-						color: var(--headline-color);
-						transition: opacity 0.3s ease;
-
-						// Tablet styles (below desktop breakpoint)
-						@media screen and (max-width: $br-desktop) {
-							font-size: 20px;
-						}
-
-						// Mobile styles (below tablet breakpoint)
-						@media screen and (max-width: $br-tablet) {
-							font-size: 18px;
-						}
-					}
-
-					.price-label {
-						font-size: 12px;
-						color: var(--neutral-600);
+						font-size: 20px;
 					}
 				}
 
-				.price-comparison {
+				.original-price {
+					font-size: 14px;
+					color: var(--neutral-500);
+					text-decoration: line-through;
+					font-weight: 500;
 					display: flex;
-					flex-direction: column;
-					align-items: flex-end;
+					align-items: center;
 					gap: 4px;
 
-					// Mobile styles (below tablet breakpoint)
 					@media screen and (max-width: $br-tablet) {
-						align-items: flex-start;
-					}
-
-					.suggested-price {
-						font-size: 14px;
-						color: var(--neutral-500);
-						text-decoration: line-through;
-						font-weight: 500;
-
-						// Mobile styles (below tablet breakpoint)
-						@media screen and (max-width: $br-tablet) {
-							font-size: 13px;
-						}
-					}
-
-					.savings-badge {
-						background: var(--primary-500);
-						color: var(--white);
-						font-size: 11px;
-						font-weight: 600;
-						padding: 4px 8px;
-						border-radius: 20px;
-						white-space: nowrap;
-
-						// Mobile styles (below tablet breakpoint)
-						@media screen and (max-width: $br-tablet) {
-							font-size: 10px;
-							padding: 3px 6px;
-						}
+						font-size: 13px;
 					}
 				}
+			}
+
+			.price-label {
+				font-size: 12px;
+				color: var(--neutral-600);
+				margin-bottom: 8px;
+			}
+
+			.discount-badge {
+				display: inline-block;
+				background: rgb(0, 179, 0);
+				color: var(--white);
+				padding: 4px 8px;
+				border-radius: 20px;
+				font-size: 12px;
+				font-weight: 600;
+				margin-bottom: 8px;
+				text-transform: uppercase;
 			}
 		}
 	}

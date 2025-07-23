@@ -21,7 +21,7 @@
 				<div class="room-type-header">
 					<div class="room-type-image">
 						<img
-							src="/images/hotels.png"
+							:src="getRoomImageUrl(String(roomName))"
 							:alt="String(roomName)"
 							@error="onImageError"
 						/>
@@ -32,23 +32,24 @@
 						<div class="room-type-details">
 							<div class="room-detail-item">
 								<Icon name="lucide:bed" class="room-detail-icon" />
-								<span>{{ rateGroup.rates[0]?.rate.adultCount || 2 }} Guests</span>
+								<span>{{ getRoomOccupancy(String(roomName)) }} Guests</span>
 							</div>
-							<div class="room-detail-item">
+														<div class="room-detail-item">
 								<Icon name="lucide:maximize" class="room-detail-icon" />
-								<span>22 m²</span>
+								<span class="room-size">
+									{{ getRoomSize(String(roomName)).size }}
+									<span class="unit">
+										<span class="base-unit">{{ getRoomSize(String(roomName)).unit.replace('²', '') }}</span><span class="superscript">²</span>
+									</span>
+								</span>
 							</div>
-							<div class="room-detail-item">
-								<Icon name="lucide:bath" class="room-detail-icon" />
-								<span>Private Bathroom</span>
-							</div>
-							<div class="room-detail-item">
-								<Icon name="lucide:wifi" class="room-detail-icon" />
-								<span>Wi-Fi (Free)</span>
-							</div>
-							<div class="room-detail-item">
-								<Icon name="lucide:shower-head" class="room-detail-icon" />
-								<span>Shower</span>
+														<div
+								v-for="amenity in getRoomAmenities(String(roomName))"
+								:key="amenity.name"
+								class="room-detail-item"
+							>
+								<Icon :name="amenity.icon" class="room-detail-icon" />
+								<span>{{ amenity.name }}</span>
 							</div>
 						</div>
 					</div>
@@ -72,7 +73,7 @@
 										<div class="price-details">
 											<!-- Commission Tag -->
 											<div v-if="rateData.rate.commission && rateData.rate.commission.length > 0" class="commission-tag">
-												{{ formatCurrency(rateData.rate.commission[0].amount, rateData.rate.commission[0].currency) }} OFF
+												{{ formatCurrency(rateData.rate.commission[0]?.amount || 0, rateData.rate.commission[0]?.currency || 'USD') }} OFF
 											</div>
 
 											<!-- Initial Price (strikethrough if different from total) -->
@@ -139,7 +140,7 @@
 												<div class="price-details">
 													<!-- Commission Tag -->
 													<div v-if="rateData.rate.commission && rateData.rate.commission.length > 0" class="commission-tag">
-														{{ formatCurrency(rateData.rate.commission[0].amount, rateData.rate.commission[0].currency) }} Commission
+														{{ formatCurrency(rateData.rate.commission[0]?.amount || 0, rateData.rate.commission[0]?.currency || 'USD') }} Commission
 													</div>
 
 													<!-- Initial Price (strikethrough if different from total) -->
@@ -245,6 +246,8 @@ interface Props {
 	checkin: string;
 	/** Check-out date for nights calculation */
 	checkout: string;
+	/** Hotel details data including room information */
+	hotelDetails: any | null;
 }
 
 const props = defineProps<Props>();
@@ -264,6 +267,199 @@ const expandedRooms = ref<{ [key: string]: boolean }>({});
 // ============================================================================
 // UTILITY FUNCTIONS
 // ============================================================================
+
+/**
+ * Get room details from hotel data by room name
+ * @param roomName - Name of the room to find details for
+ * @returns Room details object or null if not found
+ */
+const getRoomDetails = (roomName: string) => {
+	if (!props.hotelDetails?.rooms) return null;
+
+	// Try to find room by exact name match
+	const room = props.hotelDetails.rooms.find((r: any) =>
+		r.roomName?.toLowerCase() === roomName.toLowerCase()
+	);
+
+	// If no exact match, try partial match
+	if (!room) {
+		return props.hotelDetails.rooms.find((r: any) =>
+			r.roomName?.toLowerCase().includes(roomName.toLowerCase()) ||
+			roomName.toLowerCase().includes(r.roomName?.toLowerCase())
+		);
+	}
+
+	return room;
+};
+
+/**
+ * Get room image URL from room details
+ * @param roomName - Name of the room
+ * @returns Image URL or fallback
+ */
+const getRoomImageUrl = (roomName: string) => {
+	const roomDetails = getRoomDetails(roomName);
+
+	console.log(`🖼️ Getting image for room: ${roomName}`, {
+		roomDetails: roomDetails,
+		hasPhotos: !!(roomDetails?.photos),
+		photosLength: roomDetails?.photos?.length,
+		firstPhoto: roomDetails?.photos?.[0]
+	});
+
+	// Try to get room-specific photos first
+	if (roomDetails?.photos && Array.isArray(roomDetails.photos) && roomDetails.photos.length > 0) {
+		const roomPhoto = roomDetails.photos[0];
+		if (roomPhoto?.url) {
+			console.log(`✅ Using room photo: ${roomPhoto.url}`);
+			return roomPhoto.url;
+		}
+	}
+
+	console.log(`⚠️ No room photos found for ${roomName}, using fallback`);
+	// Only fallback to hotel image if no room photos exist
+	return '/images/hotels.png';
+};
+
+/**
+ * Get room size with unit
+ * @param roomName - Name of the room
+ * @returns Formatted room size object with number and unit
+ */
+const getRoomSize = (roomName: string) => {
+	const roomDetails = getRoomDetails(roomName);
+	if (roomDetails?.roomSizeSquare && roomDetails?.roomSizeUnit) {
+		const size = roomDetails.roomSizeSquare;
+		let unit = roomDetails.roomSizeUnit;
+
+		// Format unit for proper display
+		if (unit.toLowerCase().includes('m2') || unit.toLowerCase().includes('m²') || unit.toLowerCase() === 'sqm') {
+			unit = 'm²';
+		} else if (unit.toLowerCase().includes('ft2') || unit.toLowerCase().includes('ft²') || unit.toLowerCase() === 'sqft') {
+			unit = 'ft²';
+		}
+
+		return { size, unit };
+	}
+	return { size: 22, unit: 'm²' }; // Fallback
+};
+
+/**
+ * Get total occupancy for room
+ * @param roomName - Name of the room
+ * @returns Total occupancy count
+ */
+const getRoomOccupancy = (roomName: string) => {
+	const roomDetails = getRoomDetails(roomName);
+	if (roomDetails) {
+		const adults = roomDetails.maxAdults || 0;
+		const children = roomDetails.maxChildren || 0;
+		const maxOccupancy = roomDetails.maxOccupancy || 0;
+		// Use the highest value as some hotels set maxOccupancy differently
+		return Math.max(adults + children, maxOccupancy);
+	}
+	return 2; // Fallback
+};
+
+/**
+ * Get Lucide icon name based on amenity name
+ * @param amenityName - Name of the amenity
+ * @returns Lucide icon name
+ */
+const getAmenityIcon = (amenityName: string) => {
+	if (!amenityName) return 'lucide:check';
+
+	const firstWord = amenityName.toLowerCase().split(' ')[0];
+
+	// Map common amenity words to Lucide icons
+	const iconMap: { [key: string]: string } = {
+		'wifi': 'lucide:wifi',
+		'wi-fi': 'lucide:wifi',
+		'internet': 'lucide:wifi',
+		'bathroom': 'lucide:bath',
+		'bath': 'lucide:bath',
+		'shower': 'lucide:shower-head',
+		'tv': 'lucide:tv',
+		'television': 'lucide:tv',
+		'air': 'lucide:snowflake', // air conditioning
+		'conditioning': 'lucide:snowflake',
+		'minibar': 'lucide:refrigerator',
+		'fridge': 'lucide:refrigerator',
+		'refrigerator': 'lucide:refrigerator',
+		'safe': 'lucide:shield',
+		'security': 'lucide:shield',
+		'balcony': 'lucide:home',
+		'terrace': 'lucide:home',
+		'view': 'lucide:eye',
+		'window': 'lucide:eye',
+		'bed': 'lucide:bed',
+		'pillow': 'lucide:bed',
+		'towel': 'lucide:shirt',
+		'towels': 'lucide:shirt',
+		'coffee': 'lucide:coffee',
+		'tea': 'lucide:coffee',
+		'kettle': 'lucide:coffee',
+		'phone': 'lucide:phone',
+		'telephone': 'lucide:phone',
+		'desk': 'lucide:laptop',
+		'workspace': 'lucide:laptop',
+		'chair': 'lucide:armchair',
+		'seating': 'lucide:armchair',
+		'closet': 'lucide:cabinet',
+		'wardrobe': 'lucide:cabinet',
+		'iron': 'lucide:shirt',
+		'ironing': 'lucide:shirt',
+		'hair': 'lucide:zap', // hair dryer
+		'dryer': 'lucide:zap',
+		'heating': 'lucide:thermometer',
+		'temperature': 'lucide:thermometer',
+		'private': 'lucide:lock',
+		'soundproof': 'lucide:volume-x',
+		'noise': 'lucide:volume-x',
+		'carpet': 'lucide:square',
+		'floor': 'lucide:square',
+		'smoking': 'lucide:cigarette',
+		'non-smoking': 'lucide:ban',
+		'smoke': 'lucide:cigarette',
+	};
+
+		// Check if we have a specific icon for this amenity
+	if (firstWord && iconMap[firstWord]) {
+		return iconMap[firstWord];
+	}
+
+	// Check for partial matches in the full amenity name
+	const lowerAmenityName = amenityName.toLowerCase();
+	for (const [key, icon] of Object.entries(iconMap)) {
+		if (key && lowerAmenityName.includes(key)) {
+			return icon;
+		}
+	}
+
+	// Default fallback icon
+	return 'lucide:check';
+};
+
+/**
+ * Get first 3 room amenities with their appropriate icons
+ * @param roomName - Name of the room
+ * @returns Array of first 3 amenities with icon names
+ */
+const getRoomAmenities = (roomName: string) => {
+	const roomDetails = getRoomDetails(roomName);
+	if (roomDetails?.roomAmenities && roomDetails.roomAmenities.length > 0) {
+		return roomDetails.roomAmenities.slice(0, 3).map((amenity: any) => ({
+			name: amenity.name,
+			icon: getAmenityIcon(amenity.name)
+		}));
+	}
+	// Fallback amenities with appropriate icons
+	return [
+		{ name: 'Private Bathroom', icon: 'lucide:bath' },
+		{ name: 'Wi-Fi (Free)', icon: 'lucide:wifi' },
+		{ name: 'Shower', icon: 'lucide:shower-head' }
+	];
+};
 
 /**
  * Group all room rates by room name across all room types
@@ -294,7 +490,7 @@ const groupAllRatesByName = (roomTypes: RoomType[]) => {
 
 	// Sort each group by price (ascending)
 	Object.keys(groupedRates).forEach(roomName => {
-		groupedRates[roomName].rates.sort((a, b) => {
+		groupedRates[roomName]?.rates.sort((a, b) => {
 			const priceA = a.rate.retailRate.total[0]?.amount || 0;
 			const priceB = b.rate.retailRate.total[0]?.amount || 0;
 			return priceA - priceB;
@@ -455,6 +651,21 @@ const handleBookRoom = (rate: Rate, roomType: RoomType) => {
 							height: 16px;
 							flex-shrink: 0;
 							color: var(--neutral-500);
+						}
+
+												.room-size {
+							.unit {
+								.base-unit {
+									/* Keep base unit (m, ft) at normal size */
+									font-size: inherit;
+								}
+
+								.superscript {
+									font-size: 10px;
+									vertical-align: super;
+									line-height: 1;
+								}
+							}
 						}
 					}
 				}
