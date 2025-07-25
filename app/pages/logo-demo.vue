@@ -222,7 +222,7 @@ const resetAnimation = () => {
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import AnimatedLogo from '~/components/AnimatedLogo.vue'
+import AnimatedLogo from '~/components/shared/AnimatedLogo.vue'
 
 // Template refs
 const mainLogo = ref()

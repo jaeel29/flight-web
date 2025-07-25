@@ -239,15 +239,15 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'nuxt/app';
 import Button from '~/components/ui/button.vue';
-import Input from '~/components/input.vue';
-import StripePaymentForm from '~/components/StripePaymentForm.vue';
+import Input from '~/components/ui/input.vue';
+import StripePaymentForm from '~/components/forms/StripePaymentForm.vue';
 import { usePrebook } from '~/composables/liteapi/booking/usePrebook';
 import { useBooking } from '~/composables/liteapi/booking/useBooking';
 import { useBookingStore } from '~/stores/booking';
 
 
 definePageMeta({
-	layout: 'header',
+	layout: 'header-layout',
 });
 
 // =========================== ROUTER SETUP ===========================
@@ -255,6 +255,7 @@ const route = useRoute();
 const router = useRouter();
 
 // =========================== COMPOSABLES ===========================
+const { setHeaderHidden } = useHideHeader();
 const { createPrebook, isLoading: prebookLoading, error: prebookError } = usePrebook();
 const {
 	completeBooking,
@@ -798,6 +799,9 @@ watch(
  * Initialize room data when component mounts
  */
 onMounted(async () => {
+	// Ensure header is visible when navigating to checkout page
+	setHeaderHidden(false);
+
 	// Add a small delay to ensure proper hydration
 	await nextTick();
 	await initializeRoomData();

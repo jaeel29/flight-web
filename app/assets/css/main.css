@@ -1,30 +1,46 @@
-/* ===== CONTAINER VARIABLES ===== */
-:root {
-}
-
-
-
-/* ===== FONTS ===== */
 @font-face {
 	font-family: 'Inter';
 	src: url('/fonts/Inter-VariableFont_opsz,wght.ttf') format('truetype');
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Onest';
+	src: url('/fonts/Onest-VariableFont_wght.ttf') format('truetype');
 	font-weight: 100 900;
 	font-style: normal;
 	font-display: swap;
 }
 
+@font-face {
+	font-family: 'Instrument';
+	src: url('/fonts/Instrument_Serif/InstrumentSerif-Regular.ttf') format('truetype');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Instrument Italic';
+	src: url('/fonts/Instrument_Serif/InstrumentSerif-Italic.ttf') format('truetype');
+	font-weight: 400;
+	font-style: italic;
+	font-display: swap;
+}
+
 body {
-	font-family:
-		'Inter',
-		sans-serif;
-
+	background-color: var(--white);
+	font-family: 'Inter', sans-serif;
+	font-optical-sizing: auto;
+	font-style: normal;
 	font-feature-settings:
-		/* 'ss02' 1, */
-		'ss03' 1,
-		'ss07' 1,
-		'ss08' 1,
-
-
+		'salt' on,
+		'ss01' on,
+		/* "ss02" on,  */ 'ss03' on,
+		'ss07' on,
+		'ss08' on,
+		'tnum' on,
 		'cv01' 1,
 		'cv02' 1,
 		'cv03' 1,
@@ -34,34 +50,17 @@ body {
 		'cv08' 1,
 		'cv09' 1,
 		'cv10' 1,
-		'cv11' 1,
 		'cv12' 1,
+		'cv11' 1,
 		'cv13' 1,
-		'ss01' 1,
-		/* 'tnum' 1, */
-
-
 		'calt' 1,
 		'liga' 1;
-
+	color: var(--white);
 }
 
-.red {
-	border: 1px solid red;
+* {
+	box-sizing: border-box;
+	border-style: solid;
+	border-width: 0;
+	/* outline: 1px solid lime; */
 }
-.blue {
-	border: 1px solid blue;
-}
-.lime {
-	border: 1px solid lime;
-}
-.orange {
-	border: 1px solid orange;
-}
-
-/* 'ss01' on,
-		'ss02' on,
-		'cv02' on,
-		'cv03' on,
-		'cv04' on,
-		'cv11' on; */

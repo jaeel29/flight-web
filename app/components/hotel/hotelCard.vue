@@ -1,7 +1,9 @@
 <template>
 	<!-- Only render if hotel has pricing data -->
-	<Transition name="hotel-fade" appear v-if="props.batchPrice">
+	<Transition name="hotel-fade" appear v-if="displayPrice">
 		<div class="hotel-card" @click.stop="handleCardClick" @auxclick.stop="handleCardClick">
+			<!-- {{ hotelImages }} -->
+
 			<div class="hotel-image">
 				<!-- Shimmer placeholder -->
 				<div v-if="isImageLoading" class="image-placeholder">
@@ -9,7 +11,7 @@
 				</div>
 
 				<img
-					:src="hotel.main_photo || '/images/hotels.png'"
+					:src="currentImage"
 					:alt="hotel.name"
 					@error="onImageError"
 					@load="onImageLoad"
@@ -17,10 +19,10 @@
 				/>
 
 				<!-- Save badge if there's a discount -->
-				<div v-if="suggestedPrice && suggestedPrice.amount > props.batchPrice.amount" class="save-badge">
+				<div v-if="suggestedPrice && suggestedPrice.amount > displayPrice.amount" class="save-badge">
 					<Icon name="lucide:crown" size="16" mode="svg" />
 					<span>
-						Save ${{ Math.round(suggestedPrice.amount - props.batchPrice.amount) }}
+						Save ${{ Math.round(suggestedPrice.amount - displayPrice.amount) }}
 					</span>
 				</div>
 
@@ -31,18 +33,23 @@
 						  size="20" />
 				</button>
 
-				<!-- Image pagination dots -->
-				<div class="image-dots">
-					<span v-for="dot in 5" :key="dot"
-						  :class="['dot', { active: dot === 1 }]"></span>
+				<!-- Image pagination dots (show only after interaction and max 5) -->
+				<div class="image-dots" v-if="shouldShowDots">
+					<span v-for="(dotIndex, position) in visibleDots" :key="dotIndex"
+						  :class="['dot', {
+						  	active: dotIndex === currentImageIndex,
+						  	'first-dot': position === 0 && visibleDots.length > 2,
+						  	'last-dot': position === visibleDots.length - 1 && visibleDots.length > 2
+						  }]"
+						  @click.stop="goToImage(dotIndex)"></span>
 				</div>
 
 				<!-- Navigation arrows (placeholder for image carousel) -->
 				<div class="image-nav">
-					<button class="nav-btn nav-prev" aria-label="Previous image">
+					<button class="nav-btn nav-prev" aria-label="Previous image" @click.stop="prevImage" v-if="showPrevArrow">
 						<Icon name="lucide:chevron-left" size="20" />
 					</button>
-					<button class="nav-btn nav-next" aria-label="Next image">
+					<button class="nav-btn nav-next" aria-label="Next image" @click.stop="nextImage" v-if="showNextArrow">
 						<Icon name="lucide:chevron-right" size="20" />
 					</button>
 				</div>
@@ -74,7 +81,9 @@
 				<!-- Pricing -->
 				<div class="hotel-pricing">
 					<div class="price-main">
-						<span class="price-amount">${{ props.batchPrice.amount }} USD</span>
+						<span class="price-amount">Retail: ${{ retailPrice.amount }} USD</span>
+						<span class="price-amount">Suggested: ${{ suggestedPrice.amount }} USD</span>
+						<span class="price-amount">Initial: ${{ initialPrice.amount }} USD</span>
 						<span class="price-period">Per nights</span>
 					</div>
 				</div>
@@ -87,8 +96,9 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import type { HotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
 import { useHotelRates } from '~/composables/liteapi/rates/useHotelRates';
+import { useHotelDetails } from '~/composables/liteapi/data/hotels/useHotelDetails';
 import type { PriceAmount } from '~/types/liteAPI/rates/hotels-rates';
-import Rating from './Rating.vue';
+import Rating from '~/components/shared/Rating.vue';
 
 // Props
 const props = defineProps<{
@@ -103,8 +113,12 @@ const props = defineProps<{
 		countryCode?: string;
 		city?: string;
 	};
-	batchPrice?: PriceAmount | null; // Phase 2: Price from batch fetch
-	suggestedPrice?: PriceAmount | null; // Suggested selling price from rates
+	// Price extraction functions from useHotelRates
+	getOfferRetailRate?: (hotelData: any) => any;
+	getSuggestedSellingPrice?: (hotelData: any) => any;
+	getOfferInitialPrice?: (hotelData: any) => any;
+	// Raw hotel rate data for this specific hotel
+	hotelRateData?: any;
 }>();
 
 // Emits
@@ -118,10 +132,99 @@ const emit = defineEmits<{
 // State
 const isImageLoading = ref(true);
 const isFavorite = ref(false);
+const currentImageIndex = ref(0);
+const hasInteracted = ref(false); // Track if user has interacted with carousel
+
+// Fetch hotel details for images
+const { getAllImages } = useHotelDetails(props.hotel.id);
+
+// Computed properties for images
+const hotelImages = computed(() => {
+	const apiImages = getAllImages.value || [];
+	const images = [];
+
+	// Use API images if available
+	if (apiImages.length > 0) {
+		images.push(...apiImages.map(img => img.urlHd || img.url));
+	} else {
+		// Fallback to basic hotel data
+		if (props.hotel.main_photo) {
+			images.push(props.hotel.main_photo);
+		}
+		if (props.hotel.thumbnail && props.hotel.thumbnail !== props.hotel.main_photo) {
+			images.push(props.hotel.thumbnail);
+		}
+	}
+
+	// If still no images, use placeholder
+	if (images.length === 0) {
+		images.push('/images/hotels.png');
+	}
+
+	return images;
+});
+
+const currentImage = computed(() => {
+	return hotelImages.value[currentImageIndex.value] || '/images/hotels.png';
+});
+
+const showPrevArrow = computed(() => {
+	return hotelImages.value.length > 1;
+});
+
+const showNextArrow = computed(() => {
+	return hotelImages.value.length > 1;
+});
+
+// Always show dots when there are multiple images, limit to 5 dots max
+const shouldShowDots = computed(() => {
+	return hotelImages.value.length > 1;
+});
+
+const visibleDots = computed(() => {
+	const maxDots = 5;
+	const totalImages = hotelImages.value.length;
+
+	if (totalImages <= maxDots) {
+		return hotelImages.value.map((_, index) => index);
+	}
+
+	// Show 5 dots with current image in the middle when possible
+	const current = currentImageIndex.value;
+	let start = Math.max(0, current - 2);
+	let end = Math.min(totalImages - 1, start + maxDots - 1);
+
+	// Adjust start if we're near the end
+	if (end - start < maxDots - 1) {
+		start = Math.max(0, end - maxDots + 1);
+	}
+
+	const dots = [];
+	for (let i = start; i <= end; i++) {
+		dots.push(i);
+	}
+	return dots;
+});
 
 // Computed properties
 const suggestedPrice = computed(() => {
-	return props.suggestedPrice;
+	if (!props.hotelRateData || !props.getSuggestedSellingPrice) return null;
+	return props.getSuggestedSellingPrice(props.hotelRateData);
+});
+
+const retailPrice = computed(() => {
+	if (!props.hotelRateData || !props.getOfferRetailRate) return null;
+	return props.getOfferRetailRate(props.hotelRateData);
+});
+
+const initialPrice = computed(() => {
+	if (!props.hotelRateData || !props.getOfferInitialPrice) return null;
+	return props.getOfferInitialPrice(props.hotelRateData);
+});
+
+// Use retail price as the main display price (equivalent to old batchPrice)
+const displayPrice = computed(() => {
+	return retailPrice.value;
 });
 
 // Handle card click with immediate navigation (no waiting for prices)
@@ -136,40 +239,40 @@ const toggleFavorite = () => {
 	emit('toggle-favorite', props.hotel.id);
 };
 
-// Helper methods
-const getRatingLabel = (stars: number) => {
-	if (stars >= 4.5) return 'Wonderful';
-	if (stars >= 4.0) return 'Very Good';
-	if (stars >= 3.5) return 'Good';
-	if (stars >= 3.0) return 'Fair';
-	return 'Poor';
+// Image carousel navigation with circular navigation
+const prevImage = () => {
+	if (hotelImages.value.length <= 1) return;
+
+	hasInteracted.value = true; // Mark as interacted
+
+	if (currentImageIndex.value > 0) {
+		currentImageIndex.value--;
+	} else {
+		// Go to last image when at first image
+		currentImageIndex.value = hotelImages.value.length - 1;
+	}
 };
 
-const getReviewCount = () => {
-	// Generate a realistic review count based on hotel rating
-	const baseCount = Math.floor(Math.random() * 5000) + 500;
-	return baseCount.toLocaleString();
+const nextImage = () => {
+	if (hotelImages.value.length <= 1) return;
+
+	hasInteracted.value = true; // Mark as interacted
+
+	if (currentImageIndex.value < hotelImages.value.length - 1) {
+		currentImageIndex.value++;
+	} else {
+		// Go to first image when at last image
+		currentImageIndex.value = 0;
+	}
 };
 
-const calculateTotalPrice = (pricePerNight?: number) => {
-	const nightlyRate = pricePerNight || props.batchPrice?.amount || 0;
-	// Assume a 3-night stay for total calculation
-	const nights = 3;
-	const subtotal = nightlyRate * nights;
-	const taxesAndFees = subtotal * 0.15; // 15% taxes and fees
-	return Math.round(subtotal + taxesAndFees);
+const goToImage = (index: number) => {
+	if (index >= 0 && index < hotelImages.value.length) {
+		hasInteracted.value = true; // Mark as interacted
+		currentImageIndex.value = index;
+	}
 };
 
-const getDiscountPercentage = () => {
-	if (!suggestedPrice.value || !props.batchPrice) return 0;
-	const discount = ((suggestedPrice.value.amount - props.batchPrice.amount) / suggestedPrice.value.amount) * 100;
-	return Math.round(discount);
-};
-
-// Computed - Phase 2: Show hotel only if it has pricing data
-const displayPrice = computed(() => {
-	return props.batchPrice;
-});
 
 // Methods
 const onImageLoad = () => {
@@ -185,7 +288,19 @@ const onImageError = (event: Event) => {
 
 // Lifecycle
 onMounted(() => {
-	console.log('✅ Hotel card mounted with batch price:', props.batchPrice?.amount || 'No price');
+	console.log('✅ Hotel card mounted with display price:', displayPrice.value?.amount || 'No price');
+});
+
+// Watch for hotel changes and reset image index
+watch(() => props.hotel.id, () => {
+	currentImageIndex.value = 0;
+	isImageLoading.value = true;
+	hasInteracted.value = false; // Reset interaction state
+}, { immediate: true });
+
+// Watch for image changes and reset loading state
+watch(() => currentImage.value, () => {
+	isImageLoading.value = true;
 });
 </script>
 
@@ -316,18 +431,40 @@ onMounted(() => {
 			display: flex;
 			gap: 6px;
 			z-index: 2;
+			justify-content: center;
+			align-items: center;
+			transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 
 			.dot {
 				width: 8px;
 				height: 8px;
 				border-radius: 50%;
 				background: rgba(255, 255, 255, 0.5);
-				transition: all 0.2s ease;
+				transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+				cursor: pointer;
+				transform-origin: center;
+
+				&:hover {
+					background: rgba(255, 255, 255, 0.8);
+					transform: scale(1.2);
+				}
 
 				&.active {
 					background: var(--white);
 					width: 10px;
 					height: 10px;
+				}
+
+				&.first-dot,
+				&.last-dot {
+					width: 6px;
+					height: 6px;
+					opacity: 0.7;
+
+					&.active {
+						width: 8px;
+						height: 8px;
+					}
 				}
 			}
 		}
@@ -358,12 +495,22 @@ onMounted(() => {
 				cursor: pointer;
 				transition: all 0.2s ease;
 				pointer-events: auto;
+				backdrop-filter: blur(4px);
 
 				&:hover {
 					background: rgba(0, 0, 0, 0.8);
 					transform: scale(1.1);
 				}
+
+				&:active {
+					transform: scale(0.95);
+				}
 			}
+		}
+
+		// Show navigation on hover
+		&:hover .image-nav {
+			opacity: 1;
 		}
 	}
 

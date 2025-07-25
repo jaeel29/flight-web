@@ -4,12 +4,15 @@
  */
 
 export const useHideHeader = () => {
-	// Global state for header visibility
+	// Global state for header visibility - always start with header visible to prevent hydration mismatches
 	const isHeaderHidden = useState('hideHeader', () => false);
 
 	// Set header visibility state
 	const setHeaderHidden = (hidden: boolean) => {
-		isHeaderHidden.value = hidden;
+		// Only update if we're on the client side to prevent hydration mismatches
+		if (process.client) {
+			isHeaderHidden.value = hidden;
+		}
 	};
 
 	// Get header visibility state

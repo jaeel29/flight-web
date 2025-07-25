@@ -1,0 +1,67 @@
+/* Page transitions with blur effect */
+.page-enter-active,
+.page-leave-active {
+  transition: all 0.3s ease-in-out;
+}
+
+.page-enter-from {
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateY(20px);
+}
+
+.page-leave-to {
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateY(-20px);
+}
+
+.page-enter-to,
+.page-leave-from {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translateY(0);
+}
+
+/* Layout transitions with blur effect */
+.layout-enter-active,
+.layout-leave-active {
+  transition: all 0.3s ease-in-out;
+}
+
+.layout-enter-from {
+  opacity: 0;
+  filter: blur(10px);
+  transform: scale(0.95);
+}
+
+.layout-leave-to {
+  opacity: 0;
+  filter: blur(10px);
+  transform: scale(1.05);
+}
+
+.layout-enter-to,
+.layout-leave-from {
+  opacity: 1;
+  filter: blur(0px);
+  transform: scale(1);
+}
+
+/* Alternative fade-blur transition */
+.fade-blur-enter-active,
+.fade-blur-leave-active {
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.fade-blur-enter-from,
+.fade-blur-leave-to {
+  opacity: 0;
+  filter: blur(10px);
+}
+
+.fade-blur-enter-to,
+.fade-blur-leave-from {
+  opacity: 1;
+  filter: blur(0px);
+}

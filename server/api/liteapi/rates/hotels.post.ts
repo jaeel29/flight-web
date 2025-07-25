@@ -1,9 +1,9 @@
-import type { HotelRatesRequest, HotelRatesResponse } from '~/types/liteAPI/rates/hotels-rates';
+import type { HotelRatesParams, HotelRatesResponse } from '~/types/liteAPI/rates/hotels-rates';
 
 export default defineEventHandler(async (event) => {
   try {
     const config = useRuntimeConfig();
-    const body = await readBody(event) as HotelRatesRequest;
+    const body = await readBody(event) as HotelRatesParams;
 
     console.log('🔍 Server: Hotel rates request received:', JSON.stringify(body, null, 2));
 

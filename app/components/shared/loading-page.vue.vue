@@ -12,7 +12,7 @@
 </template>
 
 <script lang="ts" setup>
-import AnimatedLogo from '~/components/AnimatedLogo.vue';
+import AnimatedLogo from '~/components/shared/AnimatedLogo.vue';
 
 interface Props {
   autoStart?: boolean;

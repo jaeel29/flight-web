@@ -86,7 +86,7 @@
 import { computed } from 'vue';
 import Modal from '~/components/ui/modal.vue';
 import Button from '~/components/ui/button.vue';
-import Rating from '~/components/Rating.vue';
+import Rating from '~/components/shared/Rating.vue';
 import { formatCurrency, formatDate, calculateNights } from '~/utils/booking';
 
 // ============================================================================

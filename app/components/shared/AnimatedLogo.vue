@@ -127,29 +127,29 @@ const startAnimation = async () => {
   // Reset all paths first (without transitions)
   resetAnimation()
   await nextTick()
-  
+
   // Now enable animations
   isAnimating.value = true
   await nextTick()
-  
+
   const stepDuration = props.duration / 6 // 6 steps total (3 forward + 3 reverse)
 
   // FORWARD ANIMATION (Drawing - wait for each to complete)
   // Step 1: Draw pin outline first
   setTimeout(() => {
     mainPathOffset.value = 0
-    
+
     // Step 2: Wait for mainPath to finish, then draw first diagonal line
     setTimeout(() => {
       path1Offset.value = 0
-      
+
       // Step 3: Wait for path1 to finish, then draw second diagonal line
       setTimeout(() => {
         path2Offset.value = 0
       }, 800 + 100) // Wait for path1 animation (0.8s) + small delay
-      
+
     }, 1000 + 100) // Wait for mainPath animation (1s) + small delay
-    
+
   }, 0)
 
   // Pause at full visibility (wait for all forward animations to complete)
@@ -206,13 +206,13 @@ const resetAnimation = () => {
 // Initialize component
 onMounted(async () => {
   await nextTick()
-  
+
   // Calculate path lengths first
   calculatePathLengths()
-  
+
   // Then set proper initial hidden state
   resetAnimation()
-  
+
   // Small delay to ensure DOM is ready
   await nextTick()
 
@@ -352,7 +352,7 @@ defineExpose({
 // Color variants
 .animated-logo {
   &.color-primary {
-    color: #6366f1;
+    color: var(--primary-500);
   }
 
   &.color-success {

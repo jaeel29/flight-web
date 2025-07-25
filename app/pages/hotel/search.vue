@@ -68,8 +68,10 @@
 							countryCode: resolvedCountryCode,
 							city: searchParams.cityName,
 						}"
-						:batch-price="getHotelPrice(hotel.id)"
-						:suggested-price="getHotelSuggestedPrice(hotel.id)"
+						:get-offer-retail-rate="hotelRatesComposable.getOfferRetailRate"
+						:get-suggested-selling-price="hotelRatesComposable.getSuggestedSellingPrice"
+						:get-offer-initial-price="hotelRatesComposable.getOfferInitialPrice"
+						:hotel-rate-data="getHotelRateData(hotel.id)"
 						@view-details="viewHotelDetails"
 						@hotel-hidden="handleHotelHidden"
 					/>
@@ -123,15 +125,16 @@ import { ref, reactive, onMounted, onUnmounted, nextTick, watch, computed } from
 import { useHead, useRouter, useRoute } from 'nuxt/app';
 import type { HotelListParams, HotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list';
 import type { HotelRatesParams } from '~/types/liteAPI/rates/hotels-rates';
-import HotelCard from '~/components/hotelCard.vue';
-import HotelMapView from '~/components/HotelMapView.vue';
-import HotelFilters from '~/components/HotelFilters.vue';
-import LoadingPage from '~/components/loading-page.vue.vue';
+import HotelCard from '~/components/hotel/hotelCard.vue';
+import HotelMapView from '~/components/hotel/HotelMapView.vue';
+import HotelFilters from '~/components/hotel/HotelFilters.vue';
+import LoadingPage from '~/components/shared/loading-page.vue.vue';
+import Button from '~/components/ui/button.vue';
 import { useHotelsList } from '~/composables/liteapi/data/hotels/useHotelsList';
 import { useManualHotelRates } from '~/composables/liteapi/rates/useHotelRates';
 
 definePageMeta({
-	layout: 'header',
+	layout: 'header-layout',
 });
 
 // SEO and meta
@@ -155,15 +158,7 @@ const resolvedCountryCode = ref<string>('');
 // Hotel rates state
 const isRatesLoading = ref(false);
 const ratesError = ref('');
-const hotelPrices = ref<
-	Map<
-		string,
-		{
-			retailRate: { amount: number; currency: string };
-			suggestedPrice?: { amount: number; currency: string; source?: string };
-		}
-	>
->(new Map());
+const hotelRatesData = ref<Map<string, any>>(new Map()); // Store raw hotel rate data instead of extracted prices
 
 // Search parameters
 const searchParams = reactive({
@@ -202,7 +197,7 @@ const hotelsWithPrices = computed(() => {
 	if (!hotels.value?.data) return [];
 
 	return hotels.value.data.filter((hotel) => {
-		const hasPrice = hotelPrices.value.has(hotel.id);
+		const hasPrice = hotelRatesData.value.has(hotel.id);
 		return hasPrice;
 	});
 });
@@ -221,16 +216,9 @@ const handleHotelHidden = (hotelId: string) => {
 const { searchHotels } = useHotelsList();
 const hotelRatesComposable = useManualHotelRates();
 
-// Function to get retail price for a specific hotel
-const getHotelPrice = (hotelId: string) => {
-	const prices = hotelPrices.value.get(hotelId);
-	return prices?.retailRate || null;
-};
-
-// Function to get suggested price for a specific hotel
-const getHotelSuggestedPrice = (hotelId: string) => {
-	const prices = hotelPrices.value.get(hotelId);
-	return prices?.suggestedPrice || null;
+// Function to get raw hotel rate data for a specific hotel
+const getHotelRateData = (hotelId: string) => {
+	return hotelRatesData.value.get(hotelId) || null;
 };
 
 // Function to fetch rates for all hotels
@@ -270,7 +258,7 @@ const fetchHotelRates = async () => {
 			console.log('✅ Received rates for', ratesData.length, 'hotels');
 
 			// Clear previous prices
-			hotelPrices.value.clear();
+			hotelRatesData.value.clear();
 
 			// Extract minimum prices for each hotel
 			ratesData.forEach((hotelRate) => {
@@ -278,19 +266,8 @@ const fetchHotelRates = async () => {
 				const suggestedRate = hotelRatesComposable.getSuggestedSellingPrice(hotelRate);
 
 				if (retailRate) {
-					hotelPrices.value.set(hotelRate.hotelId, {
-						retailRate: {
-							amount: retailRate.amount,
-							currency: retailRate.currency,
-						},
-						suggestedPrice: suggestedRate
-							? {
-									amount: suggestedRate.amount,
-									currency: suggestedRate.currency,
-									source: suggestedRate.source,
-								}
-							: undefined,
-					});
+					// Store the raw hotel rate data for the component to process
+					hotelRatesData.value.set(hotelRate.hotelId, hotelRate);
 					console.log(
 						'💰 Prices for hotel',
 						hotelRate.hotelId,
@@ -302,7 +279,7 @@ const fetchHotelRates = async () => {
 				}
 			});
 
-			console.log('📊 Total hotels with prices:', hotelPrices.value.size);
+			console.log('📊 Total hotels with prices:', hotelRatesData.value.size);
 		}
 	} catch (err: any) {
 		console.error('❌ Error fetching hotel rates:', err);
@@ -488,6 +465,11 @@ const handleFiltersApplied = (filters: any) => {
 
 // Initialize search from query parameters
 const initializeSearchFromQuery = () => {
+	// Only run if we're on the search page
+	if (route.path !== '/hotel/search') {
+		return;
+	}
+
 	const query = route.query;
 
 	console.log('🔄 Search Page: Initializing search from query:', query);
@@ -559,6 +541,11 @@ watch(currentView, () => {
 watch(
 	() => route.query,
 	(newQuery, oldQuery) => {
+		// Only process if we're still on the search page
+		if (route.path !== '/hotel/search') {
+			return;
+		}
+
 		console.log('🔄 Search Page: Route query changed');
 		console.log('🔍 Old query:', oldQuery);
 		console.log('🔍 New query:', newQuery);
@@ -777,10 +764,10 @@ onUnmounted(() => {
 				}
 
 				h2 {
-					font-family: var(--font-libre);
-					font-size: 24px;
-					color: var(--headline-color);
-					margin-bottom: 8px;
+					font-size: 22px;
+					color: var(--neutral-900);
+					margin-bottom: 6px;
+					font-weight: 500;
 
 					@media (max-width: $br-tablet) {
 						font-size: 22px;
@@ -788,13 +775,13 @@ onUnmounted(() => {
 
 					@media (max-width: $br-mobile) {
 						font-size: 20px;
-						margin-bottom: 6px;
+						margin-bottom: 4px;
 					}
 				}
 
 				p {
-					color: var(--neutral-600);
-					font-size: 14px;
+					color: var(--neutral-700);
+					font-size: 13px;
 
 					@media (max-width: $br-mobile) {
 						font-size: 13px;
@@ -802,8 +789,6 @@ onUnmounted(() => {
 				}
 
 				.results-status-note {
-					color: var(--neutral-600);
-					font-size: 14px;
 
 					@media (max-width: $br-mobile) {
 						font-size: 12px;

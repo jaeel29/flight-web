@@ -1,193 +1,203 @@
 <template>
 	<div class="hotel-search-page">
 		<div class="container-wrapper">
-			<TransitionGroup name="container-item" tag="div">
-				<!-- Error Message -->
-				<Transition key="error" name="error-fade">
-					<div v-if="error" class="error-section">
-						<div class="container">
-							<div class="error-message">
-								<Icon name="icons:cancel" mode="svg" size="24" />
-								{{ error }}
-
-								<Icon name="icons:close" mode="svg" size="20" class="error-dismiss" @click="clearError" />
-							</div>
-						</div>
+			<!-- Search Header -->
+			<div key="search-header" class="search-header">
+				<div class="search-header-image-container">
+					<!-- Skeleton loader -->
+					<div v-if="!imageLoaded" class="image-skeleton">
+						<div class="skeleton-shimmer"></div>
 					</div>
-				</Transition>
-
-						<!-- Search Header -->
-		<div key="search-header" class="search-header">
-			<div class="container">
-				<div class="header-content">
-					<h1>Find the Best Hotels</h1>
-					<!-- <p>Discover amazing stays for your next trip</p> -->
+					<!-- Background image -->
+					<img
+						src="/images/hero-bg-2.png"
+						alt="Hotel Search Header"
+						@load="handleImageLoad"
+						@error="handleImageError"
+						:class="{ loaded: imageLoaded }"
+					/>
 				</div>
-
-				<!-- Search Form -->
-						<div class="search-form">
-							<div class="search-inputs" @keydown.enter="handleSearch">
-								<div class="input-group">
-									<!-- <label>Destination</label> -->
-									<div class="destination-input-wrapper">
-										<input
-											type="text"
-											v-model="searchParams.cityName"
-											placeholder="Where are you going?"
-											class="input-base destination-input"
-											@keydown.enter="handleSearch"
-											@input="handleCityInput"
-											@focus="showDropdownOnFocus"
-											@keydown="handleKeydown"
-											@blur="hidePlacesDropdown"
-											autocomplete="off"
-										/>
-										<Icon name="icons:location" class="destination-icon" size="20" />
-									</div>
-																											<Transition name="places-dropdown">
-										<div v-if="showPlacesDropdown" class="places-dropdown-container">
-											<!-- Near me option - only show when not searching -->
-											<div
-												v-if="!searchParams.cityName?.trim()"
-												class="near-me-option"
-												:class="{ 'is-selected': selectedPlaceIndex === -1 }"
-												@click="selectNearMe"
-											>
-												<div class="near-me-icon">
-													<Icon name="icons:location" size="20" />
-												</div>
-												<div class="near-me-content">
-													<div class="near-me-title">Near me</div>
-													<div class="near-me-subtitle">Enable location services</div>
-												</div>
-											</div>
-
-											<!-- Search results -->
-											<div v-if="placesSearchQuery" class="search-results">
-												<div v-if="placesLoading" class="places-loading">
-													<Icon name="icons:clock" size="16" mode="svg" />
-													Searching places...
-												</div>
-												<ul v-else-if="places?.data?.length" class="places-list">
-													<li
-														v-for="(place, index) in places.data"
-														:key="place.placeId"
-														:class="{ 'is-selected': index === selectedPlaceIndex }"
-														@click="selectPlace(place)"
-														class="place-item"
-													>
-														<div class="place-main">
-															<Icon name="icons:location" size="16" mode="svg" />
-															<span class="place-name">{{ place.displayName }}</span>
-														</div>
-														<div class="place-address">{{ place.formattedAddress }}</div>
-													</li>
-												</ul>
-												<div v-else-if="!placesLoading && placesSearchQuery" class="places-no-results">
-													<Icon name="icons:location" size="16" mode="svg" />
-													No places found for "{{ placesSearchQuery }}"
-												</div>
-											</div>
-
-											<!-- Placeholder content during typing transition to prevent flickering -->
-											<div v-else-if="searchParams.cityName?.trim() && !placesSearchQuery" class="places-typing">
-												<div class="places-loading">
-													<Icon name="icons:clock" size="16" mode="svg" />
-													Searching places...
-												</div>
-											</div>
-										</div>
-									</Transition>
-								</div>
-
-								<div class="input-group">
-									<InputSearch
-										v-model="dateRange"
-										type="datePicker"
-										icon="calendar"
-										placeholder="Check-in and check-out dates"
-									/>
-								</div>
-
-								<div class="input-group">
-									<InputSearch
-										v-model="passengers"
-										type="passengers"
-										icon="users"
-										placeholder="Select guests"
-									/>
-								</div>
-
-								<!-- :disabled="isLoading || !searchParams.cityName" -->
-								<Button @click="handleSearch" label="Search" size="large" variant="primary">
-									<Icon v-show="isLoading" name="lucide:loader-circle" size="24" mode="svg" />
-									<Icon v-show="!isLoading" name="lucide:search" size="24" mode="svg" />
-									<!-- {{ isLoading ? 'Searching...' : 'Search Hotels' }} -->
-								</Button>
-
-								<!-- Quick test button -->
-								<!-- <Button @click="testQuickSearch" type="button" label="Test NYC" size="large" variant="danger" /> -->
-							</div>
-						</div>
+				<div class="search-header-content">
+					<div class="header-content">
+						<h1>Find the Best Hotels</h1>
 					</div>
-				</div>
 
-				<!-- Recent Searches Section -->
-				<div key="recent-searches" class="recent-searches-section">
-					<div class="container">
-						<h2 class="recent-searches-title">Your recent searches</h2>
-						<div class="recent-searches-grid">
-							<RecentSearchCard
-								v-for="search in recentSearches"
-								:key="search.id"
-								:title="search.title"
-								:dates="search.dates"
-								:travelers="search.travelers"
-								:rooms="search.rooms"
-								:destination="search.destination"
-								:checkin="search.checkin"
-								:checkout="search.checkout"
-								:adults="search.adults"
-								:children="search.children"
-								@click="handleRecentSearchClick"
+					<!-- Search Form -->
+					<div class="search-form" @keydown.enter="handleSearch">
+						<!-- Moving Background -->
+						<div
+							class="moving-background"
+							:class="{
+								active: focusedInput !== '',
+								destination: focusedInput === 'destination',
+								checkin: focusedInput === 'checkin',
+								checkout: focusedInput === 'checkout',
+								guests: focusedInput === 'guests',
+							}"
+							:style="movingBackgroundStyle"
+						></div>
+
+						<div class="input-wrapper destination-input" @click="focusDestinationInput">
+							<Icon name="icons:location" size="24" mode="svg" />
+							<input
+								ref="destinationInput"
+								type="text"
+								v-model="searchParams.cityName"
+								placeholder="Where are you going?"
+								@keydown.enter="handleSearch"
+								@input="handleCityInput"
+								@focus="handleDestinationFocus"
+								@keydown="handleKeydown"
+								@blur="handleInputBlur"
+								autocomplete="off"
+							/>
+
+							<!-- Places Dropdown -->
+							<PlacesDropdown
+								:show="dropdowns.places"
+								:search-query="placesSearchQuery"
+								:places="places"
+								:is-loading="placesLoading"
+								:selected-index="selectedPlaceIndex"
+								:show-near-me="!searchParams.cityName?.trim()"
+								:input-value="searchParams.cityName"
+								@select-place="selectPlace"
+								@select-near-me="selectNearMe"
 							/>
 						</div>
-					</div>
-				</div>
 
-				<!-- Recently Viewed Properties Section -->
-				<div key="recently-viewed" class="recently-viewed-section">
-					<div class="container">
-						<h2 class="recently-viewed-title">Your recently viewed properties</h2>
-						<div class="recently-viewed-grid">
-							<RecentlyViewedPropertyCard
-								v-for="property in recentlyViewedProperties"
-								:key="property.id"
-								:hotel-name="property.hotelName"
-								:rating="property.rating"
-								:review-count="property.reviewCount"
-								:image-url="property.imageUrl"
-								:hotel-id="property.hotelId"
-								:location="property.location"
-								:is-favorite-initial="property.isFavoriteInitial"
-								@click="handlePropertyClick"
-								@favorite-toggle="handleFavoriteToggle"
+						<div class="divider"></div>
+
+						<div class="input-wrapper checkin-input" @click="focusCheckinInput">
+							<Icon name="icons:location" size="24" mode="svg" />
+							<input
+								ref="checkinInput"
+								type="text"
+								v-model="searchParams.checkin"
+								placeholder="Check-in"
+								@keydown.enter="handleSearch"
+								@input="handleCheckinInput"
+								@focus="handleCheckinFocus"
+								@blur="handleInputBlur"
+								autocomplete="off"
 							/>
 						</div>
+
+						<div class="divider"></div>
+
+						<div class="input-wrapper checkout-input" @click="focusCheckoutInput">
+							<Icon name="icons:location" size="24" mode="svg" />
+							<input
+								ref="checkoutInput"
+								type="text"
+								v-model="searchParams.checkout"
+								placeholder="Check-out"
+								@keydown.enter="handleSearch"
+								@input="handleCheckoutInput"
+								@focus="handleCheckoutFocus"
+								@blur="handleInputBlur"
+								autocomplete="off"
+							/>
+						</div>
+
+						<div class="divider"></div>
+
+						<div class="input-wrapper guests-input" @click="focusGuestsInput">
+							<Icon name="icons:location" size="24" mode="svg" />
+							<input
+								ref="guestsInput"
+								type="text"
+								v-model="guestsDisplay"
+								placeholder="Guests"
+								@keydown.enter="handleSearch"
+								@input="handleGuestsInput"
+								@focus="handleGuestsFocus"
+								@blur="handleInputBlur"
+								autocomplete="off"
+							/>
+						</div>
+
+						<button @click="handleSearch" class="search-button">
+							<Icon v-show="isLoading" name="lucide:loader-circle" size="24" mode="svg" />
+							<Icon v-show="!isLoading" name="lucide:search" size="24" mode="svg" />
+						</button>
+					</div>
+
+					<!-- Datepicker Component -->
+					<div
+						v-if="dropdowns.datepicker"
+						class="datepicker-overlay"
+						:style="{
+							position: 'fixed',
+							top: dropdownPositions.datepicker.top + 'px',
+							left: dropdownPositions.datepicker.left + 'px',
+							zIndex: 1000,
+						}"
+					>
+						<Datepicker
+							:is-visible="dropdowns.datepicker"
+							:model-value="dateRange"
+							@update:is-visible="(visible) => (dropdowns.datepicker = visible)"
+							@submit="handleDatepickerSubmit"
+						/>
 					</div>
 				</div>
-			</TransitionGroup>
+			</div>
+
+			<!-- Recent Searches Section -->
+			<div key="recent-searches" class="recent-searches-section">
+				<div class="container">
+					<h2 class="section-title">Your recent searches</h2>
+					<div class="recent-searches-grid">
+						<RecentSearchCard
+							v-for="search in recentSearches"
+							:key="search.id"
+							:title="search.title"
+							:dates="search.dates"
+							:travelers="search.travelers"
+							:rooms="search.rooms"
+							:destination="search.destination"
+							:checkin="search.checkin"
+							:checkout="search.checkout"
+							:adults="search.adults"
+							:children="search.children"
+							@click="handleRecentSearchClick"
+						/>
+					</div>
+				</div>
+			</div>
+
+			<!-- Popular Destinations Section -->
+			<div key="popular-destinations" class="popular-destinations-section">
+				<div class="container">
+					<h2 class="section-title">Popular destinations</h2>
+					<div class="popular-destinations-grid">
+						<PopularDestinationCard
+							v-for="destination in popularDestinations"
+							:key="destination.id"
+							:country="destination.country"
+							:description="destination.description"
+							:flag-url="destination.flagUrl"
+							:background-images="destination.backgroundImages"
+							:destination-id="destination.destinationId"
+							@click="handleDestinationClick"
+						/>
+					</div>
+				</div>
+			</div>
 		</div>
 	</div>
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, onMounted } from 'vue';
-import { useHead, useRouter, useRoute, navigateTo } from 'nuxt/app';
+import { ref, reactive, onMounted, onActivated, nextTick, onUnmounted } from 'vue';
+import { useHead, navigateTo } from 'nuxt/app';
 import type { PassengersType } from '~/types/search';
-import Button from '~/components/ui/button.vue';
-import RecentSearchCard from '~/components/RecentSearchCard.vue';
-import RecentlyViewedPropertyCard from '~/components/RecentlyViewedPropertyCard.vue';
+import RecentSearchCard from '~/components/search/RecentSearchCard.vue';
+import PopularDestinationCard from '~/components/shared/PopularDestinationCard.vue';
+import PlacesDropdown from '~/components/search/PlacesDropdown.vue';
+import Datepicker from '~/components/ui/datepicker.vue';
+import Passengers from '~/components/forms/passengers.vue';
 import { usePlaces } from '~/composables/liteapi/data/places/usePlaces';
 
 // Define HotelSearchParams interface inline
@@ -198,10 +208,6 @@ interface HotelSearchParams {
 	adults: number;
 }
 
-definePageMeta({
-	layout: 'header',
-});
-
 // SEO and meta
 useHead({
 	title: 'Search Hotels - Find Your Perfect Stay',
@@ -209,19 +215,45 @@ useHead({
 });
 
 // Composables
-const router = useRouter();
-const route = useRoute();
 
 // Reactive state
 const isLoading = ref(false);
 const error = ref('');
+const imageLoaded = ref(false); // Start as false to show skeleton initially
+const imageError = ref(false);
 
 // Places dropdown state
-const showPlacesDropdown = ref(false);
 const placesSearchQuery = ref('');
 const selectedPlaceIndex = ref(-1);
 const isInputFocused = ref(false);
 let searchTimeout: NodeJS.Timeout | null = null;
+
+// Add focused input tracking
+const focusedInput = ref('');
+const movingBackgroundStyle = ref({});
+
+// Dropdown states - centralized for better management
+const dropdowns = reactive({
+	places: false,
+	datepicker: false,
+	passengers: false,
+});
+
+const dropdownPositions = reactive({
+	datepicker: { top: 0, left: 0 },
+	passengers: { top: 0, left: 0 },
+});
+
+// Check if we're in vertical layout mode (mobile/tablet-sm)
+const isVerticalLayout = () => {
+	return window.innerWidth <= 576; // $br-tablet-sm value
+};
+
+// Template refs for input elements
+const destinationInput = ref<HTMLInputElement | null>(null);
+const checkinInput = ref<HTMLInputElement | null>(null);
+const checkoutInput = ref<HTMLInputElement | null>(null);
+const guestsInput = ref<HTMLInputElement | null>(null);
 
 // Use places composable
 const { places, isLoading: placesLoading } = usePlaces(placesSearchQuery);
@@ -229,10 +261,13 @@ const { places, isLoading: placesLoading } = usePlaces(placesSearchQuery);
 // Search parameters
 const searchParams = reactive<HotelSearchParams>({
 	cityName: '',
-	checkin: '',
-	checkout: '',
+	checkin: '14 Jul',
+	checkout: '16 Aug',
 	adults: 2,
 });
+
+// Add separate reactive property for guests display
+const guestsDisplay = ref('2 adults');
 
 // Add placeId to track selected place
 const selectedPlaceId = ref('');
@@ -298,47 +333,39 @@ const recentSearches = ref([
 	},
 ]);
 
-// Recently viewed properties static data
-const recentlyViewedProperties = ref([
+// Popular destinations static data
+const popularDestinations = ref([
 	{
 		id: 1,
-		hotelName: 'Strand Palace Hotel',
-		rating: 9.0,
-		reviewCount: 4195,
-		imageUrl: '/images/hotels.png',
-		hotelId: 'strand-palace',
-		location: 'London',
-		isFavoriteInitial: false,
+		country: 'Italy',
+		description: 'Colors, souks, and desert vibes.',
+		flagUrl: 'https://flagcdn.com/w160/it.png',
+		backgroundImages: ['/images/hotels.png', '/images/hotels.png', '/images/hotels.png'],
+		destinationId: 'italy',
 	},
 	{
 		id: 2,
-		hotelName: "St. James' Court, A Taj Hotel, London",
-		rating: 9.0,
-		reviewCount: 1587,
-		imageUrl: '/images/hotels.png',
-		hotelId: 'st-james-court',
-		location: 'London',
-		isFavoriteInitial: true,
+		country: 'France',
+		description: 'Romance, cuisine, and timeless elegance.',
+		flagUrl: 'https://flagcdn.com/w160/fr.png',
+		backgroundImages: ['/images/hotels.png', '/images/hotels.png', '/images/hotels.png'],
+		destinationId: 'france',
 	},
 	{
 		id: 3,
-		hotelName: 'The Ritz London',
-		rating: 8.8,
-		reviewCount: 2341,
-		imageUrl: '/images/hotels.png',
-		hotelId: 'ritz-london',
-		location: 'London',
-		isFavoriteInitial: false,
+		country: 'Japan',
+		description: 'Tradition meets modernity.',
+		flagUrl: 'https://flagcdn.com/w160/jp.png',
+		backgroundImages: ['/images/hotels.png', '/images/hotels.png', '/images/hotels.png'],
+		destinationId: 'japan',
 	},
 	{
 		id: 4,
-		hotelName: 'Claridge\'s',
-		rating: 9.2,
-		reviewCount: 1876,
-		imageUrl: '/images/hotels.png',
-		hotelId: 'claridges',
-		location: 'London',
-		isFavoriteInitial: true,
+		country: 'Spain',
+		description: 'Vibrant culture and sunny beaches.',
+		flagUrl: 'https://flagcdn.com/w160/es.png',
+		backgroundImages: ['/images/hotels.png', '/images/hotels.png', '/images/hotels.png'],
+		destinationId: 'spain',
 	},
 ]);
 
@@ -360,6 +387,24 @@ const handleSearch = async () => {
 	console.log('📍 Frontend: searchParams:', JSON.stringify(searchParams, null, 2));
 	console.log('📅 Frontend: dateRange:', dateRange.value);
 	console.log('👥 Frontend: passengers:', JSON.stringify(passengers.value, null, 2));
+
+	const queryTest = {
+		placeID: 'ChIJdd4hrwug2EcRmSrV3Vo6llI',
+		destination: 'London',
+		checkin: '2026-07-23',
+		checkout: '2026-07-25',
+		adults: '2',
+		children: '0',
+	};
+
+	// Use navigateTo with replace: true to avoid caching issues
+	await navigateTo(
+		{
+			path: '/hotel/search',
+			query: queryTest,
+		},
+		{ replace: false }
+	);
 
 	if (!searchParams.cityName || searchParams.cityName.trim() === '') {
 		error.value = 'Please enter a city name';
@@ -420,7 +465,7 @@ const handleSearch = async () => {
 	// Prepare occupancy data
 	const occupancy = {
 		adults: passengers.value.adults || 2,
-		children: passengers.value.children?.length || 0
+		children: passengers.value.children?.length || 0,
 	};
 
 	// Prepare search parameters for the new API
@@ -429,7 +474,7 @@ const handleSearch = async () => {
 		destination: searchParams.cityName,
 		checkin,
 		checkout,
-		occupancy
+		occupancy,
 	};
 
 	console.log('✅ Frontend: Search data prepared:', JSON.stringify(searchData, null, 2));
@@ -481,11 +526,6 @@ const handleSearch = async () => {
 	}
 };
 
-// Clear error function
-const clearError = () => {
-	error.value = '';
-};
-
 // Clear form function to prevent state persistence
 const clearForm = () => {
 	searchParams.cityName = '';
@@ -499,12 +539,12 @@ const clearForm = () => {
 		infantsOnLap: 0,
 		students: 0,
 	};
+	updateGuestsDisplay();
 	error.value = '';
+	closeAllDropdowns();
 	// Reset to default dates
 	setDefaultDates();
 };
-
-// No need for image error handler since it's in the component
 
 // Handle input changes for places search
 const handleCityInput = (event: Event) => {
@@ -520,7 +560,7 @@ const handleCityInput = (event: Event) => {
 
 	// Keep dropdown visible when input is focused (prevents flickering)
 	if (isInputFocused.value) {
-		showPlacesDropdown.value = true;
+		dropdowns.places = true;
 	}
 
 	// Reset selection when user starts typing (hide "Near me" when typing)
@@ -540,29 +580,45 @@ const handleCityInput = (event: Event) => {
 	}
 };
 
+// Handle check-in input changes
+const handleCheckinInput = (event: Event) => {
+	const target = event.target as HTMLInputElement;
+	searchParams.checkin = target.value;
+};
+
+// Handle check-out input changes
+const handleCheckoutInput = (event: Event) => {
+	const target = event.target as HTMLInputElement;
+	searchParams.checkout = target.value;
+};
+
+// Handle guests input changes
+const handleGuestsInput = (event: Event) => {
+	const target = event.target as HTMLInputElement;
+	guestsDisplay.value = target.value;
+};
+
 // Handle place selection
 const selectPlace = (place: any) => {
 	searchParams.cityName = place.displayName;
-	selectedPlaceId.value = place.placeId; // Store the placeId
+	selectedPlaceId.value = place.placeId;
 	placesSearchQuery.value = '';
-	showPlacesDropdown.value = false;
+	dropdowns.places = false;
 	selectedPlaceIndex.value = -1;
 };
 
 // Handle "Near me" selection
 const selectNearMe = () => {
-	// For now, just set a placeholder text
 	searchParams.cityName = 'Near me';
-	selectedPlaceId.value = ''; // Clear placeId for near me
+	selectedPlaceId.value = '';
 	placesSearchQuery.value = '';
-	showPlacesDropdown.value = false;
+	dropdowns.places = false;
 	selectedPlaceIndex.value = -1;
-	// TODO: Implement geolocation functionality later
 };
 
 // Handle keyboard navigation in dropdown
 const handleKeydown = (event: KeyboardEvent) => {
-	if (!showPlacesDropdown.value) return;
+	if (!dropdowns.places) return;
 
 	const placesCount = places.value?.data?.length || 0;
 	const hasNearMe = !searchParams.cityName?.trim(); // Near me only visible when input is empty
@@ -609,7 +665,7 @@ const handleKeydown = (event: KeyboardEvent) => {
 			}
 			break;
 		case 'Escape':
-			showPlacesDropdown.value = false;
+			dropdowns.places = false;
 			selectedPlaceIndex.value = -1;
 			break;
 	}
@@ -618,7 +674,7 @@ const handleKeydown = (event: KeyboardEvent) => {
 // Show dropdown on focus
 const showDropdownOnFocus = () => {
 	isInputFocused.value = true;
-	showPlacesDropdown.value = true;
+	dropdowns.places = true;
 	// Set appropriate selection based on whether there's text in input
 	if (searchParams.cityName?.trim()) {
 		selectedPlaceIndex.value = -1; // No initial selection when there's text
@@ -629,39 +685,228 @@ const showDropdownOnFocus = () => {
 	}
 };
 
+// Add individual input focus handlers
+const handleDestinationFocus = () => {
+	focusedInput.value = 'destination';
+	if (!isVerticalLayout()) {
+		updateMovingBackground();
+	}
+	showDropdownOnFocus();
+};
+
+const handleCheckinFocus = () => {
+	focusedInput.value = 'checkin';
+	if (!isVerticalLayout()) {
+		updateMovingBackground();
+	}
+	dropdowns.datepicker = true;
+	calculateDatepickerPosition();
+};
+
+const handleCheckoutFocus = () => {
+	focusedInput.value = 'checkout';
+	if (!isVerticalLayout()) {
+		updateMovingBackground();
+	}
+	dropdowns.datepicker = true;
+	calculateDatepickerPosition();
+};
+
+const handleGuestsFocus = () => {
+	focusedInput.value = 'guests';
+	if (!isVerticalLayout()) {
+		updateMovingBackground();
+	}
+	dropdowns.passengers = true;
+	calculatePassengersPosition();
+};
+
+const handleInputBlur = () => {
+	setTimeout(() => {
+		const activeElement = document.activeElement;
+		const isDateInput = activeElement?.closest('.checkin-input') || activeElement?.closest('.checkout-input');
+
+		if (!document.activeElement?.closest('.search-form')) {
+			focusedInput.value = '';
+			if (!isVerticalLayout()) {
+				movingBackgroundStyle.value = {};
+			}
+		}
+
+		if (!isDateInput && !activeElement?.closest('.datepicker-overlay')) {
+			dropdowns.datepicker = false;
+		}
+
+		const isGuestsInput = activeElement?.closest('.guests-input');
+		if (!isGuestsInput && !activeElement?.closest('.passengers-overlay')) {
+			dropdowns.passengers = false;
+		}
+	}, 100);
+	hidePlacesDropdown();
+};
+
 // Hide dropdown when clicking outside
 const hidePlacesDropdown = () => {
 	setTimeout(() => {
 		isInputFocused.value = false;
-		showPlacesDropdown.value = false;
+		dropdowns.places = false;
 		selectedPlaceIndex.value = -1;
 	}, 150);
 };
 
+// Close all dropdowns - centralized control
+const closeAllDropdowns = () => {
+	dropdowns.places = false;
+	dropdowns.datepicker = false;
+	dropdowns.passengers = false;
+};
+
+// Update moving background position based on focused input
+const updateMovingBackground = () => {
+	// Don't update moving background in vertical layout
+	if (isVerticalLayout()) return;
+
+	nextTick(() => {
+		const form = document.querySelector('.search-form');
+		if (!form || !focusedInput.value) return;
+
+		const inputWrapper = form.querySelector(`.${focusedInput.value}-input`);
+		if (!inputWrapper) return;
+
+		const formRect = form.getBoundingClientRect();
+		const inputRect = inputWrapper.getBoundingClientRect();
+
+		const left = inputRect.left - formRect.left;
+		const width = inputRect.width;
+
+		movingBackgroundStyle.value = {
+			left: `${left}px`,
+			width: `${width}px`,
+		};
+	});
+};
+
+// Calculate datepicker position
+const calculateDatepickerPosition = () => {
+	nextTick(() => {
+		const form = document.querySelector('.search-form');
+		if (!form) return;
+
+		const formRect = form.getBoundingClientRect();
+		dropdownPositions.datepicker = {
+			top: formRect.bottom + 8,
+			left: formRect.left,
+		};
+	});
+};
+
+// Calculate passengers dropdown position
+const calculatePassengersPosition = () => {
+	nextTick(() => {
+		const form = document.querySelector('.search-form');
+		if (!form) return;
+
+		const formRect = form.getBoundingClientRect();
+		dropdownPositions.passengers = {
+			top: formRect.bottom + 8,
+			left: formRect.left,
+		};
+	});
+};
+
+// Click handlers to focus inputs when wrapper is clicked
+const focusDestinationInput = () => {
+	destinationInput.value?.focus();
+};
+
+const focusCheckinInput = () => {
+	checkinInput.value?.focus();
+	handleCheckinFocus();
+};
+
+const focusCheckoutInput = () => {
+	checkoutInput.value?.focus();
+	handleCheckoutFocus();
+};
+
+const focusGuestsInput = () => {
+	guestsInput.value?.focus();
+	handleGuestsFocus();
+};
+
 // Handle recent search click
 const handleRecentSearchClick = (search: any) => {
-	// Pre-fill the search form with the selected recent search
 	searchParams.cityName = search.destination;
-	selectedPlaceId.value = ''; // Clear placeId since we don't have it for static data
+	selectedPlaceId.value = '';
 	dateRange.value = `${search.checkin} → ${search.checkout}`;
 	passengers.value.adults = search.adults;
 	passengers.value.children = search.children ? Array(search.children).fill({}) : [];
-
-	// Optionally trigger the search automatically
-	// handleSearch();
+	updateGuestsDisplay();
 };
 
-// Handle recently viewed property click
-const handlePropertyClick = (property: any) => {
-	// Navigate to hotel detail page or trigger search for this property
-	console.log('Property clicked:', property);
-	// TODO: Navigate to hotel detail page
+// Handle popular destination click
+const handleDestinationClick = (destination: any) => {
+	console.log('Destination clicked:', destination);
+	searchParams.cityName = destination.country;
+	selectedPlaceId.value = destination.id;
 };
 
-// Handle favorite toggle
-const handleFavoriteToggle = (hotelId: string, isFavorite: boolean) => {
-	console.log(`Hotel ${hotelId} favorite status: ${isFavorite}`);
-	// TODO: Save favorite status to backend/local storage
+// Handle datepicker events
+const handleDatepickerSubmit = (selectedRange: { start: string; end: string }) => {
+	console.log('Datepicker submitted:', selectedRange);
+	searchParams.checkin = selectedRange.start;
+	searchParams.checkout = selectedRange.end;
+	dateRange.value = `${selectedRange.start} → ${selectedRange.end}`;
+	dropdowns.datepicker = false;
+};
+
+// Handle passengers events
+const handlePassengersUpdate = (updatedPassengers: PassengersType) => {
+	console.log('Passengers updated:', updatedPassengers);
+	passengers.value = updatedPassengers;
+	updateGuestsDisplay();
+};
+
+// Update guests display text based on current passengers
+const updateGuestsDisplay = () => {
+	const { adults, children } = passengers.value;
+	const totalGuests = adults + children.length;
+
+	if (totalGuests === 1) {
+		guestsDisplay.value = '1 guest';
+	} else if (children.length === 0) {
+		guestsDisplay.value = `${adults} adults`;
+	} else if (adults === 1 && children.length === 1) {
+		guestsDisplay.value = '1 adult, 1 child';
+	} else if (adults === 1) {
+		guestsDisplay.value = `1 adult, ${children.length} children`;
+	} else if (children.length === 1) {
+		guestsDisplay.value = `${adults} adults, 1 child`;
+	} else {
+		guestsDisplay.value = `${adults} adults, ${children.length} children`;
+	}
+};
+
+// Image loading handlers
+const handleImageLoad = () => {
+	imageLoaded.value = true;
+	imageError.value = false;
+};
+
+const handleImageError = () => {
+	imageLoaded.value = true; // Hide skeleton even on error
+	imageError.value = true;
+	console.warn('Failed to load background image');
+};
+
+// Fallback timer to hide skeleton after maximum wait time
+const startLoadingTimeout = () => {
+	setTimeout(() => {
+		if (!imageLoaded.value) {
+			console.log('Image loading timeout - showing image anyway');
+			imageLoaded.value = true;
+		}
+	}, 300);
 };
 
 // Initialize with default dates
@@ -670,20 +915,68 @@ onMounted(() => {
 	if (!dateRange.value) {
 		setDefaultDates();
 	}
+
+	// Initialize guests display
+	updateGuestsDisplay();
+
+	// Start loading timeout immediately
+	startLoadingTimeout();
+
+	// Check if image is already loaded (cached)
+	nextTick(() => {
+		const img = document.querySelector('.search-header-image-container img') as HTMLImageElement;
+		if (img && img.complete && img.naturalHeight !== 0) {
+			imageLoaded.value = true;
+		}
+	});
+
+	// Add click outside listener for datepicker
+	document.addEventListener('click', handleClickOutside);
 });
 
+// Add cleanup for event listener
+onUnmounted(() => {
+	document.removeEventListener('click', handleClickOutside);
+});
+
+// Handle click outside dropdowns - improved centralized logic
+const handleClickOutside = (event: Event) => {
+	const target = event.target as HTMLElement;
+	const datepickerElement = document.querySelector('.datepicker-overlay');
+	const passengersElement = document.querySelector('.passengers-overlay');
+	const checkinInput = document.querySelector('.checkin-input');
+	const checkoutInput = document.querySelector('.checkout-input');
+	const guestsInput = document.querySelector('.guests-input');
+
+	if (
+		dropdowns.datepicker &&
+		datepickerElement &&
+		!datepickerElement.contains(target) &&
+		!checkinInput?.contains(target) &&
+		!checkoutInput?.contains(target)
+	) {
+		dropdowns.datepicker = false;
+	}
+
+	if (
+		dropdowns.passengers &&
+		passengersElement &&
+		!passengersElement.contains(target) &&
+		!guestsInput?.contains(target)
+	) {
+		dropdowns.passengers = false;
+	}
+};
+
 // Clear form when page is activated (user navigates back)
-// onActivated(() => {
-// 	console.log('🔄 Index page activated - clearing form to prevent stale data');
-// 	clearForm();
-// });
+onActivated(() => {
+	console.log('🔄 Index page activated - clearing form to prevent stale data');
+	clearForm();
+});
 </script>
 
 <style scoped lang="scss">
 .hotel-search-page {
-	/* height: 100vh; */
-
-
 	.container-wrapper {
 		transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 		height: 100%;
@@ -693,182 +986,126 @@ onMounted(() => {
 		}
 	}
 
-	// Consistent 1200px container for all sections
+	// Responsive container with mobile-first approach
 	.container {
-		max-width: 1200px;
-		margin: 0 auto;
-		padding: 0 24px;
+		width: 100%;
 		height: 100%;
+		margin: 0 auto;
+		padding: 0 16px;
+		max-width: 100%;
 
-		@media (max-width: $br-tablet) {
+		@media (min-width: $br-tablet-sm) {
+			max-width: 540px;
+		}
+
+		@media (min-width: $br-tablet) {
+			max-width: 720px;
 			padding: 0 20px;
 		}
 
-		@media (max-width: $br-mobile) {
-			padding: 0 16px;
+		@media (min-width: $br-desktop) {
+			max-width: 960px;
+		}
+
+		@media (min-width: $br-desktop-lg) {
+			max-width: 1140px;
+			padding: 0 24px;
 		}
 	}
 
-	// Section spacing
+	// Section spacing with mobile-first approach
 	.error-section {
-		padding: 40px 0;
+		padding: 24px 0;
 
-		@media (max-width: $br-tablet) {
+		@media (min-width: $br-tablet-sm) {
+			padding: 28px 0;
+		}
+
+		@media (min-width: $br-tablet) {
 			padding: 32px 0;
 		}
 
-		@media (max-width: $br-mobile) {
-			padding: 24px 0;
-		}
-	}
-}
-
-// Recent searches section styles
-.recent-searches-section {
-	padding: 60px 0;
-	/* background: var(--neutral-100); */
-	width: 100%;
-
-	@media (max-width: $br-tablet) {
-		padding: 48px 0;
-	}
-
-	@media (max-width: $br-mobile) {
-		padding: 40px 0;
-	}
-
-	.recent-searches-title {
-		font-size: 28px;
-		color: var(--headline-color);
-		margin: 0 0 32px 0;
-		text-align: center;
-		font-family: var(--font-libre);
-
-		@media (max-width: $br-tablet) {
-			font-size: 28px;
-			margin-bottom: 24px;
-		}
-
-		@media (max-width: $br-mobile) {
-			font-size: 24px;
-			margin-bottom: 20px;
-		}
-	}
-
-	.recent-searches-grid {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 20px;
-		justify-items: center;
-
-		@media (max-width: $br-desktop) {
-			grid-template-columns: repeat(2, 1fr);
-			gap: 20px;
-		}
-
-		@media (max-width: $br-tablet) {
-			grid-template-columns: repeat(2, 1fr);
-			gap: 16px;
-		}
-
-		@media (max-width: $br-mobile) {
-			grid-template-columns: 1fr;
-			gap: 16px;
-		}
-	}
-}
-
-// Recently viewed properties section styles
-.recently-viewed-section {
-	padding: 60px 0;
-	background: var(--white);
-	width: 100%;
-
-	@media (max-width: $br-tablet) {
-		padding: 48px 0;
-	}
-
-	@media (max-width: $br-mobile) {
-		padding: 40px 0;
-	}
-
-	.recently-viewed-title {
-		font-size: 28px;
-		color: var(--headline-color);
-		margin: 0 0 32px 0;
-		text-align: center;
-		font-family: var(--font-libre);
-
-		@media (max-width: $br-tablet) {
-			font-size: 28px;
-			margin-bottom: 24px;
-		}
-
-		@media (max-width: $br-mobile) {
-			font-size: 24px;
-			margin-bottom: 20px;
-		}
-	}
-
-	.recently-viewed-grid {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 20px;
-		justify-items: center;
-
-		@media (max-width: $br-desktop) {
-			grid-template-columns: repeat(2, 1fr);
-			gap: 20px;
-		}
-
-		@media (max-width: $br-tablet) {
-			grid-template-columns: repeat(2, 1fr);
-			gap: 16px;
-		}
-
-		@media (max-width: $br-mobile) {
-			grid-template-columns: 1fr;
-			gap: 16px;
+		@media (min-width: $br-desktop) {
+			padding: 40px 0;
 		}
 	}
 }
 
 .search-header {
 	width: 100%;
-	height: 80vh;
+	min-height: 86vh;
+	height: 100%;
 	margin: 0 auto;
-	min-height: 600px;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
 	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+	position: relative;
 
-	background-image: url('/images/hero-bg.png');
-	background-size: contain;
-	background-position: center;
-	background-repeat: no-repeat;
+	.search-header-image-container {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
 
-	.container {
-		height: 100%;
+		.image-skeleton {
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			background: linear-gradient(135deg, var(--neutral-200) 0%, var(--neutral-300) 50%, var(--neutral-200) 100%);
+			overflow: hidden;
+
+			.skeleton-shimmer {
+				position: absolute;
+				top: 0;
+				left: -100%;
+				width: 100%;
+				height: 100%;
+				background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+				animation: shimmer 1.5s infinite;
+			}
+		}
+
+		img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			object-position: bottom;
+			background-repeat: no-repeat;
+			background-size: cover;
+			background-position: bottom center;
+			opacity: 1;
+			transition: opacity 0.3s ease-in-out;
+
+			&:not(.loaded) {
+				opacity: 0;
+			}
+		}
+	}
+
+	.search-header-content {
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
 		align-items: center;
-	}
+		justify-content: center;
+		height: 100%;
+		max-width: 1200px;
+		margin: 0 auto;
+		width: 100%;
+		padding: 0 24px;
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
 
-	@media (max-width: $br-tablet) {
-		margin: 16px 0;
-		padding: 40px 20px 32px;
-		min-height: 350px;
-		border-radius: 24px;
-	}
+		@media (max-width: $br-tablet-sm) {
+			padding: 0 20px;
+		}
 
-	@media (max-width: $br-mobile) {
-		margin: 12px 0;
-		padding: 32px 16px 24px;
-		min-height: 300px;
-		border-radius: 20px;
+		@media (max-width: $br-mobile) {
+			padding: 0 16px;
+		}
 	}
 
 	.header-content {
@@ -879,25 +1116,31 @@ onMounted(() => {
 			margin-bottom: 32px;
 		}
 
+		@media (max-width: $br-tablet-sm) {
+			margin-bottom: 40px;
+		}
+
 		@media (max-width: $br-mobile) {
-			margin-bottom: 24px;
+			margin-bottom: 32px;
 		}
 
 		h1 {
-			font-family: var(--font-libre);
-			font-size: 48px;
-			font-weight: 700;
-			color: var(--headline-color);
-			/* margin-bottom: 12px; */
+			font-size: 56px;
+			font-weight: 600;
+			color: var(--white);
+			font-family: 'Onest';
 
 			@media (max-width: $br-tablet) {
-				font-size: 32px;
-				margin-bottom: 10px;
+				font-size: 48px;
+			}
+
+			@media (max-width: $br-tablet-sm) {
+				font-size: 40px;
 			}
 
 			@media (max-width: $br-mobile) {
-				font-size: 28px;
-				margin-bottom: 8px;
+				font-size: 32px;
+				line-height: 1.2;
 			}
 		}
 
@@ -907,7 +1150,7 @@ onMounted(() => {
 			margin: 0;
 			color: var(--neutral-600);
 
-			@media (max-width: $br-tablet) {
+			@media (max-width: $br-tablet-sm) {
 				font-size: 15px;
 			}
 
@@ -920,475 +1163,474 @@ onMounted(() => {
 	.search-form {
 		z-index: 10;
 		width: 80%;
+		height: 64px;
+		position: relative;
+		z-index: 0;
+		display: flex;
+		gap: 4px;
+		align-items: center;
+		padding: 4px 8px 4px 4px;
+		background: rgba(255, 255, 255, 0.9);
+		backdrop-filter: blur(10px);
+		border-radius: 56px;
+
+		@media (max-width: $br-desktop) {
+			.destination-input,
+			.guests-input {
+				flex: 1.5 !important;
+				border-radius: 16px !important;
+				border: 1px solid red;
+			}
+
+			.checkin-input,
+			.checkout-input {
+				flex: 1 !important;
+			}
+		}
 
 		@media (max-width: $br-tablet) {
+			width: 95%;
+			height: auto;
+			flex-direction: column;
+			gap: 12px;
 			padding: 16px;
+			border-radius: 24px;
+			border: 1px solid blue;
+
+			// Hide moving background on vertical layout
+			.moving-background {
+				display: none !important;
+			}
+
+			.divider {
+				display: none; // Hide dividers in vertical layout
+			}
+
+			.input-wrapper {
+				width: 100% !important;
+				height: 56px !important;
+				min-height: 56px !important;
+				max-height: 56px !important;
+				flex: none !important;
+				border-radius: 16px !important;
+				background: var(--white) !important;
+				box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+				padding: 0 16px !important;
+				cursor: pointer;
+
+				&:focus-within {
+					box-shadow:
+						0px 0px 0px 2px var(--primary-500),
+						0 2px 8px rgba(0, 0, 0, 0.06);
+				}
+
+				input {
+					height: 100% !important;
+					font-size: 14px !important;
+					cursor: pointer !important;
+				}
+			}
+
+			// Reset all specific input styles to ensure consistency
+			.destination-input,
+			.checkin-input,
+			.checkout-input,
+			.guests-input {
+				flex: none !important;
+				width: 100% !important;
+				height: 56px !important;
+				border-radius: 16px !important;
+			}
+
+			.search-button {
+				width: 100% !important;
+				height: 56px !important;
+				border-radius: 16px !important;
+				margin-top: 4px;
+				flex: none !important;
+			}
 		}
 
 		@media (max-width: $br-mobile) {
+			width: 100%;
 			padding: 12px;
+			gap: 8px;
+
+			.input-wrapper {
+				height: 52px;
+				padding: 0 14px;
+
+				input {
+					font-size: 16px; // Prevent zoom on iOS
+				}
+			}
+
+			.search-button {
+				height: 52px;
+			}
 		}
 
-		.search-inputs {
+		// Moving background styles
+		.moving-background {
+			position: absolute;
+			top: 4px;
+			height: calc(100% - 8px);
+			background: var(--white);
+			border-radius: 52px; // Default fallback
+			transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+			opacity: 0;
+			pointer-events: none;
+			box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+
+			&.active {
+				opacity: 1;
+			}
+
+			// Adapt border radius based on focused input
+			&.destination {
+				border-radius: 52px 16px 16px 52px;
+			}
+
+			&.checkin {
+				border-radius: 16px;
+			}
+
+			&.checkout {
+				border-radius: 16px;
+			}
+
+			&.guests {
+				border-radius: 16px 52px 52px 16px;
+			}
+		}
+
+		.divider {
+			width: 1px;
+			height: 70%;
+			background: var(--neutral-500);
+			opacity: 0.3;
+			z-index: 1;
 			position: relative;
-			z-index: 0;
-			display: grid;
-			grid-template-columns: 2fr 1.5fr 1fr auto;
+		}
+
+		.input-wrapper {
+			display: flex;
+			align-items: center;
 			gap: 8px;
-			align-items: end;
-			padding: 24px;
+			height: 100%;
+			padding: 0 16px;
+			border: none;
+			outline: none;
+			color: var(--neutral-900);
+			border-radius: 56px;
+			position: relative;
+			z-index: 1;
+			transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+			cursor: pointer;
 
-			&::before {
-				content: '';
-				position: absolute;
-				width: 100%;
+			&:focus-within {
+				box-shadow: 0px 0px 0px 2px var(--primary-500);
+			}
+
+			input {
 				height: 100%;
-				/* background: linear-gradient(
-					90deg,
-					rgba(255, 21, 68, 0.8) 15%,
-					rgba(255, 134, 20, 0.8) 50%,
-					rgba(237, 225, 9, 0.8) 100%
-				); */
-				background: linear-gradient(
-					90deg,
-					rgba(255, 255, 255, 0.2) 0%,
-					rgba(255, 255, 255, 0.1) 100%
-				);
-				border-radius: 20px;
-				filter: blur(20px);
-				z-index: -1;
-				opacity: 0.8;
-			}
+				width: 100%;
+				border: none;
+				outline: none;
+				background: transparent;
+				font-size: 14px;
+				font-weight: 450;
 
-			&::after {
-				content: '';
-				position: absolute;
-				top: 0;
-				left: 0;
-				right: 0;
-				bottom: 0;
-				background: rgba(255, 255, 255, 0.9);
-				backdrop-filter: blur(4px);
-				/* box-shadow:
-					0px 2px 8px 0px rgba(39, 36, 41, 0.1),
-					0px 0px 2px 0px rgba(39, 36, 41, 0.1); */
-				border-radius: 24px;
-				z-index: -1;
+				&::placeholder {
+					color: var(--neutral-500);
+					font-size: 14px;
+				}
 			}
+		}
 
-			@media (max-width: $br-desktop) {
-				grid-template-columns: 1fr 1fr;
-				gap: 16px;
-				padding: 20px;
-			}
+		.destination-input {
+			border-top-right-radius: 16px;
+			border-bottom-right-radius: 16px;
+			flex: 1;
+			position: relative; /* Add relative positioning for dropdown */
+		}
 
-			@media (max-width: $br-tablet) {
-				grid-template-columns: 1fr;
-				gap: 16px;
-				padding: 20px;
+		.checkin-input,
+		.checkout-input {
+			border-radius: 16px;
+			flex: 0 0 140px;
+		}
+
+		.guests-input {
+			border-top-left-radius: 16px;
+			border-bottom-left-radius: 16px;
+			flex: 1;
+		}
+
+		.search-button {
+			background: var(--primary-500);
+			color: var(--white);
+			border-radius: 50%;
+			height: 48px;
+			width: 48px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			cursor: pointer;
+			transition: all 0.2s ease;
+			position: relative;
+			z-index: 2;
+
+			&:hover {
+				background: var(--primary-600);
 			}
+		}
+	}
+
+	.error-message {
+		padding: 16px;
+		background: rgba(220, 53, 69, 0.1);
+		border: 1px solid rgba(220, 53, 69, 0.2);
+		border-radius: 12px;
+		color: #dc3545;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		position: relative;
+		font-size: 14px;
+
+		@media (max-width: $br-tablet) {
+			margin: 24px auto;
+			padding: 12px;
+			font-size: 13px;
+		}
+
+		@media (max-width: $br-mobile) {
+			margin: 16px auto;
+			padding: 12px;
+			font-size: 13px;
+			align-items: flex-start;
+			gap: 6px;
+		}
+
+		& :deep(svg path) {
+			fill: rgba(220, 53, 69, 0.2);
+			stroke: #dc3545;
+		}
+
+		.error-dismiss {
+			background: none;
+			border: none;
+			padding: 2px;
+			margin-left: auto;
+			cursor: pointer;
+			transition: all 0.2s ease;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			flex-shrink: 0;
 
 			@media (max-width: $br-mobile) {
-				grid-template-columns: 1fr;
-				gap: 12px;
-				padding: 16px;
-
-				&::before {
-					top: 0px;
-					left: 0px;
-				}
+				padding: 4px;
 			}
 
-			.input-group {
-				display: flex;
-				flex-direction: column;
-				gap: 8px;
-				position: relative;
-				z-index: 1;
-
-				@media (max-width: $br-mobile) {
-					gap: 6px;
-				}
-
-				// Destination input specific styles
-				&:first-child {
-					position: relative;
-
-					.destination-input-wrapper {
-						position: relative;
-						display: flex;
-						align-items: center;
-
-
-						.destination-input {
-							padding-right: 40px;
-
-							&:focus {
-								border-color: var(--primary-500);
-								box-shadow: 0 0 0 3px rgba(3, 143, 163, 0.1);
-							}
-						}
-
-						.destination-icon {
-							position: absolute;
-							right: 12px;
-							color: var(--neutral-500);
-							pointer-events: none;
-						}
-					}
-
-					.places-dropdown-container {
-						min-width: 300px;
-						position: absolute;
-						top: 100%;
-						left: 0;
-						right: 0;
-						z-index: 1000;
-						background: var(--white);
-						border: 1px solid var(--neutral-300);
-						border-radius: 12px;
-						box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-						margin-top: 4px;
-						max-height: 300px;
-						overflow-y: auto;
-
-						scrollbar-width: none;
-						-ms-overflow-style: none;
-						&::-webkit-scrollbar {
-							display: none;
-						}
-
-						.near-me-option {
-							padding: 16px;
-							display: flex;
-							align-items: center;
-							gap: 12px;
-							cursor: pointer;
-							transition: background-color 0.2s ease;
-							border-bottom: 1px solid var(--neutral-200);
-
-							&:hover,
-							&.is-selected {
-								background-color: var(--primary-100);
-							}
-
-							.near-me-icon {
-								width: 40px;
-								height: 40px;
-								border-radius: 12px;
-								display: flex;
-								align-items: center;
-								justify-content: center;
-								flex-shrink: 0;
-
-								:deep(svg) {
-									color: white;
-								}
-							}
-
-							.near-me-content {
-								flex: 1;
-
-								.near-me-title {
-									font-weight: 600;
-									color: var(--neutral-900);
-									font-size: 15px;
-									margin-bottom: 2px;
-								}
-
-								.near-me-subtitle {
-									font-size: 13px;
-									color: var(--neutral-600);
-									line-height: 1.2;
-								}
-							}
-						}
-
-						.search-results,
-						.places-typing {
-							// No additional padding needed
-						}
-
-						.places-loading,
-						.places-no-results {
-							padding: 16px;
-							display: flex;
-							align-items: center;
-							gap: 8px;
-							color: var(--neutral-600);
-							font-size: 14px;
-						}
-
-						.places-loading {
-							:deep(svg) {
-								animation: spin 1s linear infinite;
-							}
-						}
-
-						.places-no-results {
-							:deep(svg) {
-								color: var(--neutral-500);
-							}
-						}
-
-						.places-list {
-							list-style: none;
-							padding: 8px;
-							margin: 0;
-
-							.place-item {
-								padding: 12px 16px;
-								cursor: pointer;
-								transition: background-color 0.2s ease;
-								border-radius: 8px;
-
-								&:last-child {
-									border-bottom: none;
-								}
-
-								&:hover,
-								&.is-selected {
-									background-color: var(--primary-100);
-								}
-
-								.place-main {
-									display: flex;
-									align-items: center;
-									gap: 8px;
-									margin-bottom: 4px;
-
-									:deep(svg) {
-										color: var(--primary-600);
-										flex-shrink: 0;
-									}
-
-									.place-name {
-										font-weight: 500;
-										color: var(--neutral-900);
-										font-size: 14px;
-									}
-								}
-
-								.place-address {
-									font-size: 12px;
-									color: var(--neutral-600);
-									margin-left: 24px;
-									line-height: 1.3;
-								}
-							}
-						}
-					}
-				}
-
-				label {
-					font-size: 14px;
-					font-weight: 500;
-					color: var(--neutral-900);
-
-					@media (max-width: $br-mobile) {
-						font-size: 13px;
-					}
-				}
-
-				// Ensure InputSearch components work properly
-				:deep(.input-search) {
-					width: 100%;
-
-					.content .input {
-						background: white;
-						/* border: 1px solid var(--neutral-300); */
-
-						&:focus {
-							/* border-color: #667eea; */
-							/* box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); */
-						}
-					}
-				}
-
-				// Ensure dropdown appears above other elements
-				:deep(.dropdown) {
-					z-index: 1000;
-				}
+			& :deep(rect) {
+				fill: var(--neutral-900);
 			}
 
-			// Style the search button for better mobile experience
-			:deep(.btn) {
-				@media (max-width: $br-desktop) {
-					grid-column: 1 / -1;
-					justify-self: center;
-					min-width: 200px;
-					max-width: 300px;
-				}
-
-				@media (max-width: $br-mobile) {
-					width: 100%;
-					max-width: none;
-				}
+			& :deep(path) {
+				stroke: var(--white);
 			}
 		}
 	}
 }
 
-.error-message {
-	padding: 16px;
-	background: rgba(220, 53, 69, 0.1);
-	border: 1px solid rgba(220, 53, 69, 0.2);
-	border-radius: 12px;
-	color: #dc3545;
-	display: flex;
-	align-items: center;
-	gap: 8px;
+// Recent searches section styles
+.recent-searches-section {
+	padding: 60px 0;
+	width: 100%;
 	position: relative;
-	font-size: 14px;
+	z-index: 1;
 
 	@media (max-width: $br-tablet) {
-		margin: 24px auto;
-		padding: 12px;
-		font-size: 13px;
+		padding: 48px 0;
+	}
+
+	@media (max-width: $br-tablet-sm) {
+		padding: 40px 0;
 	}
 
 	@media (max-width: $br-mobile) {
-		margin: 16px auto;
-		padding: 12px;
-		font-size: 13px;
-		align-items: flex-start;
-		gap: 6px;
+		padding: 32px 0;
 	}
 
-	& :deep(svg path) {
-		fill: rgba(220, 53, 69, 0.2);
-		stroke: #dc3545;
-	}
+	.recent-searches-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 24px;
+		width: 100%;
+		max-width: 100%;
+		overflow: hidden;
 
-	.error-dismiss {
-		background: none;
-		border: none;
-		padding: 2px;
-		margin-left: auto;
-		cursor: pointer;
-		transition: all 0.2s ease;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
+		@media (max-width: $br-desktop-lg) {
+			grid-template-columns: repeat(4, 1fr);
+			gap: 20px;
+		}
+
+		@media (max-width: $br-desktop) {
+			grid-template-columns: repeat(3, 1fr);
+			gap: 20px;
+		}
+
+		@media (max-width: $br-tablet) {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 16px;
+		}
+
+		@media (max-width: $br-tablet-sm) {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 14px;
+		}
 
 		@media (max-width: $br-mobile) {
-			padding: 4px;
-		}
-
-		& :deep(rect) {
-			fill: var(--neutral-900);
-		}
-
-		& :deep(path) {
-			stroke: var(--white);
+			grid-template-columns: 1fr;
+			gap: 12px;
 		}
 	}
 }
 
-// Error message transition styles
-.error-fade-enter-active {
-	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
+// Popular destinations section styles
+.popular-destinations-section {
+	padding: 60px 0;
+	background: var(--bg-surface);
+	width: 100%;
 
-.error-fade-leave-active {
-	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.error-fade-enter-from {
-	opacity: 0;
-	transform: scale(0.8) translateY(-10px);
-	filter: blur(10px);
-}
-
-.error-fade-leave-to {
-	opacity: 0;
-	transform: scale(0.9) translateY(-5px);
-	filter: blur(10px);
-}
-
-.error-fade-enter-to,
-.error-fade-leave-from {
-	opacity: 1;
-	transform: scale(1) translateY(0);
-	filter: blur(0);
-}
-
-// Container item transition styles
-.container-item-enter-active {
-	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.container-item-leave-active {
-	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.container-item-enter-from {
-	opacity: 0;
-	transform: translateY(20px);
-	filter: blur(10px);
-}
-
-.container-item-leave-to {
-	opacity: 0;
-	transform: translateY(-10px);
-	filter: blur(10px);
-}
-
-.container-item-move {
-	transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-// Places dropdown transition styles
-.places-dropdown-enter-active {
-	transition: all 0.3s ease-out;
-}
-
-.places-dropdown-leave-active {
-	transition: all 0.3s ease-in;
-}
-
-.places-dropdown-enter-from {
-	opacity: 0;
-	transform: translateY(-10px);
-}
-
-.places-dropdown-leave-to {
-	opacity: 0;
-	transform: translateY(10px);
-}
-
-.places-dropdown-enter-to,
-.places-dropdown-leave-from {
-	opacity: 1;
-	transform: translateY(0);
-}
-
-// Animations
-@keyframes spin {
-	from {
-		transform: rotate(0deg);
+	@media (max-width: $br-tablet) {
+		padding: 48px 0;
 	}
-	to {
-		transform: rotate(360deg);
+
+	@media (max-width: $br-tablet-sm) {
+		padding: 40px 0;
 	}
-}
 
-// Additional responsive improvements
-@media (max-width: $br-mobile) {
-	.search-header {
-		.search-form {
-			.search-inputs {
-				// Ensure all inputs stack vertically on mobile
-				display: flex;
-				flex-direction: column;
-				gap: 16px;
+	@media (max-width: $br-mobile) {
+		padding: 32px 0;
+	}
 
-				.input-group {
-					width: 100%;
-				}
-			}
+	.popular-destinations-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 24px;
+		width: 100%;
+		max-width: 100%;
+
+		@media (max-width: $br-desktop-lg) {
+			grid-template-columns: repeat(4, 1fr);
+			gap: 20px;
 		}
+
+		@media (max-width: $br-desktop) {
+			grid-template-columns: repeat(4, 1fr);
+			gap: 18px;
+		}
+
+		@media (max-width: $br-tablet) {
+			grid-template-columns: repeat(4, 1fr);
+			gap: 16px;
+		}
+
+		@media (max-width: $br-tablet-sm) {
+			grid-template-columns: repeat(4, 1fr);
+			gap: 12px;
+		}
+
+		@media (max-width: $br-mobile) {
+			grid-template-columns: repeat(4, 1fr);
+			gap: 8px;
+		}
+	}
+}
+
+.section-title {
+	font-size: 24px;
+	color: var(--headline-color);
+	margin-bottom: 32px;
+	font-family: 'Onest';
+	font-weight: 500;
+
+	@media (max-width: $br-desktop) {
+		font-size: 36px;
+	}
+
+	@media (max-width: $br-tablet) {
+		font-size: 32px;
+		margin-bottom: 28px;
+	}
+
+	@media (max-width: $br-tablet-sm) {
+		font-size: 28px;
+		margin-bottom: 24px;
+	}
+
+	@media (max-width: $br-mobile) {
+		font-size: 24px;
+		margin-bottom: 20px;
+	}
+}
+
+// Shimmer animation for skeleton loader
+@keyframes shimmer {
+	0% {
+		left: -100%;
+	}
+	100% {
+		left: 100%;
+	}
+}
+
+// Datepicker overlay styles
+.datepicker-overlay {
+	background: rgba(255, 255, 255, 0.95);
+	backdrop-filter: blur(10px);
+	border-radius: 16px;
+	box-shadow:
+		0px 65px 45px 0px rgba(0, 0, 0, 0.02),
+		0px 27.155px 18.8px 0px rgba(0, 0, 0, 0.02),
+		0px 14.519px 10.051px 0px rgba(0, 0, 0, 0.03),
+		0px 8.139px 5.635px 0px rgba(0, 0, 0, 0.04),
+		0px 4.323px 2.993px 0px rgba(0, 0, 0, 0.04),
+		0px 1.799px 1.245px 0px rgba(0, 0, 0, 0.06);
+
+	@media (max-width: $br-tablet-sm) {
+		position: fixed !important;
+		top: 50% !important;
+		left: 50% !important;
+		transform: translate(-50%, -50%) !important;
+		width: 90vw;
+		max-width: 400px;
+	}
+}
+
+// Passengers overlay styles
+.passengers-overlay {
+	background: rgba(255, 255, 255, 0.95);
+	backdrop-filter: blur(10px);
+	border-radius: 16px;
+	box-shadow:
+		0px 65px 45px 0px rgba(0, 0, 0, 0.02),
+		0px 27.155px 18.8px 0px rgba(0, 0, 0, 0.02),
+		0px 14.519px 10.051px 0px rgba(0, 0, 0, 0.03),
+		0px 8.139px 5.635px 0px rgba(0, 0, 0, 0.04),
+		0px 4.323px 2.993px 0px rgba(0, 0, 0, 0.04),
+		0px 1.799px 1.245px 0px rgba(0, 0, 0, 0.06);
+
+	@media (max-width: $br-tablet-sm) {
+		position: fixed !important;
+		top: 50% !important;
+		left: 50% !important;
+		transform: translate(-50%, -50%) !important;
+		width: 90vw;
+		max-width: 400px;
 	}
 }
 </style>

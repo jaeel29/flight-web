@@ -10,7 +10,9 @@ export default defineNuxtConfig({
 
 	// Mapbox configuration
 	mapbox: {
-		accessToken: process.env.MAPBOX_ACCESS_TOKEN || 'MAPBOX_TOKEN_REMOVED'
+		accessToken:
+			process.env.MAPBOX_ACCESS_TOKEN ||
+			'MAPBOX_TOKEN_REMOVED',
 	},
 
 	// Runtime configuration for API keys and environment variables
@@ -23,25 +25,31 @@ export default defineNuxtConfig({
 		// Public keys (exposed to client-side)
 		public: {
 			stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
-		}
+		},
 	},
 
 	app: {
-		layoutTransition: { name: 'fade', mode: 'out-in' },
-		pageTransition: { name: 'fade', mode: 'out-in' },
-		// pageTransition: { name: 'fade', mode: 'out-in' },
+		// pageTransition: {
+		// 	name: 'page',
+		// 	mode: 'out-in',
+		// },
+		// layoutTransition: {
+		// 	name: 'layout',
+		// 	mode: 'out-in',
+		// },
 
 		head: {
-			link: [
-				{ rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-				{ rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' },
-				{
-					rel: 'stylesheet',
-					href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap',
-				},
-			],
+			link: [{ rel: 'icon', type: 'image/png', href: '/favicon-3.png' }],
 		},
 	},
+
+	// Component auto-import configuration
+	components: [
+		{
+			path: '~/components',
+			pathPrefix: false,
+		},
+	],
 
 	pinia: {
 		storesDirs: ['./stores/**'],
@@ -54,6 +62,7 @@ export default defineNuxtConfig({
 		'~/assets/css/typography.css',
 		'~/assets/css/layout.css',
 		'~/assets/css/input.css',
+		'~/assets/css/transition.css',
 	],
 	icon: {
 		customCollections: [
@@ -82,28 +91,24 @@ export default defineNuxtConfig({
 
 	vite: {
 		css: {
-		  preprocessorOptions: {
-			scss: {
-				additionalData: '@use "~/assets/css/breakpoints.scss" as *;'
+			preprocessorOptions: {
+				scss: {
+					additionalData: '@use "~/assets/css/breakpoints.scss" as *;',
+				},
+			},
+		},
+	},
 
-			}
-		  }
-		}
-	  },
+	ssr: true,
 
-	  ssr: true,
+	experimental: {
+		payloadExtraction: false, // Can help with hydration issues
+		viewTransition: true
+	},
 
-	  experimental: {
-		payloadExtraction: false // Can help with hydration issues
-	  },
-
-	  router: {
+	router: {
 		options: {
-		  scrollBehaviorType: 'smooth'
-		}
-	  }
-
-
-
+			scrollBehaviorType: 'smooth',
+		},
+	},
 });
-

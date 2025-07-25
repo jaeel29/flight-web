@@ -29,7 +29,7 @@
 
 <script setup lang="ts">
 import Button from '~/components/ui/button.vue'
-import TestConfirmationButton from '~/components/TestConfirmationButton.vue'
+import TestConfirmationButton from '~/components/booking/TestConfirmationButton.vue'
 
 interface Props {
   amount: number

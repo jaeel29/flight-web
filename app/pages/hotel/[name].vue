@@ -131,22 +131,23 @@ import { useHotelRates } from '~/composables/liteapi/rates/useHotelRates';
 import { useHotelReviews } from '~/composables/liteapi/data/hotels/useHotelReviews';
 import type { HotelData } from '~/types/liteAPI/rates/hotels-rates';
 import type { HotelDetailResponse } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
-import ImageCarousel from '~/components/ImageCarousel.vue';
-import HotelDetailsSkeleton from '~/components/HotelDetailsSkeleton.vue';
-import RoomRates from '~/components/RoomRates.vue';
-import HotelHeader from '~/components/hotelDetail/HotelHeader.vue';
-import HotelDescription from '~/components/hotelDetail/HotelDescription.vue';
-import HotelAmenities from '~/components/hotelDetail/HotelAmenities.vue';
-import HotelReviews from '~/components/hotelDetail/HotelReviews.vue';
-// import HotelLocation from '~/components/hotelDetail/HotelLocation.vue';
-import HotelPolicies from '~/components/hotelDetail/HotelPolicies.vue';
-import ReviewsModal from '~/components/ReviewsModal.vue';
-import BookingPreviewModal from '~/components/BookingPreviewModal.vue';
+import ImageCarousel from '~/components/shared/ImageCarousel.vue';
+import HotelDetailsSkeleton from '~/components/hotel/HotelDetailsSkeleton.vue';
+import RoomRates from '~/components/hotel/RoomRates.vue';
+import HotelHeader from '~/components/hotel/detail/HotelHeader.vue';
+import HotelDescription from '~/components/hotel/detail/HotelDescription.vue';
+import HotelAmenities from '~/components/hotel/detail/HotelAmenities.vue';
+import HotelReviews from '~/components/hotel/detail/HotelReviews.vue';
+// import HotelLocation from '~/components/hotel/detail/HotelLocation.vue';
+import HotelPolicies from '~/components/hotel/detail/HotelPolicies.vue';
+import ReviewsModal from '~/components/modals/ReviewsModal.vue';
+import BookingPreviewModal from '~/components/booking/BookingPreviewModal.vue';
+import Button from '~/components/ui/button.vue';
 import { useBookingStore } from '~/stores/booking';
 import { usePrebook } from '~/composables/liteapi/booking/usePrebook';
 
 definePageMeta({
-	layout: 'header',
+	layout: 'header-layout',
 });
 
 // ============================================================================

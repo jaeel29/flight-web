@@ -229,7 +229,7 @@
 import { ref } from 'vue';
 import type { HotelData, Rate, RoomType } from '~/types/liteAPI/rates/hotels-rates';
 import Button from '~/components/ui/button.vue';
-import RoomRatesSkeleton from '~/components/RoomRatesSkeleton.vue';
+import RoomRatesSkeleton from '~/components/hotel/RoomRatesSkeleton.vue';
 import { formatCurrency, calculateNights } from '~/utils/booking';
 
 // ============================================================================
@@ -555,7 +555,7 @@ const handleBookRoom = (rate: Rate, roomType: RoomType) => {
 <style scoped lang="scss">
 .room-rates {
 	padding: 48px 0;
-	background-color: var(--bg-surface-secondary);
+	/* background-color: var(--bg-surface-secondary); */
 
 	h2 {
 		font-family: var(--font-libre);
