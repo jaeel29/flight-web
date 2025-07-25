@@ -106,10 +106,10 @@ const openImageCarousel = (index: number) => {
 	.hotel-images {
 		display: grid;
 		grid-template-columns: 2fr 1fr 1fr;
-		grid-template-rows: 200px 190px;
+		grid-template-rows: 200px 300px;
 		gap: 8px;
 		width: 100%;
-		max-height: 400px;
+		/* max-height: 400px; */
 
 		.main-image {
 			grid-row: 1 / 3;

@@ -145,7 +145,7 @@ const dynamicStyles = computed(() => {
 	// Transform origins for scaling based on state
 	&.state-destination {
 		transform-origin: left;
-		min-height: 500px;
+		height: fit-content;
 		max-height: 500px;
 	}
 

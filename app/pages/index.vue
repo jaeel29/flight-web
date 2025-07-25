@@ -82,36 +82,34 @@
 
 						<div class="divider"></div>
 
-						<div class="input-wrapper checkin-input" @click="focusCheckinInput">
+						<div class="input-wrapper checkin-input" @click="handleCheckinFocus">
 							<Icon name="lucide:calendar-arrow-down" size="24" mode="svg" />
-							<input
+							<div
 								ref="checkinInput"
-								type="text"
-								v-model="searchParams.checkin"
-								placeholder="Check-in"
-								@keydown.enter="handleSearch"
-								@input="handleCheckinInput"
+								class="date-display"
+								:class="{ placeholder: !searchParams.checkin || searchParams.checkin === 'Check-in' }"
+								tabindex="0"
 								@focus="handleCheckinFocus"
 								@blur="handleInputBlur"
-								autocomplete="off"
-							/>
+							>
+								{{ searchParams.checkin || 'Check-in' }}
+							</div>
 						</div>
 
 						<div class="divider"></div>
 
-						<div class="input-wrapper checkout-input" @click="focusCheckoutInput">
+						<div class="input-wrapper checkout-input" @click="handleCheckoutFocus">
 							<Icon name="lucide:calendar-arrow-up" size="24" mode="svg" />
-							<input
+							<div
 								ref="checkoutInput"
-								type="text"
-								v-model="searchParams.checkout"
-								placeholder="Check-out"
-								@keydown.enter="handleSearch"
-								@input="handleCheckoutInput"
+								class="date-display"
+								:class="{ placeholder: !searchParams.checkout || searchParams.checkout === 'Check-out' }"
+								tabindex="0"
 								@focus="handleCheckoutFocus"
 								@blur="handleInputBlur"
-								autocomplete="off"
-							/>
+							>
+								{{ searchParams.checkout || 'Check-out' }}
+							</div>
 						</div>
 
 						<div class="divider"></div>
@@ -687,17 +685,7 @@ const handleCityInput = (event: Event) => {
 	}
 };
 
-// Handle check-in input changes
-const handleCheckinInput = (event: Event) => {
-	const target = event.target as HTMLInputElement;
-	searchParams.checkin = target.value;
-};
-
-// Handle check-out input changes
-const handleCheckoutInput = (event: Event) => {
-	const target = event.target as HTMLInputElement;
-	searchParams.checkout = target.value;
-};
+// Note: handleCheckinInput and handleCheckoutInput removed - checkin/checkout are now display divs
 
 // Note: handleGuestsInput removed - no longer needed since guests is now a display div
 
@@ -849,23 +837,30 @@ const handleInputBlur = () => {
 	setTimeout(() => {
 		const activeElement = document.activeElement;
 		const isDateInput = activeElement?.closest('.checkin-input') || activeElement?.closest('.checkout-input');
+		const isWithinSearchForm = activeElement?.closest('.search-form');
+		const isWithinDropdown = activeElement?.closest('.unified-dropdown-absolute') ||
+							   activeElement?.closest('.datepicker-overlay') ||
+							   activeElement?.closest('.passengers-overlay');
 
-		if (!document.activeElement?.closest('.search-form')) {
+		// Only clear moving background if focus has completely left the search form AND dropdowns
+		if (!isWithinSearchForm && !isWithinDropdown) {
 			focusedInput.value = '';
 			if (!isVerticalLayout.value) {
 				movingBackgroundStyle.value = {};
 			}
 		}
 
+		// Close datepicker dropdown if not focused on date inputs or datepicker
 		if (!isDateInput && !activeElement?.closest('.datepicker-overlay')) {
 			dropdowns.datepicker = false;
 		}
 
+		// Close guests dropdown if not focused on guests input or dropdown
 		const isGuestsInput = activeElement?.closest('.guests-input');
 		if (!isGuestsInput && !activeElement?.closest('.passengers-overlay')) {
 			dropdowns.passengers = false;
 		}
-	}, 100);
+	}, 50);
 };
 
 // Close all dropdowns - centralized control
@@ -953,15 +948,7 @@ const focusDestinationInput = () => {
 	destinationInput.value?.focus();
 };
 
-const focusCheckinInput = () => {
-	checkinInput.value?.focus();
-	handleCheckinFocus();
-};
-
-const focusCheckoutInput = () => {
-	checkoutInput.value?.focus();
-	handleCheckoutFocus();
-};
+// Note: focusCheckinInput and focusCheckoutInput removed - checkin/checkout now use divs instead of inputs, no focus needed
 
 // Note: focusGuestsInput removed - guests now uses div instead of input, no focus needed
 
@@ -1539,7 +1526,10 @@ onActivated(() => {
 		height: calc(100% - 8px);
 		background: var(--white);
 		border-radius: 52px; /* Default fallback */
-		transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+		transition: left 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+					width 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+					border-radius 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+					opacity 0.2s ease;
 		opacity: 0;
 		pointer-events: none;
 		box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
@@ -1622,6 +1612,26 @@ onActivated(() => {
 
 		/* Guests display div styling (replaces input for guests) */
 		.guests-display {
+			height: 100%;
+			width: 100%;
+			display: flex;
+			align-items: center;
+			background: transparent;
+			font-size: 14px;
+			font-weight: 450;
+			color: var(--neutral-900);
+			cursor: pointer;
+			outline: none; /* Remove default focus outline */
+
+			&.placeholder {
+				color: var(--neutral-500);
+			}
+
+			/* Focus state is handled by moving background, no additional styling needed */
+		}
+
+		/* Date display div styling (replaces input for checkin/checkout) */
+		.date-display {
 			height: 100%;
 			width: 100%;
 			display: flex;
@@ -1733,7 +1743,7 @@ onActivated(() => {
 					0 2px 8px rgba(0, 0, 0, 0.06);
 			}
 
-			input, .guests-display {
+			input, .guests-display, .date-display {
 				height: 100% !important;
 				font-size: 14px !important;
 				cursor: pointer !important;
@@ -1771,7 +1781,7 @@ onActivated(() => {
 			height: 52px;
 			padding: 0 14px;
 
-			input, .guests-display {
+			input, .guests-display, .date-display {
 				font-size: 16px; /* Prevent zoom on iOS */
 			}
 		}
