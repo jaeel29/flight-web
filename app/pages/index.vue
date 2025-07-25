@@ -1383,9 +1383,9 @@ onActivated(() => {
 		bottom: 0;
 
 		/* Responsive padding */
-		@media (max-width: $br-tablet-sm) {
+		/* @media (max-width: $br-tablet-sm) {
 			padding: 0 20px;
-		}
+		} */
 
 		@media (max-width: $br-mobile) {
 			padding: 0 16px;
