@@ -1,5 +1,5 @@
 <template>
-	<div class="passengers-wrapper">
+	<div class="guests-content">
 		<div class="groups">
 			<div class="group">
 				<p>Adults</p>
@@ -44,51 +44,25 @@
 					</div>
 				</div>
 			</div>
-
-			<div class="group">
-				<p>Infants On Lap</p>
-
-				<div class="counter">
-					<div :class="['minus-icon', { disabled: infantsOnLap <= 0 }]" @click="decrease('infantsOnLap')">
-						<Icon name="icons:minus" size="16" mode="svg" />
-					</div>
-
-					<span class="count">{{ infantsOnLap }}</span>
-
-					<div class="plus-icon" @click="increase('infantsOnLap')">
-						<Icon name="icons:plus" size="16" mode="svg" />
-					</div>
-				</div>
-			</div>
-
-			<div class="group">
-				<p>Students</p>
-
-				<div class="counter">
-					<div :class="['minus-icon', { disabled: students <= 0 }]" @click="decrease('students')">
-						<Icon name="icons:minus" size="16" mode="svg" />
-					</div>
-
-					<span class="count">{{ students }}</span>
-
-					<div class="plus-icon" @click="increase('students')">
-						<Icon name="icons:plus" size="16" mode="svg" />
-					</div>
-				</div>
-			</div>
 		</div>
 	</div>
 </template>
 
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
+import type { ChildrenAge, PassengersType } from '~/types/search';
 
-const props = defineProps(['modelValue']);
-const emit = defineEmits(['update:modelValue']);
+const props = defineProps<{
+	passengers: PassengersType;
+}>();
+
+const emit = defineEmits<{
+	'update:passengers': [passengers: PassengersType];
+}>();
 
 const passengers = computed({
-	get: () => props.modelValue,
-	set: (newVal) => emit('update:modelValue', newVal),
+	get: () => props.passengers,
+	set: (newVal) => emit('update:passengers', newVal),
 });
 
 const children = computed({
@@ -99,12 +73,12 @@ const children = computed({
 });
 
 const childrenAges = computed({
-	get: () => children.value.map((child) => child.age),
+	get: () => children.value.map((child: ChildrenAge) => child.age),
 	set: (newAges) => {
 		// Ensure that changes are applied reactively
 		passengers.value = {
 			...passengers.value,
-			children: newAges.map((age) => ({ age })),
+			children: newAges.map((age: number) => ({ age })),
 		};
 	},
 });
@@ -112,8 +86,6 @@ const childrenAges = computed({
 const childAgeOptions = computed(() => Array.from({ length: 16 }, (_, i) => i + 2));
 
 const adults = computed(() => passengers.value.adults);
-const infantsOnLap = computed(() => passengers.value.infantsOnLap);
-const students = computed(() => passengers.value.students);
 
 const increase = (type: string) => {
 	if (type === 'children') {
@@ -121,8 +93,8 @@ const increase = (type: string) => {
 			...passengers.value,
 			children: [...passengers.value.children, { age: 2 }], // Default new child age to 2
 		};
-	} else {
-		passengers.value = { ...passengers.value, [type]: passengers.value[type] + 1 };
+	} else if (type === 'adults') {
+		passengers.value = { ...passengers.value, adults: passengers.value.adults + 1 };
 	}
 };
 
@@ -132,36 +104,42 @@ const decrease = (type: string) => {
 			...passengers.value,
 			children: passengers.value.children.slice(0, -1), // Remove last child
 		};
-	} else if (passengers.value[type] > 0) {
-		passengers.value = { ...passengers.value, [type]: passengers.value[type] - 1 };
+	} else if (type === 'adults' && passengers.value.adults > 1) {
+		passengers.value = { ...passengers.value, adults: passengers.value.adults - 1 };
 	}
 };
 </script>
 
 <style lang="scss" scoped>
-.passengers-wrapper {
-	padding: 20px;
-	min-width: 360px;
-	/* min-height: 300px; */
+.guests-content {
+	height: auto;
 
 	.groups {
 		display: flex;
 		flex-direction: column;
-		transition: all 0.3 ease-out;
-		/* gap: 8px; */
+		transition: all 0.3s ease-out;
+		padding: 16px 12px;
 
 		.group {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			min-height: 48px;
-			transition: all 0.3 ease-out;
-			/* background-color: red; */
+			min-height: 60px;
+			transition: all 0.3s ease-out;
+			padding: 8px;
+			border-radius: 12px;
+
+			p {
+				font-weight: 500;
+				color: var(--neutral-900);
+				font-size: 14px;
+				margin: 0;
+			}
 
 			.counter {
 				display: flex;
 				align-items: center;
-				gap: 8px;
+				gap: 12px;
 
 				.disabled {
 					pointer-events: none;
@@ -203,46 +181,58 @@ const decrease = (type: string) => {
 
 			.children {
 				display: flex;
-				gap: 12px;
+				gap: 8px;
 				flex-direction: column;
 				align-items: flex-end;
 				justify-content: flex-start;
 			}
 
 			.children.mb {
-				margin-bottom: 16px;
-				/* border: 1px solid red; */
+				margin-bottom: 8px;
 			}
 
 			.child-age-dropdown {
 				display: flex;
 				align-items: center;
-				gap: 16px;
-				font-size: 14px;
-				color: var(--neutral-900);
+				gap: 12px;
+				font-size: 12px;
+				color: var(--neutral-600);
+				margin-top: 8px;
 
-				select {
-					appearance: none; /* Removes default OS styles */
-					-webkit-appearance: none;
-					-moz-appearance: none;
-
-					border: 0;
-					outline: 0;
-					padding: 4px 8px;
-					border-radius: 8px;
-					border: 1px solid var(--neutral-300);
-					cursor: pointer;
-					width: 104px;
-					height: 36px;
-
-					/* Adds a custom arrow */
-					background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="black"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 011.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>');
-					background-repeat: no-repeat;
-					background-position: right 10px center;
-					background-size: 16px;
+				label {
+					font-size: 12px;
+					color: var(--neutral-600);
+					white-space: nowrap;
 				}
 
-				/* border: 1px solid red; */
+				select {
+					appearance: none;
+					-webkit-appearance: none;
+					-moz-appearance: none;
+					border: 1px solid var(--neutral-300);
+					outline: 0;
+					padding: 8px 12px;
+					border-radius: 8px;
+					cursor: pointer;
+					width: 80px;
+					height: 32px;
+					font-size: 12px;
+					background-color: var(--white);
+					background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="black"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 011.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>');
+					background-repeat: no-repeat;
+					background-position: right 8px center;
+					background-size: 12px;
+					transition: border-color 0.2s ease;
+
+					&:hover {
+						border-color: var(--neutral-400);
+					}
+
+					&:focus {
+						border-color: var(--primary-500);
+						box-shadow: 0 0 0 2px rgba(var(--primary-500-rgb), 0.1);
+					}
+				}
 			}
 		}
 
