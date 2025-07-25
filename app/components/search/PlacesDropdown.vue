@@ -140,16 +140,10 @@ const popularDestinations: Place[] = [
     min-width: 400px;
 	max-height: 400px;
     min-height: 300px;
-	position: absolute;
-	top: calc(100% + 4px);
-	left: 0;
-	right: 0;
-	z-index: 1000;
 	background: var(--white);
 	border: 1px solid var(--neutral-300);
 	border-radius: 16px;
 	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-	margin-top: 4px;
 	overflow-y: auto;
     padding: 8px;
 

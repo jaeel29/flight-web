@@ -12,10 +12,29 @@
 						<Icon v-else name="icons:dark-mode" size="20" mode="svg" />
 					</div>
 
-					<Button variant="outline" @click="navigateTo('/login')">
-						<Icon name="lucide:user" size="16" />
-						Sign in
-					</Button>
+					<!-- User is logged in -->
+					<div v-if="user" class="user-menu">
+						<div class="user-info">
+							<Icon name="lucide:user" size="16" />
+							<span>{{ userDisplayName }}</span>
+						</div>
+						<Button variant="outline" @click="handleSignOut" :disabled="signingOut">
+							<Icon name="lucide:log-out" size="16" />
+							<span v-if="signingOut">Signing out...</span>
+							<span v-else>Sign out</span>
+						</Button>
+					</div>
+
+					<!-- User is not logged in -->
+					<div v-else class="auth-buttons">
+						<Button variant="outline" @click="navigateTo('/login')">
+							<Icon name="lucide:user" size="16" />
+							Sign in
+						</Button>
+						<Button variant="primary" @click="navigateTo('/signup')">
+							Sign up
+						</Button>
+					</div>
 				</div>
 			</nav>
 		</div>
@@ -28,7 +47,32 @@ import { navigateTo } from 'nuxt/app';
 import Button from '~/components/ui/button.vue';
 
 const { theme, toggleTheme } = useTheme();
+const { signOut } = useAuth();
+const user = useSupabaseUser();
 
+const signingOut = ref(false);
+
+const userDisplayName = computed(() => {
+	if (!user.value) return '';
+	
+	const metadata = user.value.user_metadata || {};
+	const firstName = metadata.firstName || '';
+	const lastName = metadata.lastName || '';
+	
+	if (firstName && lastName) {
+		return `${firstName} ${lastName}`;
+	} else if (firstName) {
+		return firstName;
+	} else {
+		return user.value.email || 'User';
+	}
+});
+
+const handleSignOut = async () => {
+	signingOut.value = true;
+	await signOut();
+	signingOut.value = false;
+};
 </script>
 
 <style scoped>
@@ -72,6 +116,34 @@ nav {
 	display: flex;
 	align-items: center;
 	gap: 12px;
+}
+
+.user-menu {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.user-info {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px;
+	background-color: var(--neutral-50);
+	border-radius: 8px;
+	border: 1px solid var(--neutral-200);
+	
+	span {
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--neutral-700);
+	}
+}
+
+.auth-buttons {
+	display: flex;
+	align-items: center;
+	gap: 8px;
 }
 
 .theme {

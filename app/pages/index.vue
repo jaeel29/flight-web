@@ -3,6 +3,33 @@
 		<div class="container-wrapper">
 			<!-- Search Header -->
 			<div key="search-header" class="search-header">
+				<!-- Transparent Header -->
+				<header class="transparent-header">
+					<div class="transparent-header-content">
+						<nav class="transparent-nav">
+							<NuxtLink to="/" class="logo-link">
+								<Icon name="logo:logo-stroke" size="30" mode="svg" />
+							</NuxtLink>
+
+							<div class="header-ctas">
+								<!-- Show user info and logout when authenticated -->
+								<div v-if="user" class="user-menu">
+									<span class="user-name">{{ user.user_metadata?.firstName || user.email }}</span>
+									<button @click="handleLogout" class="logout-btn">
+										<Icon name="lucide:log-out" size="16" mode="svg" />
+										Logout
+									</button>
+								</div>
+								<!-- Show login button when not authenticated -->
+								<button v-else @click="navigateTo('/login')" class="sign-in-btn">
+									<Icon name="lucide:lock-open" size="16" mode="svg" />
+									Sign in
+								</button>
+							</div>
+						</nav>
+					</div>
+				</header>
+
 				<div class="search-header-image-container">
 					<!-- Skeleton loader -->
 					<div v-if="!imageLoaded" class="image-skeleton">
@@ -50,19 +77,6 @@
 								@keydown="handleKeydown"
 								@blur="handleInputBlur"
 								autocomplete="off"
-							/>
-
-							<!-- Places Dropdown -->
-							<PlacesDropdown
-								:show="dropdowns.places"
-								:search-query="placesSearchQuery"
-								:places="places"
-								:is-loading="placesLoading"
-								:selected-index="selectedPlaceIndex"
-								:show-near-me="!searchParams.cityName?.trim()"
-								:input-value="searchParams.cityName"
-								@select-place="selectPlace"
-								@select-near-me="selectNearMe"
 							/>
 						</div>
 
@@ -123,9 +137,35 @@
 						</button>
 					</div>
 
+					<!-- Places Dropdown Component -->
+					<div
+						v-if="dropdowns.places"
+						ref="placesDropdownRef"
+						class="places-dropdown-overlay"
+						:style="{
+							position: 'fixed',
+							top: dropdownPositions.places.top + 'px',
+							left: dropdownPositions.places.left + 'px',
+							zIndex: 1000,
+						}"
+					>
+						<PlacesDropdown
+							:show="dropdowns.places"
+							:search-query="placesSearchQuery"
+							:places="places"
+							:is-loading="placesLoading"
+							:selected-index="selectedPlaceIndex"
+							:show-near-me="!searchParams.cityName?.trim()"
+							:input-value="searchParams.cityName"
+							@select-place="selectPlace"
+							@select-near-me="selectNearMe"
+						/>
+					</div>
+
 					<!-- Datepicker Component -->
 					<div
 						v-if="dropdowns.datepicker"
+						ref="datepickerRef"
 						class="datepicker-overlay"
 						:style="{
 							position: 'fixed',
@@ -190,14 +230,16 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, onMounted, onActivated, nextTick, onUnmounted } from 'vue';
+import { ref, reactive, onMounted, onActivated, nextTick, onUnmounted, watch, computed } from 'vue';
 import { useHead, navigateTo } from 'nuxt/app';
+import { onClickOutside, useWindowSize, useDebounceFn } from '@vueuse/core';
 import type { PassengersType } from '~/types/search';
 import RecentSearchCard from '~/components/search/RecentSearchCard.vue';
 import PopularDestinationCard from '~/components/shared/PopularDestinationCard.vue';
 import PlacesDropdown from '~/components/search/PlacesDropdown.vue';
 import Datepicker from '~/components/ui/datepicker.vue';
 import Passengers from '~/components/forms/passengers.vue';
+import Button from '~/components/ui/button.vue';
 import { usePlaces } from '~/composables/liteapi/data/places/usePlaces';
 
 // Define HotelSearchParams interface inline
@@ -215,6 +257,7 @@ useHead({
 });
 
 // Composables
+const { user } = useAuth()
 
 // Reactive state
 const isLoading = ref(false);
@@ -240,14 +283,15 @@ const dropdowns = reactive({
 });
 
 const dropdownPositions = reactive({
+	places: { top: 0, left: 0 },
 	datepicker: { top: 0, left: 0 },
 	passengers: { top: 0, left: 0 },
 });
 
-// Check if we're in vertical layout mode (mobile/tablet-sm)
-const isVerticalLayout = () => {
-	return window.innerWidth <= 576; // $br-tablet-sm value
-};
+// Check if we're in vertical layout mode (mobile/tablet-sm) - reactive computed
+const isVerticalLayout = computed(() => {
+	return windowWidth.value <= 576; // $br-tablet-sm value
+});
 
 // Template refs for input elements
 const destinationInput = ref<HTMLInputElement | null>(null);
@@ -255,8 +299,59 @@ const checkinInput = ref<HTMLInputElement | null>(null);
 const checkoutInput = ref<HTMLInputElement | null>(null);
 const guestsInput = ref<HTMLInputElement | null>(null);
 
+// Template refs for dropdown containers
+const placesDropdownRef = ref<HTMLElement | null>(null);
+const datepickerRef = ref<HTMLElement | null>(null);
+const passengersRef = ref<HTMLElement | null>(null);
+
 // Use places composable
 const { places, isLoading: placesLoading } = usePlaces(placesSearchQuery);
+
+// Use window size for reactive resizing
+const { width: windowWidth, height: windowHeight } = useWindowSize();
+
+// Setup onClickOutside handlers for dropdowns
+onClickOutside(placesDropdownRef, () => {
+	if (dropdowns.places) {
+		dropdowns.places = false;
+		isInputFocused.value = false;
+		selectedPlaceIndex.value = -1;
+	}
+}, { ignore: [destinationInput] });
+
+onClickOutside(datepickerRef, () => {
+	if (dropdowns.datepicker) {
+		dropdowns.datepicker = false;
+	}
+}, { ignore: [checkinInput, checkoutInput] });
+
+onClickOutside(passengersRef, () => {
+	if (dropdowns.passengers) {
+		dropdowns.passengers = false;
+	}
+}, { ignore: [guestsInput] });
+
+// Create debounced function for window resize handling
+const handleWindowResize = useDebounceFn(() => {
+	// Update moving background position if there's a focused input
+	if (focusedInput.value && !isVerticalLayout.value) {
+		updateMovingBackground();
+	}
+
+	// Recalculate dropdown positions if they're open
+	if (dropdowns.places) {
+		calculatePlacesPosition();
+	}
+	if (dropdowns.datepicker) {
+		calculateDatepickerPosition();
+	}
+	if (dropdowns.passengers) {
+		calculatePassengersPosition();
+	}
+}, 20); // Debounce to avoid too many calls during resize
+
+// Watch for window size changes and update positions reactively
+watch([windowWidth, windowHeight], handleWindowResize);
 
 // Search parameters
 const searchParams = reactive<HotelSearchParams>({
@@ -600,20 +695,32 @@ const handleGuestsInput = (event: Event) => {
 
 // Handle place selection
 const selectPlace = (place: any) => {
+	// Immediately update the input value to prevent flashing
 	searchParams.cityName = place.displayName;
 	selectedPlaceId.value = place.placeId;
+
+	// Clear search query and close dropdown without delay
 	placesSearchQuery.value = '';
-	dropdowns.places = false;
 	selectedPlaceIndex.value = -1;
+
+	// Close dropdown immediately
+	dropdowns.places = false;
+	isInputFocused.value = false;
 };
 
 // Handle "Near me" selection
 const selectNearMe = () => {
+	// Immediately update the input value
 	searchParams.cityName = 'Near me';
 	selectedPlaceId.value = '';
+
+	// Clear search query and close dropdown without delay
 	placesSearchQuery.value = '';
-	dropdowns.places = false;
 	selectedPlaceIndex.value = -1;
+
+	// Close dropdown immediately
+	dropdowns.places = false;
+	isInputFocused.value = false;
 };
 
 // Handle keyboard navigation in dropdown
@@ -688,15 +795,16 @@ const showDropdownOnFocus = () => {
 // Add individual input focus handlers
 const handleDestinationFocus = () => {
 	focusedInput.value = 'destination';
-	if (!isVerticalLayout()) {
+	if (!isVerticalLayout.value) {
 		updateMovingBackground();
 	}
+	calculatePlacesPosition();
 	showDropdownOnFocus();
 };
 
 const handleCheckinFocus = () => {
 	focusedInput.value = 'checkin';
-	if (!isVerticalLayout()) {
+	if (!isVerticalLayout.value) {
 		updateMovingBackground();
 	}
 	dropdowns.datepicker = true;
@@ -705,7 +813,7 @@ const handleCheckinFocus = () => {
 
 const handleCheckoutFocus = () => {
 	focusedInput.value = 'checkout';
-	if (!isVerticalLayout()) {
+	if (!isVerticalLayout.value) {
 		updateMovingBackground();
 	}
 	dropdowns.datepicker = true;
@@ -714,7 +822,7 @@ const handleCheckoutFocus = () => {
 
 const handleGuestsFocus = () => {
 	focusedInput.value = 'guests';
-	if (!isVerticalLayout()) {
+	if (!isVerticalLayout.value) {
 		updateMovingBackground();
 	}
 	dropdowns.passengers = true;
@@ -728,7 +836,7 @@ const handleInputBlur = () => {
 
 		if (!document.activeElement?.closest('.search-form')) {
 			focusedInput.value = '';
-			if (!isVerticalLayout()) {
+			if (!isVerticalLayout.value) {
 				movingBackgroundStyle.value = {};
 			}
 		}
@@ -742,17 +850,8 @@ const handleInputBlur = () => {
 			dropdowns.passengers = false;
 		}
 	}, 100);
-	hidePlacesDropdown();
 };
 
-// Hide dropdown when clicking outside
-const hidePlacesDropdown = () => {
-	setTimeout(() => {
-		isInputFocused.value = false;
-		dropdowns.places = false;
-		selectedPlaceIndex.value = -1;
-	}, 150);
-};
 
 // Close all dropdowns - centralized control
 const closeAllDropdowns = () => {
@@ -764,7 +863,7 @@ const closeAllDropdowns = () => {
 // Update moving background position based on focused input
 const updateMovingBackground = () => {
 	// Don't update moving background in vertical layout
-	if (isVerticalLayout()) return;
+	if (isVerticalLayout.value) return;
 
 	nextTick(() => {
 		const form = document.querySelector('.search-form');
@@ -782,6 +881,20 @@ const updateMovingBackground = () => {
 		movingBackgroundStyle.value = {
 			left: `${left}px`,
 			width: `${width}px`,
+		};
+	});
+};
+
+// Calculate places dropdown position
+const calculatePlacesPosition = () => {
+	nextTick(() => {
+		const destinationInputEl = destinationInput.value;
+		if (!destinationInputEl) return;
+
+		const inputRect = destinationInputEl.getBoundingClientRect();
+		dropdownPositions.places = {
+			top: inputRect.bottom + 8,
+			left: inputRect.left,
 		};
 	});
 };
@@ -849,6 +962,12 @@ const handleDestinationClick = (destination: any) => {
 	console.log('Destination clicked:', destination);
 	searchParams.cityName = destination.country;
 	selectedPlaceId.value = destination.id;
+};
+
+// Handle logout
+const handleLogout = async () => {
+	const { signOut } = useAuth()
+	await signOut()
 };
 
 // Handle datepicker events
@@ -930,43 +1049,8 @@ onMounted(() => {
 		}
 	});
 
-	// Add click outside listener for datepicker
-	document.addEventListener('click', handleClickOutside);
 });
 
-// Add cleanup for event listener
-onUnmounted(() => {
-	document.removeEventListener('click', handleClickOutside);
-});
-
-// Handle click outside dropdowns - improved centralized logic
-const handleClickOutside = (event: Event) => {
-	const target = event.target as HTMLElement;
-	const datepickerElement = document.querySelector('.datepicker-overlay');
-	const passengersElement = document.querySelector('.passengers-overlay');
-	const checkinInput = document.querySelector('.checkin-input');
-	const checkoutInput = document.querySelector('.checkout-input');
-	const guestsInput = document.querySelector('.guests-input');
-
-	if (
-		dropdowns.datepicker &&
-		datepickerElement &&
-		!datepickerElement.contains(target) &&
-		!checkinInput?.contains(target) &&
-		!checkoutInput?.contains(target)
-	) {
-		dropdowns.datepicker = false;
-	}
-
-	if (
-		dropdowns.passengers &&
-		passengersElement &&
-		!passengersElement.contains(target) &&
-		!guestsInput?.contains(target)
-	) {
-		dropdowns.passengers = false;
-	}
-};
 
 // Clear form when page is activated (user navigates back)
 onActivated(() => {
@@ -1039,9 +1123,153 @@ onActivated(() => {
 	transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 	position: relative;
 
-	.search-header-image-container {
+	// Transparent header styles
+	.transparent-header {
 		position: absolute;
 		top: 0;
+		left: 0;
+		right: 0;
+		z-index: 100;
+		padding: 20px 0;
+
+		@media (max-width: $br-tablet) {
+			padding: 16px 0;
+		}
+
+		.transparent-header-content {
+			max-width: 1200px;
+			margin: 0 auto;
+			padding: 0 24px;
+
+			@media (max-width: $br-tablet) {
+				padding: 0 20px;
+			}
+
+			@media (max-width: $br-mobile) {
+				padding: 0 16px;
+			}
+		}
+
+		.transparent-nav {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			width: 100%;
+
+			.logo-link {
+				transition: all 0.2s ease;
+				height: 40px;
+				width: 40px;
+				background-color: var(--white);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				border-radius: 12px;
+
+				&:hover {
+					opacity: 0.8;
+				}
+
+				:deep(svg path) {
+					stroke: #1692cc;
+				}
+			}
+
+			.header-ctas {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+
+				.user-menu {
+					display: flex;
+					align-items: center;
+					gap: 12px;
+
+					.user-name {
+						display: flex;
+						align-items: center;
+						padding: 10px 16px;
+						border-radius: 80px;
+						font-size: 14px;
+						font-weight: 500;
+						color: var(--white);
+						background: rgba(255, 255, 255, 0.1);
+						backdrop-filter: blur(10px);
+						height: 40px;
+
+						@media (max-width: $br-mobile) {
+							padding: 8px 12px;
+							font-size: 13px;
+						}
+					}
+
+					.logout-btn {
+						display: flex;
+						align-items: center;
+						gap: 8px;
+						padding: 10px 16px;
+						border-radius: 80px;
+						font-size: 14px;
+						font-weight: 500;
+						color: var(--white);
+						background: rgba(255, 255, 255, 0.1);
+						backdrop-filter: blur(10px);
+						transition: all 0.2s ease;
+						cursor: pointer;
+						height: 40px;
+
+						&:hover {
+							background: rgba(255, 255, 255, 0.2);
+							border-color: rgba(255, 255, 255, 0.5);
+						}
+
+						:deep(svg) {
+							color: var(--white);
+						}
+
+						@media (max-width: $br-mobile) {
+							padding: 8px 12px;
+							font-size: 13px;
+						}
+					}
+				}
+
+				.sign-in-btn {
+					display: flex;
+					align-items: center;
+					gap: 8px;
+					padding: 10px 16px;
+					border-radius: 80px;
+					font-size: 14px;
+					font-weight: 500;
+					color: var(--white);
+					background: rgba(255, 255, 255, 0.1);
+					backdrop-filter: blur(10px);
+					transition: all 0.2s ease;
+					cursor: pointer;
+					height: 40px;
+
+					&:hover {
+						background: rgba(255, 255, 255, 0.2);
+						border-color: rgba(255, 255, 255, 0.5);
+					}
+
+					:deep(svg) {
+						color: var(--white);
+					}
+
+					@media (max-width: $br-mobile) {
+						padding: 8px 12px;
+						font-size: 13px;
+					}
+				}
+			}
+		}
+	}
+
+	.search-header-image-container {
+		position: absolute;
+		top: -4px;
 		left: 0;
 		right: 0;
 		bottom: 0;
@@ -1173,6 +1401,7 @@ onActivated(() => {
 		background: rgba(255, 255, 255, 0.9);
 		backdrop-filter: blur(10px);
 		border-radius: 56px;
+		max-width: 800px;
 
 		@media (max-width: $br-desktop) {
 			.destination-input,
@@ -1195,7 +1424,6 @@ onActivated(() => {
 			gap: 12px;
 			padding: 16px;
 			border-radius: 24px;
-			border: 1px solid blue;
 
 			// Hide moving background on vertical layout
 			.moving-background {
@@ -1585,6 +1813,18 @@ onActivated(() => {
 	}
 	100% {
 		left: 100%;
+	}
+}
+
+// Places dropdown overlay styles
+.places-dropdown-overlay {
+	@media (max-width: $br-tablet-sm) {
+		position: fixed !important;
+		top: 50% !important;
+		left: 50% !important;
+		transform: translate(-50%, -50%) !important;
+		width: 90vw;
+		max-width: 400px;
 	}
 }
 

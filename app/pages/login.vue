@@ -31,10 +31,22 @@
 						</button>
 					</div>
 
-					<form class="form">
+					<form class="form" @submit.prevent="handleLogin">
+						<div v-if="error" class="error-message">
+							{{ error }}
+						</div>
+
 						<div class="email">
 							<label for="email">Email address</label>
-							<input type="text" placeholder="Enter your email..." v-model="email" @focus="startTyping" @blur="stopTyping" />
+							<input
+								type="email"
+								placeholder="Enter your email..."
+								v-model="email"
+								@focus="startTyping"
+								@blur="stopTyping"
+								:disabled="loading"
+								required
+							/>
 						</div>
 
 						<div class="password">
@@ -47,29 +59,34 @@
 								v-model="password"
 								@focus="startTyping"
 								@blur="stopTyping"
+								:disabled="loading"
+								required
 							/>
 
 							<Icon v-if="!showPassword" name="icons:eye-close" size="20" mode="svg" class="eye-icon" @click="togglePassword" />
 							<Icon v-else name="icons:eye-open" size="20" mode="svg" class="eye-icon" @click="togglePassword" />
 						</div>
+
+						<div class="actions">
+							<div class="remember">
+								<p>Remember me</p>
+							</div>
+
+							<p class="forget-password">Forgot password?</p>
+						</div>
+
+						<div class="cta">
+							<button type="submit" class="primary" :disabled="loading">
+								<span v-if="loading">Signing in...</span>
+								<span v-else>Sign in</span>
+							</button>
+
+							<div class="signup">
+								Don't have an account yet?
+								<NuxtLink to="/signup" class="btn">Sign up</NuxtLink>
+							</div>
+						</div>
 					</form>
-
-					<div class="actions">
-						<div class="remember">
-							<p>Remember me</p>
-						</div>
-
-						<p class="forget-password">Forgot password?</p>
-					</div>
-
-					<div class="cta">
-						<button class="primary">Sign in</button>
-
-						<div class="signup">
-							Don’t have an account yet?
-							<nuxt-link to="/signup" class="btn">Sign up</nuxt-link>
-						</div>
-					</div>
 				</div>
 			</div>
 
@@ -88,6 +105,8 @@ definePageMeta({
 	layout: 'login',
 });
 
+const { signIn } = useAuth()
+
 // Stickers Data
 const stickers = ref([
 	{ src: '/images/sticker1.png', moveX: -30, moveY: -20 },
@@ -102,6 +121,8 @@ const stickers = ref([
 const email = ref('');
 const password = ref('');
 const isTyping = ref(false);
+const loading = ref(false);
+const error = ref('');
 
 // Store references to sticker elements
 const stickerElements = ref([]);
@@ -115,6 +136,30 @@ const stopTyping = () => {
 		isTyping.value = false;
 	}
 };
+
+// Handle form submission
+const handleLogin = async () => {
+	if (!email.value || !password.value) {
+		error.value = 'Please fill in all fields'
+		return
+	}
+
+	loading.value = true
+	error.value = ''
+
+	const { data, error: authError } = await signIn(email.value, password.value)
+
+	if (authError) {
+		error.value = authError
+		loading.value = false
+	} else {
+		// Redirect to home page or dashboard
+		await navigateTo('/')
+	}
+}
+
+// Get user reference for future use
+const user = useSupabaseUser()
 
 // Watch for isTyping changes and animate
 // watch(isTyping, (newVal) => {
@@ -249,6 +294,16 @@ const togglePassword = () => {
 				display: flex;
 				flex-direction: column;
 				gap: 16px;
+
+				.error-message {
+					background-color: #fef2f2;
+					border: 1px solid #fecaca;
+					color: #dc2626;
+					padding: 12px;
+					border-radius: 8px;
+					font-size: 14px;
+					text-align: center;
+				}
 
 				.email,
 				.password {

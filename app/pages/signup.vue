@@ -23,46 +23,100 @@
 						</button>
 					</div>
 
-					<form class="form">
+					<form class="form" @submit.prevent="handleSignup">
+						<div v-if="error" class="error-message">
+							{{ error }}
+						</div>
+
+						<div v-if="success" class="success-message">
+							{{ success }}
+						</div>
+
+						<div class="name-fields">
+							<div class="first-name">
+								<label for="firstName">First name</label>
+								<input 
+									type="text" 
+									placeholder="Enter your first name..." 
+									v-model="firstName"
+									:disabled="loading"
+									required
+								/>
+							</div>
+							<div class="last-name">
+								<label for="lastName">Last name</label>
+								<input 
+									type="text" 
+									placeholder="Enter your last name..." 
+									v-model="lastName"
+									:disabled="loading"
+									required
+								/>
+							</div>
+						</div>
+
 						<div class="email">
 							<label for="email">Email address</label>
-							<input type="text" placeholder="Enter your email..." />
+							<input 
+								type="email" 
+								placeholder="Enter your email..." 
+								v-model="email"
+								:disabled="loading"
+								required
+							/>
 						</div>
 
 						<div class="password">
 							<label for="password">Password</label>
 
-							<input :id="'password'" :type="showPassword ? 'text' : 'password'" placeholder="•••••••••••••" />
+							<input 
+								:type="showPassword ? 'text' : 'password'" 
+								placeholder="•••••••••••••" 
+								v-model="password"
+								:disabled="loading"
+								required
+								minlength="6"
+							/>
 
 							<Icon v-if="!showPassword" name="icons:eye-close" size="20" mode="svg" class="eye-icon" @click="togglePassword" />
 							<Icon v-else name="icons:eye-open" size="20" mode="svg" class="eye-icon" @click="togglePassword" />
 						</div>
 
 						<div class="password">
-							<label for="password">Confirm password</label>
+							<label for="confirmPassword">Confirm password</label>
 
-							<input :id="'password'" :type="showPassword ? 'text' : 'password'" placeholder="•••••••••••••" />
+							<input 
+								:type="showConfirmPassword ? 'text' : 'password'" 
+								placeholder="•••••••••••••" 
+								v-model="confirmPassword"
+								:disabled="loading"
+								required
+								minlength="6"
+							/>
 
-							<Icon v-if="!showPassword" name="icons:eye-close" size="20" mode="svg" class="eye-icon" @click="togglePassword" />
-							<Icon v-else name="icons:eye-open" size="20" mode="svg" class="eye-icon" @click="togglePassword" />
+							<Icon v-if="!showConfirmPassword" name="icons:eye-close" size="20" mode="svg" class="eye-icon" @click="toggleConfirmPassword" />
+							<Icon v-else name="icons:eye-open" size="20" mode="svg" class="eye-icon" @click="toggleConfirmPassword" />
+						</div>
+
+						<div class="cta">
+							<button type="submit" class="primary" :disabled="loading">
+								<span v-if="loading">Creating account...</span>
+								<span v-else>Create account</span>
+							</button>
+
+							<div class="terms-of-use">
+								By signing up you accept our
+								<nuxt-link to="/terms" class="btn">terms of use</nuxt-link>
+								and
+								<nuxt-link to="/privacy" class="btn">privacy policy</nuxt-link>
+							</div>
+
+							<div class="login-cta">
+								Already have an account?
+								<nuxt-link to="/login" class="btn">Login</nuxt-link>
+							</div>
 						</div>
 					</form>
-
-					<div class="cta">
-						<button class="primary">Create account</button>
-
-						<div class="terms-of-use">
-							By signing up you accept our
-							<nuxt-link to="/signup" class="btn">terms of use</nuxt-link>
-							and
-							<nuxt-link to="/signup" class="btn">privacy policy</nuxt-link>
-						</div>
-
-						<div class="login-cta">
-							Don’t have an account yet?
-							<nuxt-link to="/login" class="btn">Login</nuxt-link>
-						</div>
-					</div>
 				</div>
 			</div>
 
@@ -80,11 +134,70 @@ definePageMeta({
 	layout: 'login',
 });
 
+const { signUp } = useAuth()
+
+const firstName = ref('')
+const lastName = ref('')
+const email = ref('')
+const password = ref('')
+const confirmPassword = ref('')
+const loading = ref(false)
+const error = ref('')
+const success = ref('')
+
 const showPassword = ref(false);
+const showConfirmPassword = ref(false);
 
 const togglePassword = () => {
 	showPassword.value = !showPassword.value;
 };
+
+const toggleConfirmPassword = () => {
+	showConfirmPassword.value = !showConfirmPassword.value;
+};
+
+const handleSignup = async () => {
+	if (!firstName.value || !lastName.value || !email.value || !password.value || !confirmPassword.value) {
+		error.value = 'Please fill in all fields'
+		return
+	}
+
+	if (password.value !== confirmPassword.value) {
+		error.value = 'Passwords do not match'
+		return
+	}
+
+	if (password.value.length < 6) {
+		error.value = 'Password must be at least 6 characters long'
+		return
+	}
+
+	loading.value = true
+	error.value = ''
+	success.value = ''
+
+	const { data, error: authError } = await signUp(email.value, password.value, {
+		firstName: firstName.value,
+		lastName: lastName.value
+	})
+
+	if (authError) {
+		error.value = authError
+		loading.value = false
+	} else {
+		success.value = 'Account created successfully! Please check your email to verify your account.'
+		loading.value = false
+		// Clear form
+		firstName.value = ''
+		lastName.value = ''
+		email.value = ''
+		password.value = ''
+		confirmPassword.value = ''
+	}
+}
+
+// Get user reference for future use
+const user = useSupabaseUser()
 </script>
 
 <style scoped lang="scss">
@@ -180,6 +293,73 @@ const togglePassword = () => {
 				flex-direction: column;
 				gap: 16px;
 
+				.error-message {
+					background-color: #fef2f2;
+					border: 1px solid #fecaca;
+					color: #dc2626;
+					padding: 12px;
+					border-radius: 8px;
+					font-size: 14px;
+					text-align: center;
+				}
+
+				.success-message {
+					background-color: #f0f9ff;
+					border: 1px solid #bae6fd;
+					color: #0369a1;
+					padding: 12px;
+					border-radius: 8px;
+					font-size: 14px;
+					text-align: center;
+				}
+
+				.name-fields {
+					display: flex;
+					gap: 12px;
+
+					.first-name,
+					.last-name {
+						flex: 1;
+						display: flex;
+						flex-direction: column;
+						gap: 10px;
+
+						label {
+							font-weight: 500;
+							font-size: 14px;
+							line-height: 17px;
+							letter-spacing: -0.02em;
+							color: var(--neutral-900);
+						}
+
+						input {
+							display: flex;
+							flex-direction: row;
+							align-items: center;
+							padding: 12px 14px;
+							gap: 8px;
+							height: 40px;
+							background: #f4f4f5;
+							border: 1px solid #e4e4e7;
+							border-radius: 8px;
+							flex: 1;
+							outline: 0;
+							position: relative;
+
+							&:focus {
+								box-shadow:
+									0px 0px 0px 2px #070c10,
+									0px 1px 2px 0px rgba(0, 0, 0, 0.05);
+							}
+
+							&:disabled {
+								opacity: 0.6;
+								cursor: not-allowed;
+							}
+						}
+					}
+				}
+
 				.email,
 				.password {
 					display: flex;
@@ -212,6 +392,11 @@ const togglePassword = () => {
 							box-shadow:
 								0px 0px 0px 2px #070c10,
 								0px 1px 2px 0px rgba(0, 0, 0, 0.05);
+						}
+
+						&:disabled {
+							opacity: 0.6;
+							cursor: not-allowed;
 						}
 					}
 				}

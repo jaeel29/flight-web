@@ -6,8 +6,24 @@ export default defineNuxtConfig({
 	},
 	srcDir: 'app/',
 	devtools: { enabled: false },
-	modules: ['@nuxt/icon', '@vueuse/nuxt', '@nuxt/image', '@pinia/nuxt', '@vueuse/motion/nuxt', 'nuxt-mapbox'],
+	modules: [
+		'@nuxt/icon',
+		'@vueuse/nuxt',
+		'@nuxt/image',
+		'@pinia/nuxt',
+		'@vueuse/motion/nuxt',
+		'nuxt-mapbox',
+		'@nuxtjs/supabase',
+	],
 
+	supabase: {
+		// Disable automatic redirects for now
+		redirectOptions: {
+			login: '/login',
+			callback: '/dashboard',
+			exclude: ['/', '/login', '/signup', '/forgot-password', '/reset-password', '/stays', '/stays/**', '/flights', '/cars', '/experiences', '/hotel/**', '/checkout', '/confirm', '/date', '/logo-demo', '/[...slug]'],
+		},
+	},
 	// Mapbox configuration
 	mapbox: {
 		accessToken:
@@ -25,18 +41,20 @@ export default defineNuxtConfig({
 		// Public keys (exposed to client-side)
 		public: {
 			stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+			supabaseUrl: process.env.SUPABASE_URL,
+			supabaseKey: process.env.SUPABASE_KEY,
 		},
 	},
 
 	app: {
-		// pageTransition: {
-		// 	name: 'page',
-		// 	mode: 'out-in',
-		// },
-		// layoutTransition: {
-		// 	name: 'layout',
-		// 	mode: 'out-in',
-		// },
+		pageTransition: {
+			name: 'page',
+			mode: 'out-in',
+		},
+		layoutTransition: {
+			name: 'layout',
+			mode: 'out-in',
+		},
 
 		head: {
 			link: [{ rel: 'icon', type: 'image/png', href: '/favicon-3.png' }],
@@ -103,7 +121,7 @@ export default defineNuxtConfig({
 
 	experimental: {
 		payloadExtraction: false, // Can help with hydration issues
-		viewTransition: true
+		viewTransition: true,
 	},
 
 	router: {
