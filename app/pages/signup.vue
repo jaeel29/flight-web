@@ -35,9 +35,9 @@
 						<div class="name-fields">
 							<div class="first-name">
 								<label for="firstName">First name</label>
-								<input 
-									type="text" 
-									placeholder="Enter your first name..." 
+								<input
+									type="text"
+									placeholder="Enter your first name..."
 									v-model="firstName"
 									:disabled="loading"
 									required
@@ -45,9 +45,9 @@
 							</div>
 							<div class="last-name">
 								<label for="lastName">Last name</label>
-								<input 
-									type="text" 
-									placeholder="Enter your last name..." 
+								<input
+									type="text"
+									placeholder="Enter your last name..."
 									v-model="lastName"
 									:disabled="loading"
 									required
@@ -57,9 +57,9 @@
 
 						<div class="email">
 							<label for="email">Email address</label>
-							<input 
-								type="email" 
-								placeholder="Enter your email..." 
+							<input
+								type="email"
+								placeholder="Enter your email..."
 								v-model="email"
 								:disabled="loading"
 								required
@@ -69,9 +69,9 @@
 						<div class="password">
 							<label for="password">Password</label>
 
-							<input 
-								:type="showPassword ? 'text' : 'password'" 
-								placeholder="•••••••••••••" 
+							<input
+								:type="showPassword ? 'text' : 'password'"
+								placeholder="•••••••••••••"
 								v-model="password"
 								:disabled="loading"
 								required
@@ -85,9 +85,9 @@
 						<div class="password">
 							<label for="confirmPassword">Confirm password</label>
 
-							<input 
-								:type="showConfirmPassword ? 'text' : 'password'" 
-								placeholder="•••••••••••••" 
+							<input
+								:type="showConfirmPassword ? 'text' : 'password'"
+								placeholder="•••••••••••••"
 								v-model="confirmPassword"
 								:disabled="loading"
 								required
@@ -206,6 +206,11 @@ const user = useSupabaseUser()
 	/* background-color: red; */
 	display: flex;
 	flex-direction: column;
+
+	@media (max-width: $br-mobile) {
+		min-height: 100vh;
+		height: 100vh;
+	}
 }
 
 .login {
@@ -213,18 +218,35 @@ const user = useSupabaseUser()
 	width: 100%;
 	margin: 0 auto;
 	padding: 24px;
-	/* background-color: yellow; */
 	flex: 1;
+	min-height: 100vh;
 
 	display: flex;
 	align-items: center;
 	justify-content: center;
 
+	@media (max-width: $br-tablet-sm) {
+		padding: 16px;
+		min-height: auto;
+		align-items: flex-start;
+		padding-top: 40px;
+	}
+
+	@media (max-width: $br-mobile) {
+		padding: 0;
+		margin: 0;
+		max-width: none;
+		min-height: 100vh;
+		align-items: stretch;
+		justify-content: stretch;
+	}
+
 	.content {
 		position: relative;
 		z-index: 10;
 		background-color: var(--white);
-		min-width: 440px;
+		width: 100%;
+		max-width: 440px;
 		min-height: 620px;
 		border-radius: 24px;
 		border: 1px solid var(--neutral-100);
@@ -235,11 +257,38 @@ const user = useSupabaseUser()
 		flex-direction: column;
 		gap: 32px;
 
+		@media (max-width: $br-tablet-sm) {
+			max-width: 100%;
+			margin: 0 16px;
+			padding: 24px;
+			border-radius: 16px;
+			gap: 24px;
+			min-height: auto;
+		}
+
+		@media (max-width: $br-mobile) {
+			max-width: 100%;
+			width: 100%;
+			height: 100vh;
+			margin: 0;
+			padding: 20px;
+			border-radius: 0;
+			min-height: 100vh;
+			border: none;
+			box-shadow: none;
+			flex: 1;
+			justify-content: center;
+		}
+
 		.header {
 			display: flex;
 			flex-direction: column;
 			align-items: center;
 			gap: 24px;
+
+			@media (max-width: $br-tablet-sm) {
+				gap: 16px;
+			}
 
 			h1 {
 				font-family: var(--font-libre);
@@ -248,6 +297,14 @@ const user = useSupabaseUser()
 				font-size: 30px;
 				font-style: italic;
 				font-weight: 400;
+
+				@media (max-width: $br-tablet-sm) {
+					font-size: 24px;
+				}
+
+				@media (max-width: $br-mobile) {
+					font-size: 22px;
+				}
 			}
 
 			p {
@@ -256,6 +313,10 @@ const user = useSupabaseUser()
 				font-weight: 400;
 				max-width: 32ch;
 				text-align: center;
+
+				@media (max-width: $br-tablet-sm) {
+					font-size: 14px;
+				}
 			}
 		}
 
@@ -264,6 +325,10 @@ const user = useSupabaseUser()
 				display: flex;
 				gap: 12px;
 				margin-bottom: 32px;
+
+				@media (max-width: $br-mobile) {
+					justify-content: center;
+				}
 
 				button {
 					display: flex;
@@ -284,6 +349,12 @@ const user = useSupabaseUser()
 					&:hover {
 						background-color: var(--neutral-100);
 						border: 1px solid var(--neutral-300);
+					}
+
+					&.apple {
+						@media (max-width: $br-mobile) {
+							display: none;
+						}
 					}
 				}
 			}
@@ -317,12 +388,17 @@ const user = useSupabaseUser()
 					display: flex;
 					gap: 12px;
 
+					@media (max-width: $br-mobile) {
+						flex-direction: column;
+						gap: 16px;
+					}
+
 					.first-name,
 					.last-name {
 						flex: 1;
 						display: flex;
 						flex-direction: column;
-						gap: 10px;
+						gap: 6px;
 
 						label {
 							font-weight: 500;
@@ -500,8 +576,6 @@ const user = useSupabaseUser()
 }
 
 .image-wrapper {
-	/* width: 100%; */
-	/* height: 100%; */
 	margin: 0 auto;
 	overflow: hidden;
 	position: absolute;
@@ -510,8 +584,8 @@ const user = useSupabaseUser()
 	transform: translate(-50%, -50%);
 	z-index: 0;
 
-	.image {
-		/* width: 100%; */
+	@media (max-width: $br-tablet-sm) {
+		display: none;
 	}
 }
 </style>
