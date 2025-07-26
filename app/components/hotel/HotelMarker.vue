@@ -252,6 +252,7 @@ defineExpose({
   white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+  border: 1px solid red;
 }
 
 /* Selected state - dark like design system */
@@ -264,6 +265,8 @@ defineExpose({
 .price-text {
   font-family: var(--font-inter);
   font-weight: 600;
+  color: var(--neutral-900);
+  
 }
 
 /* Popup Card Styles */

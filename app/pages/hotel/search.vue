@@ -86,6 +86,10 @@
 							<HotelMapView
 								:hotels="hotelsWithPrices || []"
 								:selected-hotel-id="selectedHotelId"
+								:get-offer-retail-rate="hotelRatesComposable.getOfferRetailRate"
+								:get-suggested-selling-price="hotelRatesComposable.getSuggestedSellingPrice"
+								:get-offer-initial-price="hotelRatesComposable.getOfferInitialPrice"
+								:hotel-rates-data="hotelRatesData"
 								@hotel-selected="handleHotelSelected"
 								@view-details="handleViewDetails"
 							/>
@@ -440,9 +444,17 @@ const toggleView = (view: 'list' | 'map') => {
 	currentView.value = view;
 	updateViewToggleIndicator();
 	if (view === 'map') {
-		console.log('Switching to map view');
-		console.log('Hotels data:', hotels.value?.data.length);
-		console.log('Hotels sample:', hotels.value?.data.slice(0, 3));
+		console.log('🗺️ Switching to map view');
+		console.log('🏨 Hotels data count:', hotels.value?.data.length);
+		console.log('📊 Hotels sample with coordinates:', hotels.value?.data.slice(0, 3).map(h => ({
+			name: h.name,
+			id: h.id,
+			latitude: h.latitude,
+			longitude: h.longitude,
+			city: h.city,
+			country: h.country
+		})));
+		console.log('💰 Hotels with prices:', hotelsWithPrices.value.length);
 	}
 };
 

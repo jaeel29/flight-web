@@ -6,13 +6,17 @@
       :class="{
         selected: showPopup,
         hover: isHovered,
+        cluster: isCluster,
+        [`size-${size}`]: true,
       }"
       @click="handleMarkerClick"
       @mouseenter="isHovered = true"
       @mouseleave="isHovered = false"
     >
       <div class="price-badge">
-        <span class="price-text">{{ formattedPrice }}</span>
+        <span class="price-text">
+          {{ formattedPrice }}
+        </span>
       </div>
     </div>
 
@@ -51,7 +55,7 @@
 
       <!-- Property Details -->
       <div class="hotel-card-content">
-                <div class="property-header">
+        <div class="property-header">
           <h3 class="property-title">{{ hotelName }}</h3>
           <div v-if="rating" class="rating-header">
             <span class="star">★</span>
@@ -113,6 +117,10 @@ interface PriceMarkerWithPopupProps {
   size?: 'small' | 'medium' | 'large'
   variant?: 'default' | 'dark' | 'primary'
   map?: any // Mapbox map instance
+  
+  // Cluster properties
+  isCluster?: boolean
+  clusterCount?: number
 }
 
 const props = withDefaults(defineProps<PriceMarkerWithPopupProps>(), {
@@ -121,6 +129,8 @@ const props = withDefaults(defineProps<PriceMarkerWithPopupProps>(), {
   clickable: true,
   size: 'medium',
   variant: 'default',
+  isCluster: false,
+  clusterCount: 1,
 })
 
 const emit = defineEmits<{
@@ -138,6 +148,27 @@ let mapboxMarker: any = null
 
 // Format price for display
 const formattedPrice = computed(() => {
+  // For clusters with multiple hotels, show count
+  if (props.isCluster && props.clusterCount && props.clusterCount > 1) {
+    return `${props.clusterCount}`
+  }
+  
+  // For clusters with price range, show the range
+  if (props.isCluster && props.priceDetails && props.priceDetails.includes(' - ')) {
+    // Extract price range from priceDetails
+    const priceMatch = props.priceDetails.match(/([A-Z]{3})\$?(\d+)\s*-\s*([A-Z]{3})\$?(\d+)/)
+    if (priceMatch) {
+      return `${priceMatch[1]}${priceMatch[2]} - ${priceMatch[3]}${priceMatch[4]}`
+    }
+    
+    // Try USD format
+    const usdMatch = props.priceDetails.match(/(\$\d+)\s*-\s*(\$\d+)/)
+    if (usdMatch) {
+      return `${usdMatch[1]} - ${usdMatch[2]}`
+    }
+  }
+  
+  // For individual hotels or single price clusters
   return `${props.currency} ${Math.round(props.price).toLocaleString()}`
 })
 
@@ -191,19 +222,58 @@ const createMarker = async () => {
     return
   }
 
+  // Validate coordinates
+  if (!props.coordinates || props.coordinates.length !== 2 || 
+      isNaN(props.coordinates[0]) || isNaN(props.coordinates[1])) {
+    console.error('❌ Invalid coordinates for:', props.hotelId, props.coordinates)
+    return
+  }
+
   try {
     const mapboxgl = await import('mapbox-gl')
     const Marker = mapboxgl.default?.Marker || mapboxgl.Marker
 
-    // Create the marker with proper positioning
+    // Ensure coordinates are numbers and validate
+    const lng = Number(props.coordinates[0])
+    const lat = Number(props.coordinates[1])
+    
+    if (isNaN(lng) || isNaN(lat)) {
+      console.error('❌ Invalid coordinate values for:', props.hotelId, props.coordinates)
+      return
+    }
+    
+    const validatedCoords: [number, number] = [lng, lat]
+
+    console.log(`🎯 Creating marker for ${props.hotelId} at exact coordinates:`, validatedCoords)
+
+    // Create the marker with proper positioning - use 'bottom' anchor for better positioning
     mapboxMarker = new Marker({
       element: markerElement.value,
-      anchor: 'bottom',
+      anchor: 'center', // Anchor to bottom center for better positioning
+      offset: [0, 0] // Small upward offset to prevent overlap with exact coordinates
     })
-      .setLngLat(props.coordinates)
+      .setLngLat(validatedCoords)
       .addTo(props.map)
 
-    console.log('✅ Marker created for:', props.hotelId, 'at', props.coordinates)
+    console.log('✅ Marker created for:', props.hotelId, 'at coordinates:', validatedCoords)
+    
+    // Immediate position verification
+    const actualPos = mapboxMarker.getLngLat()
+    console.log('📍 Actual marker position:', [actualPos.lng, actualPos.lat])
+    
+    // Verify the marker is at the correct position with tighter tolerance
+    const coordsMatch = Math.abs(actualPos.lng - validatedCoords[0]) < 0.00001 &&
+                       Math.abs(actualPos.lat - validatedCoords[1]) < 0.00001
+
+    if (!coordsMatch) {
+      console.error('❌ Marker position mismatch for:', props.hotelId)
+      console.error('Expected:', validatedCoords)
+      console.error('Actual:', [actualPos.lng, actualPos.lat])
+      console.error('Difference:', [actualPos.lng - validatedCoords[0], actualPos.lat - validatedCoords[1]])
+    } else {
+      console.log('✅ Marker positioned correctly at:', validatedCoords)
+    }
+    
     emit('markerCreated', mapboxMarker)
   } catch (error) {
     console.error('❌ Failed to create Mapbox marker for:', props.hotelId, error)
@@ -221,8 +291,25 @@ const removeMarker = () => {
 
 // Update marker position
 const updatePosition = () => {
-  if (mapboxMarker) {
-    mapboxMarker.setLngLat(props.coordinates)
+  if (mapboxMarker && props.coordinates && props.coordinates.length === 2) {
+    const lng = Number(props.coordinates[0])
+    const lat = Number(props.coordinates[1])
+    if (!isNaN(lng) && !isNaN(lat)) {
+      const validatedCoords: [number, number] = [lng, lat]
+      mapboxMarker.setLngLat(validatedCoords)
+      console.log('🔄 Updated marker position for:', props.hotelId, 'to:', validatedCoords)
+      
+      // Verify the update
+      const actualPos = mapboxMarker.getLngLat()
+      const coordsMatch = Math.abs(actualPos.lng - validatedCoords[0]) < 0.00001 &&
+                         Math.abs(actualPos.lat - validatedCoords[1]) < 0.00001
+      
+      if (!coordsMatch) {
+        console.error('❌ Position update failed for:', props.hotelId)
+        console.error('Expected:', validatedCoords)
+        console.error('Actual:', [actualPos.lng, actualPos.lat])
+      }
+    }
   }
 }
 
@@ -284,14 +371,16 @@ defineExpose({
   updatePosition,
   remove: removeMarker,
   getMarker: () => mapboxMarker,
+  getPosition: () => mapboxMarker ? mapboxMarker.getLngLat() : null,
 })
 </script>
 
 <style scoped>
 .price-marker-container {
-  position: relative;
+  position: relative; /* Changed from absolute */
   display: inline-block;
   z-index: 1;
+  pointer-events: auto;
 }
 
 .price-marker-container.popup-active {
@@ -302,9 +391,35 @@ defineExpose({
   position: relative;
   display: inline-block;
   cursor: pointer;
-  transition: transform 0.2s ease;
+  transition: all 0.2s ease;
   user-select: none;
   z-index: 10;
+  pointer-events: auto;
+  /* Ensure marker is centered */
+  transform: translateX(-50%);
+}
+
+/* Cluster marker styling */
+.price-marker.cluster {
+  z-index: 5; /* Lower z-index for clusters */
+}
+
+/* Size variations */
+.price-marker.size-small .price-badge {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.price-marker.size-large .price-badge {
+  padding: 6px 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.price-marker.size-large.cluster .price-badge {
+  padding: 8px 16px;
+  font-size: 16px;
+  border-width: 3px;
 }
 
 .price-marker:hover {
@@ -324,6 +439,24 @@ defineExpose({
   white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18), 0px 2px 4px 0px rgba(0, 0, 0, 0.18), 0px 0px 0px 1px rgba(0, 0, 0, 0.08);
+  min-width: fit-content;
+  /* Ensure the badge is properly positioned */
+  display: inline-block;
+}
+
+/* Cluster badge styling */
+.price-marker.cluster .price-badge {
+  background: var(--primary-500);
+  color: var(--white);
+  font-weight: 600;
+  padding: 6px 12px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+  border: 2px solid var(--white);
+}
+
+.price-marker.cluster:hover .price-badge {
+  background: var(--primary-600);
+  transform: scale(1.05);
 }
 
 /* Selected state - dark like Airbnb */
@@ -334,11 +467,17 @@ defineExpose({
 }
 
 .price-text {
-  color: var(--neutral-10);
+  color: var(--neutral-900);
   font-size: 14px;
   font-weight: 550;
   line-height: 1.5;
+}
 
+/* Cluster text styling */
+.price-marker.cluster .price-text {
+  color: var(--white);
+  font-weight: 600;
+  font-size: 13px;
 }
 
 /* Popup Card Styles */
@@ -352,13 +491,11 @@ defineExpose({
   z-index: 10002;
 
   position: absolute;
-  top: 100%;
+  top: calc(100% + 10px); /* Simplified positioning */
   left: 50%;
   transform: translateX(-50%);
-  margin-top: 15px;
   cursor: pointer;
 }
-
 
 @keyframes fadeInUp {
   from {

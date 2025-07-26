@@ -21,8 +21,12 @@
 
 			<!-- Main Image -->
 			<div class="carousel-main-image">
-				<button @click="previousImage" class="nav-button nav-button-left">
-					<Icon name="lucide:chevron-left" size="24" />
+				<button 
+					v-if="showPrevButton"
+					@click="previousImage" 
+					class="nav-button nav-button-left"
+				>
+					<Icon name="lucide:chevron-left" size="20" mode="svg" />
 				</button>
 				<img
 					:src="images[currentIndex] || '/images/hotels.png'"
@@ -30,8 +34,12 @@
 					@error="onImageError"
 					class="carousel-image"
 				/>
-				<button @click="nextImage" class="nav-button nav-button-right">
-					<Icon name="lucide:chevron-right" size="24" />
+				<button 
+					v-if="showNextButton"
+					@click="nextImage" 
+					class="nav-button nav-button-right"
+				>
+					<Icon name="lucide:chevron-right" size="20" mode="svg" />
 				</button>
 			</div>
 
@@ -52,7 +60,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, watch, onMounted, onUnmounted } from 'vue';
+import { ref, watch, onMounted, onUnmounted, computed } from 'vue';
 
 interface Props {
 	visible: boolean;
@@ -73,6 +81,10 @@ const emit = defineEmits<Emits>();
 
 const currentIndex = ref(props.initialIndex);
 
+// Computed properties for navigation visibility
+const showPrevButton = computed(() => currentIndex.value > 0);
+const showNextButton = computed(() => currentIndex.value < props.images.length - 1);
+
 // Handle image error
 const onImageError = (event: Event) => {
 	const target = event.target as HTMLImageElement;
@@ -83,17 +95,15 @@ const onImageError = (event: Event) => {
 const nextImage = () => {
 	if (currentIndex.value < props.images.length - 1) {
 		currentIndex.value++;
-	} else {
-		currentIndex.value = 0; // Loop back to first image
 	}
+	// Remove looping - don't go back to first image
 };
 
 const previousImage = () => {
 	if (currentIndex.value > 0) {
 		currentIndex.value--;
-	} else {
-		currentIndex.value = props.images.length - 1; // Loop to last image
 	}
+	// Remove looping - don't go to last image
 };
 
 const goToImage = (index: number) => {
@@ -117,10 +127,14 @@ const handleKeydown = (event: KeyboardEvent) => {
 			handleClose();
 			break;
 		case 'ArrowLeft':
-			previousImage();
+			if (showPrevButton.value) {
+				previousImage();
+			}
 			break;
 		case 'ArrowRight':
-			nextImage();
+			if (showNextButton.value) {
+				nextImage();
+			}
 			break;
 	}
 };
@@ -170,7 +184,7 @@ onUnmounted(() => {
 }
 
 .image-carousel-modal {
-	max-width: 100%;
+	width: 100%;
 	height: 100%;
 	display: flex;
 	flex-direction: column;
@@ -256,10 +270,10 @@ onUnmounted(() => {
 		top: 50%;
 		transform: translateY(-50%);
 		background: rgba(0, 0, 0, 0.7);
-		border: none;
+		border: 1px solid var(--neutral-700);
 		border-radius: 50%;
-		width: 56px;
-		height: 56px;
+		width: 48px;
+		height: 48px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -346,8 +360,8 @@ onUnmounted(() => {
 // Responsive design for carousel
 @media (max-width: $br-mobile) {
 	.image-carousel-modal {
-		width: 95vw;
-		height: 95vh;
+		width: 100%;
+		height: 100%;
 	}
 
 	.carousel-header {
@@ -399,8 +413,8 @@ onUnmounted(() => {
 
 @media (min-width: $br-mobile) and (max-width: $br-tablet) {
 	.image-carousel-modal {
-		width: 95vw;
-		height: 95vh;
+		width: 100%;
+		height: 100%;
 	}
 
 	.carousel-header {
