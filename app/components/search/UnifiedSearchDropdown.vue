@@ -16,15 +16,12 @@
 
 		<!-- Dates State -->
 		<div v-if="activeState === 'dates'" class="content-wrapper dates-wrapper" :class="{ active: activeState === 'dates' }">
-			<div class="dates-placeholder">
-				<div class="dates-icon">
-					<Icon name="icons:calendar" size="24" mode="svg" />
-				</div>
-				<div class="dates-text">
-					<h3>Select dates</h3>
-					<p>Choose your check-in and check-out dates</p>
-				</div>
-			</div>
+			<DatePicker
+				:is-visible="true"
+				:model-value="dateRange"
+				@submit="handleDateSelection"
+				@date-select="handleIndividualDateSelect"
+			/>
 		</div>
 
 		<!-- Guests State -->
@@ -41,6 +38,7 @@
 import { computed } from 'vue';
 import DestinationDropdown from './DestinationDropdown.vue';
 import GuestsDropdown from './GuestsDropdown.vue';
+import DatePicker from '~/components/ui/datepicker.vue';
 import type { PassengersType } from '~/types/search';
 
 interface Place {
@@ -66,15 +64,28 @@ interface Props {
 	showNearMe: boolean;
 	inputValue?: string;
 	passengers: PassengersType;
+	dateRange?: string;
 }
 
 const props = defineProps<Props>();
 
-defineEmits<{
+const emit = defineEmits<{
 	'select-place': [place: Place];
 	'select-near-me': [];
 	'update:passengers': [passengers: PassengersType];
+	'date-selected': [dateRange: { start: string; end: string }];
+	'individual-date-select': [selection: { type: 'checkin' | 'checkout'; date: string; isComplete: boolean }];
 }>();
+
+// Handle date selection from datepicker
+const handleDateSelection = (dateRange: { start: string; end: string }) => {
+	emit('date-selected', dateRange);
+};
+
+// Handle individual date selection from datepicker
+const handleIndividualDateSelect = (selection: { type: 'checkin' | 'checkout'; date: string; isComplete: boolean }) => {
+	emit('individual-date-select', selection);
+};
 
 // Computed class based on active state
 const dropdownClass = computed(() => ({
@@ -139,7 +150,7 @@ const dynamicStyles = computed(() => {
 	}
 
 	&::-webkit-scrollbar-thumb:hover {
-		/* background: var(--neutral-700); */
+		background: var(--neutral-500);
 	}
 
 	// Transform origins for scaling based on state
@@ -162,14 +173,10 @@ const dynamicStyles = computed(() => {
 		overflow-y: auto;
 	}
 
-		// Content wrappers - now using v-if so no absolute positioning needed
+	// Content wrappers - now using v-if so no absolute positioning needed
 	.content-wrapper {
 		width: 100%;
 		height: auto; // Changed from 100% to auto for dynamic sizing
-
-		&.active {
-			// Keep for compatibility but not needed with v-if
-		}
 	}
 
 	.destination-wrapper {
@@ -180,51 +187,14 @@ const dynamicStyles = computed(() => {
 
 	// Dates content styles
 	.dates-wrapper {
-		.dates-placeholder {
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			justify-content: center;
-			padding: 40px 20px;
-			text-align: center;
-
-			.dates-icon {
-				width: 60px;
-				height: 60px;
-				border-radius: 12px;
-				display: flex;
-				align-items: center;
-				justify-content: center;
-				background: var(--primary-100);
-				margin-bottom: 16px;
-
-				:deep(svg) {
-					color: var(--primary-600);
-				}
-			}
-
-			.dates-text {
-				h3 {
-					font-size: 18px;
-					font-weight: 600;
-					color: var(--neutral-900);
-					margin: 0 0 8px 0;
-				}
-
-				p {
-					font-size: 14px;
-					color: var(--neutral-600);
-					margin: 0;
-				}
-			}
-		}
+		// Remove padding as DatePicker has its own
+		padding: 0;
 	}
 
 	// Guests content styles
 	.guests-wrapper {
 		padding: 12px;
 		width: 100%;
-
 	}
 }
 </style>

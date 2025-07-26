@@ -21,9 +21,10 @@
 							class="day"
 							:class="{
 								selected: isSelected(day.date, index),
-								'in-range': isInRange(day.date) || isHoveredRange(day.date),
+								'in-range': (isInRange(day.date) || isHoveredRange(day.date)) && !isSelected(day.date, index) && !day.isPlaceholder,
 								'range-end': isEndDate(day.date, index),
 								disabled: isDisabled(day.date),
+								placeholder: day.isPlaceholder,
 							}"
 							@click="!isDisabled(day.date) && selectDate(day.date)"
 							@mouseover="hoveredDate = day.date"
@@ -51,7 +52,22 @@ const props = defineProps<{
 	isVisible: boolean;
 	modelValue?: string;
 }>();
-const emit = defineEmits(['update:isVisible', 'submit']);
+interface DateSelectEvent {
+	type: 'checkin' | 'checkout';
+	date: string;
+	isComplete: boolean;
+}
+
+interface DateRange {
+	start: string | null;
+	end: string | null;
+}
+
+const emit = defineEmits<{
+	'update:isVisible': [value: boolean];
+	'submit': [dateRange: DateRange];
+	'date-select': [event: DateSelectEvent];
+}>();
 
 const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -61,21 +77,20 @@ const months = ref([
 	{ currentDate: dayjs().add(1, 'month') }, // Return Calendar starts next month
 ]);
 
-// ✅ Get today's and tomorrow's dates
+// ✅ Get today's date
 const today = dayjs().format('YYYY-MM-DD');
-const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD');
 
 // ✅ Initialize selectedRange from props.modelValue if available
-const initializeSelectedRange = () => {
+const initializeSelectedRange = (): DateRange => {
 	if (props.modelValue && props.modelValue.includes('→')) {
 		const [start, end] = props.modelValue.split(' → ');
-		return { start: start.trim(), end: end.trim() };
+		return { start: start?.trim() || null, end: end?.trim() || null };
 	}
 	return { start: null, end: null };
 };
 
 // ✅ Set selectedRange with initial values from props
-const selectedRange = ref<{ start: string | null; end: string | null }>(initializeSelectedRange());
+const selectedRange = ref<DateRange>(initializeSelectedRange());
 
 // Store hovered date
 const hoveredDate = ref<string | null>(null);
@@ -83,7 +98,7 @@ const hoveredDate = ref<string | null>(null);
 // ✅ Watch for changes in props.modelValue to update selectedRange
 watch(
 	() => props.modelValue,
-	(newValue) => {
+	() => {
 		selectedRange.value = initializeSelectedRange();
 	},
 	{ immediate: true }
@@ -92,19 +107,28 @@ watch(
 // ✅ Watcher removed - now handling submit directly in selectDate function
 
 // ✅ Compute Month & Year for each calendar
-const currentMonth = (index: number) => months.value[index].currentDate.format('MMMM');
-const currentYear = (index: number) => months.value[index].currentDate.format('YYYY');
+const currentMonth = (index: number) => {
+	const month = months.value[index];
+	return month ? month.currentDate.format('MMMM') : '';
+};
+const currentYear = (index: number) => {
+	const month = months.value[index];
+	return month ? month.currentDate.format('YYYY') : '';
+};
 
 // ✅ Check if a date is disabled (before today)
 const isDisabled = (date: string) => dayjs(date).isBefore(today, 'day');
 
-// ✅ Check if a date is today
-const isToday = (date: string) => date === today && date !== selectedRange.value.start && date !== selectedRange.value.end;
 
 // ✅ Check if a date is within the selected range
 const isInRange = (date: string) => {
 	if (selectedRange.value.start && selectedRange.value.end) {
-		return dayjs(date).isAfter(selectedRange.value.start) && dayjs(date).isBefore(selectedRange.value.end);
+		const current = dayjs(date);
+		const start = dayjs(selectedRange.value.start);
+		const end = dayjs(selectedRange.value.end);
+		
+		// Include dates between start and end (exclusive of start and end dates themselves)
+		return current.isAfter(start, 'day') && current.isBefore(end, 'day');
 	}
 	return false;
 };
@@ -116,28 +140,38 @@ const isHoveredRange = (date: string) => {
 		const hover = dayjs(hoveredDate.value);
 		const current = dayjs(date);
 
-		// ✅ Include the hovered date in the range styling
-		return (current.isAfter(start) && current.isBefore(hover)) || current.isSame(hover, 'day');
+		// Ensure proper ordering (start should be before hover)
+		const actualStart = start.isBefore(hover) ? start : hover;
+		const actualEnd = start.isBefore(hover) ? hover : start;
+
+		// Include dates between start and hover (exclusive of start and end)
+		return current.isAfter(actualStart, 'day') && current.isBefore(actualEnd, 'day');
 	}
 	return false;
 };
 
 // ✅ Ensure end date appears only in the correct month
 const isEndDate = (date: string, index: number) => {
-	return selectedRange.value.end === date && dayjs(date).month() === months.value[index].currentDate.month();
+	const month = months.value[index];
+	return selectedRange.value.end === date && month && dayjs(date).month() === month.currentDate.month();
 };
 
-// ✅ Add hover effect for end selected date
-const isHoveringEndDate = computed(() => {
-	return hoveredDate.value === selectedRange.value.end;
-});
+
+interface CalendarDay {
+	text: string | number;
+	date: string;
+	isPlaceholder?: boolean;
+}
 
 // ✅ Generate Days for Each Month
-const generateDays = (index: number) => {
-	const startOfMonth = months.value[index].currentDate.startOf('month');
-	const endOfMonth = months.value[index].currentDate.endOf('month');
+const generateDays = (index: number): CalendarDay[] => {
+	const month = months.value[index];
+	if (!month) return [];
+	
+	const startOfMonth = month.currentDate.startOf('month');
+	const endOfMonth = month.currentDate.endOf('month');
 
-	let dayArray = [];
+	const dayArray: CalendarDay[] = [];
 	let date = startOfMonth;
 
 	// ✅ Add empty slots to align the first day with its correct weekday
@@ -160,14 +194,22 @@ const generateDays = (index: number) => {
 // ✅ Month Navigation
 const prevMonth = () => {
 	// ✅ Move both calendars backward together
-	months.value[0].currentDate = months.value[0].currentDate.subtract(1, 'month');
-	months.value[1].currentDate = months.value[0].currentDate.add(1, 'month'); // Keep right calendar one month ahead
+	const firstMonth = months.value[0];
+	const secondMonth = months.value[1];
+	if (firstMonth && secondMonth) {
+		firstMonth.currentDate = firstMonth.currentDate.subtract(1, 'month');
+		secondMonth.currentDate = firstMonth.currentDate.add(1, 'month'); // Keep right calendar one month ahead
+	}
 };
 
 const nextMonth = () => {
 	// ✅ Move both calendars forward together
-	months.value[0].currentDate = months.value[0].currentDate.add(1, 'month');
-	months.value[1].currentDate = months.value[0].currentDate.add(1, 'month'); // Keep right calendar one month ahead
+	const firstMonth = months.value[0];
+	const secondMonth = months.value[1];
+	if (firstMonth && secondMonth) {
+		firstMonth.currentDate = firstMonth.currentDate.add(1, 'month');
+		secondMonth.currentDate = firstMonth.currentDate.add(1, 'month'); // Keep right calendar one month ahead
+	}
 };
 
 // ✅ Select Dates (Handles both departure & return)
@@ -180,12 +222,29 @@ const selectDate = (date: string) => {
 			start: date,
 			end: null, // ✅ Do not auto-select next day immediately
 		};
+		
+		// Emit individual date selection for check-in
+		emit('date-select', { 
+			type: 'checkin', 
+			date: date,
+			isComplete: false 
+		});
+		
 	} else if (selectedRange.value.start === date && !selectedRange.value.end) {
 		// ✅ If clicking the same start date twice, set end date to next day
-		selectedRange.value.end = clickedDate.add(1, 'day').format('YYYY-MM-DD');
-		// ✅ Emit submit event immediately when both dates are selected
+		const nextDay = clickedDate.add(1, 'day').format('YYYY-MM-DD');
+		selectedRange.value.end = nextDay;
+		
+		// Emit individual date selection for check-out
+		emit('date-select', { 
+			type: 'checkout', 
+			date: nextDay,
+			isComplete: true 
+		});
+		
+		// ✅ Emit submit event but don't close dropdown
 		emit('submit', selectedRange.value);
-		emit('update:isVisible', false);
+		// Remove auto-close: emit('update:isVisible', false);
 	} else {
 		// ✅ If selecting an end date, update it normally
 		if (clickedDate.isAfter(selectedRange.value.start)) {
@@ -195,17 +254,19 @@ const selectDate = (date: string) => {
 			selectedRange.value = { start: date, end: selectedRange.value.start };
 		}
 
-		// ✅ Emit the submit event immediately when both dates are selected
+		// Emit individual date selection for check-out
+		emit('date-select', { 
+			type: 'checkout', 
+			date: selectedRange.value.end || date,
+			isComplete: true 
+		});
+
+		// ✅ Emit the submit event but don't close dropdown
 		emit('submit', selectedRange.value);
-		emit('update:isVisible', false);
+		// Remove auto-close: emit('update:isVisible', false);
 	}
 };
 
-// ✅ Submit Function
-const handleSubmit = () => {
-	console.log('Submitting form with range:', selectedRange.value);
-	// You can emit an event or submit the form data here
-};
 
 // ✅ Ensure selected dates only appear in the correct calendar
 const isSelected = (date: string, index: number) => {
@@ -215,16 +276,12 @@ const isSelected = (date: string, index: number) => {
 	const isEnd = date === selectedRange.value.end;
 
 	// ✅ Only allow selection styling in the active month
-	const isInCurrentMonth = dayjs(date).month() === months.value[index].currentDate.month();
+	const month = months.value[index];
+	const isInCurrentMonth = month && dayjs(date).month() === month.currentDate.month();
 
 	return (isStart || isEnd) && isInCurrentMonth;
 };
 
-// ✅ Mock Pricing Data
-const pricing = ref({
-	'2025-06-01': '10826',
-	'2025-06-15': '14945',
-});
 
 // ✅ Handle "Apply" button click
 const applySelection = () => {
@@ -255,51 +312,30 @@ const handleKeyPress = (event: KeyboardEvent) => {
 
 .multi-calendar {
 	padding: 12px;
-	/* display: flex;
-	flex-direction: column;
-	gap: 12px;
-
-	position: absolute;
-	overflow: hidden;
-	top: 80px;
-	left: -6px;
-	z-index: 100;
-	padding: 12px;
-
-	background: rgba(255, 255, 255, 0.7);
-	backdrop-filter: blur(18px);
-	border-radius: 0px 16px 16px 16px;
-
-	box-shadow:
-		0px 65px 45px 0px rgba(0, 0, 0, 0.02),
-		0px 27.155px 18.8px 0px rgba(0, 0, 0, 0.02),
-		0px 14.519px 10.051px 0px rgba(0, 0, 0, 0.03),
-		0px 8.139px 5.635px 0px rgba(0, 0, 0, 0.04),
-		0px 4.323px 2.993px 0px rgba(0, 0, 0, 0.04),
-		0px 1.799px 1.245px 0px rgba(0, 0, 0, 0.06); */
 }
 
 .calendars {
 	display: flex;
 	gap: 12px;
+	flex: 1;
 }
 
 .calendar {
-	width: 350px;
-	padding: 10px;
+	flex: 1;	
+	padding: 16px 8px;
 	border-radius: 12px;
-	background: white;
-	/* box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); */
+	background: transparent;
 }
 .header {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	font-weight: bold;
-	padding: 10px;
+	font-weight: 600;
+	font-size: 16px;
+	color: var(--neutral-900);
+	padding: 8px 4px 16px;
 
 	.nav-arrow {
-		/* border: 1px solid red; */
 		cursor: pointer;
 		width: 32px;
 		height: 32px;
@@ -307,29 +343,20 @@ const handleKeyPress = (event: KeyboardEvent) => {
 		align-items: center;
 		justify-content: center;
 		border-radius: 8px;
+		transition: all 0.2s ease;
+		font-size: 18px;
+		color: var(--neutral-600);
 
 		&:hover {
-			background-color: var(--neutral-200);
+			background-color: var(--neutral-100);
+			color: var(--neutral-900);
 		}
 	}
 }
 .days-grid {
 	display: grid;
 	grid-template-columns: repeat(7, 1fr);
-	gap: 5px;
-}
-.day {
-	position: relative;
-	padding: 10px;
-	text-align: center;
-	cursor: pointer;
-	border-radius: 8px;
-	width: 44px;
-	height: 44px;
-}
-
-.in-range {
-	background: lightgray;
+	gap: 0;
 }
 .price {
 	position: absolute;
@@ -339,7 +366,7 @@ const handleKeyPress = (event: KeyboardEvent) => {
 }
 
 .disabled {
-	color: gray;
+	color: var(--neutral-400);
 	pointer-events: none;
 	opacity: 0.5;
 }
@@ -347,66 +374,73 @@ const handleKeyPress = (event: KeyboardEvent) => {
 .today {
 	background-color: rgba(3, 143, 163, 0.2); /* Highlight today's date */
 	color: black;
-	/* font-weight: bold; */
-	border-radius: 8px;
+	border-radius: 50%;
 }
 
 .selected.today {
-	background-color: black; /* Remove highlight when selected */
-	color: white;
+	background-color: var(--neutral-900) !important;
+	color: white !important;
+	
+	span {
+		color: white !important;
+	}
 }
 
 .selected {
-	background: black;
-	color: white;
+	background: var(--neutral-900) !important;
+	color: white !important;
 	position: relative;
 	z-index: 10;
-	/* border-radius: 50% !important; */
+	border-radius: 50%;
+	
+	span {
+		color: white !important;
+	}
 }
 
 .in-range {
-	background-color: lightgray; /* Light highlight */
+	background-color: var(--primary-100) !important;
+	color: var(--primary-700) !important;
 	transition: all 0.3s ease-out;
-	border-radius: 0 !important;
+	border-radius: 0;
 	z-index: 1;
-	width: 100%;
-	height: 100%;
-	border-radius: 8px !important;
-	/*
-	&::before {
-		content: '';
-		position: absolute;
-		top: 0;
-		left: 50%;
-		height: 100%;
-		width: 100%;
-		z-index: -1;
-		background-color: rgb(255, 37, 175);
+	position: relative;
+	
+	&:hover {
+		background-color: var(--primary-200) !important;
 	}
-
-	&:first-child {
-		height: 100%;
-		width: 100%;
-		z-index: -1;
-		background-color: rgb(0, 255, 47);
-	} */
 }
 
 .range-end {
-	background-color: black !important; /* Highlight end date */
-	color: white;
-	border-radius: 8px;
+	background-color: var(--neutral-900) !important;
+	color: white !important;
+	border-radius: 50%;
 	transition: all 0.3s ease-out;
 	position: relative;
 	z-index: 10;
+	
+	span {
+		color: white !important;
+	}
 }
 
-/* ✅ New: Hover effect for the selected end date */
-.range-end:hover,
-.in-range:hover {
-	background-color: black !important; /* Darker hover effect */
-	transition: 0.2s ease-in-out;
-	color: white;
+/* Remove hover effects from selected dates - they should remain static */
+.selected:hover {
+	background: var(--neutral-900) !important;
+	color: white !important;
+	
+	span {
+		color: white !important;
+	}
+}
+
+.range-end:hover {
+	background-color: var(--neutral-900) !important;
+	color: white !important;
+	
+	span {
+		color: white !important;
+	}
 }
 
 .footer {
@@ -440,28 +474,55 @@ const handleKeyPress = (event: KeyboardEvent) => {
 .weekdays {
 	display: grid;
 	grid-template-columns: repeat(7, 1fr);
-	padding: 5px 0;
+	padding: 0 0 12px;
 	text-align: center;
-	font-size: 14px;
-	color: #666;
-}
-
-.days-grid {
-	display: grid;
-	grid-template-columns: repeat(7, 1fr);
-	gap: 5px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--neutral-600);
+	
+	span {
+		padding: 8px 4px;
+		height: 48px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
 }
 
 .day {
 	position: relative;
-	padding: 10px;
+	padding: 0;
 	text-align: center;
 	cursor: pointer;
-	border-radius: 8px;
+	border-radius: 50%;
+	width: 48px;
+	height: 48px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 16px;
+	font-weight: 500;
+	color: var(--neutral-900);
+	transition: all 0.2s ease;
+	margin: 2px auto;
+	
+	&:hover:not(.disabled):not(.selected):not(.range-end) {
+		background-color: var(--neutral-100);
+	}
+	
+	span {
+		position: relative;
+		z-index: 2;
+	}
 }
 
 /* ✅ Ensure Placeholder Days Don't Show Text */
 .day:empty {
 	visibility: hidden;
+}
+
+.placeholder {
+	visibility: hidden;
+	pointer-events: none;
 }
 </style>

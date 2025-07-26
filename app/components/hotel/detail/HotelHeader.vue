@@ -98,28 +98,21 @@ const openImageCarousel = (index: number) => {
 	flex-direction: column;
 	gap: 32px;
 	padding: 0;
-	margin-bottom: 40px;
 	max-width: 1000px;
-	margin: 0 auto;
-	margin-bottom: 48px;
+	margin: 0 auto 48px auto;
 
 	.hotel-images {
 		display: grid;
 		grid-template-columns: 2fr 1fr 1fr;
-		grid-template-rows: 200px 300px;
+		grid-template-rows: 250px 250px;
 		gap: 8px;
 		width: 100%;
-		/* max-height: 400px; */
 
 		.main-image {
 			grid-row: 1 / 3;
 			grid-column: 1 / 2;
 			cursor: pointer;
 			transition: transform 0.3s ease;
-
-			&:hover {
-				transform: scale(1.02);
-			}
 
 			.image-container {
 				position: relative;
@@ -135,21 +128,20 @@ const openImageCarousel = (index: number) => {
 					object-fit: cover;
 					transition: all 0.3s ease;
 					display: block;
+
+					&:hover {
+						transform: scale(1.05);
+					}
 				}
 			}
 		}
 
 		.image-grid {
 			display: contents;
-
 			.grid-image {
 				position: relative;
 				cursor: pointer;
 				transition: transform 0.3s ease;
-
-				&:hover {
-					transform: scale(1.02);
-				}
 
 				.image-container {
 					position: relative;
@@ -158,13 +150,16 @@ const openImageCarousel = (index: number) => {
 					overflow: hidden;
 					border-radius: 8px;
 					background: var(--neutral-200);
-
 					img {
 						width: 100%;
 						height: 100%;
 						object-fit: cover;
 						transition: all 0.3s ease;
 						display: block;
+
+						&:hover {
+							transform: scale(1.05);
+						}
 					}
 				}
 
@@ -260,7 +255,6 @@ const openImageCarousel = (index: number) => {
 			}
 
 			.review-text {
-
 				.rating-text {
 					font-size: 14px;
 					font-weight: 600;
@@ -283,7 +277,7 @@ const openImageCarousel = (index: number) => {
 }
 
 // Mobile styles
-@media (max-width: 768px) {
+@media (max-width: #{$br-tablet - 1px}) {
 	.hotel-header {
 		gap: 20px;
 		margin-bottom: 24px;
@@ -342,7 +336,7 @@ const openImageCarousel = (index: number) => {
 }
 
 // Tablet styles
-@media (min-width: 769px) and (max-width: 1024px) {
+@media (min-width: $br-tablet) and (max-width: #{$br-desktop - 1px}) {
 	.hotel-header {
 		.hotel-images {
 			grid-template-columns: 2fr 1fr;

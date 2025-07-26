@@ -69,12 +69,28 @@
 			</div>
 		</div>
 
-		<!-- Placeholder content during typing transition to prevent flickering -->
-		<div v-else-if="inputValue?.trim() && !searchQuery" class="places-typing">
-			<div class="places-loading">
-				<Icon name="icons:clock" size="16" mode="svg" />
-				Searching places...
+		<!-- Show popular destinations when input has value but no active search -->
+		<div v-else-if="inputValue?.trim() && !searchQuery" class="popular-destinations">
+			<div class="section-header">
+				<p>Popular destinations</p>
 			</div>
+			<ul class="places-list">
+				<li
+					v-for="(destination, index) in popularDestinations"
+					:key="destination.placeId"
+					:class="{ 'is-selected': index === selectedIndex }"
+					@click="$emit('select-place', destination)"
+					class="place-item"
+				>
+					<div class="place-icon">
+						<Icon name="icons:location" size="18" mode="svg" />
+					</div>
+					<div class="place-info">
+						<span class="place-name">{{ destination.displayName }}</span>
+						<div class="place-address">{{ destination.formattedAddress }}</div>
+					</div>
+				</li>
+			</ul>
 		</div>
 	</div>
 </template>
@@ -110,40 +126,37 @@ defineEmits<{
 // Popular destinations data
 const popularDestinations: Place[] = [
 	{
-		placeId: 'marrakech-morocco',
-		displayName: 'Marrakech',
-		formattedAddress: 'Marrakech, Marrakech-Safi, Morocco'
+		placeId: 'ChIJdcWwntDurw0R5589e1uB9cM',
+		displayName: 'Marrakesh',
+		formattedAddress: 'Morocco'
 	},
 	{
-		placeId: 'tangier-morocco',
-		displayName: 'Tangier',
-		formattedAddress: 'Tanger-Tetouan-Al Hoceima, Morocco'
+		placeId: 'ChIJ51cu8IcbXWARiRtXIothAS4',
+		displayName: 'Tokyo',
+		formattedAddress: 'Japan'
 	},
 	{
-		placeId: 'agadir-morocco',
-		displayName: 'Agadir',
-		formattedAddress: 'Souss-Massa, Morocco'
+		placeId: 'ChIJdd4hrwug2EcRmSrV3Vo6llI',
+		displayName: 'London',
+		formattedAddress: 'United Kingdom'
 	},
 	{
-		placeId: 'marrakech-morocco',
+		placeId: 'ChIJD7fiBh9u5kcRYJSMaMOCCwQ',
 		displayName: 'Paris',
-		formattedAddress: 'Marrakech, Marrakech-Safi, Morocco'
+		formattedAddress: 'France'
 	},
 	{
-		placeId: 'tangier-morocco',
-		displayName: 'Tangier',
-		formattedAddress: 'Marrakech, Marrakech-Safi, Morocco'
+		placeId: 'ChIJRcbZaklDXz4RYlEphFBu5r0',
+		displayName: 'Dubai',
+		formattedAddress: 'United Arab Emirates'
 	},
 	{
-		placeId: 'marrakech-morocco',
-		displayName: 'Agadir',
-		formattedAddress: 'Marrakech, Marrakech-Safi, Morocco'
+		placeId: 'ChIJP3Sa8ziYEmsRUKgyFmh9AQM',
+		displayName: 'Sydney',
+		formattedAddress: 'Australia'
 	},
-	{
-		placeId: 'marrakech-morocco',
-		displayName: 'Paris',
-		formattedAddress: 'Marrakech, Marrakech-Safi, Morocco'
-	}
+	
+	
 ];
 </script>
 

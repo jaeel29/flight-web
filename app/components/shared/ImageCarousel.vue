@@ -161,7 +161,7 @@ onUnmounted(() => {
 	left: 0;
 	right: 0;
 	bottom: 0;
-	background: rgba(0, 0, 0, 0.9);
+	background: rgba(0, 0, 0, 0.95);
 	z-index: 9999;
 	display: flex;
 	align-items: center;
@@ -242,6 +242,7 @@ onUnmounted(() => {
 	justify-content: center;
 	position: relative;
 	overflow: hidden;
+	padding: 24px;
 
 	.carousel-image {
 		max-width: 100%;
@@ -292,6 +293,7 @@ onUnmounted(() => {
 	overflow-x: auto;
 	scrollbar-width: thin;
 	scrollbar-color: transparent transparent;
+	display: none;
 
 	&::-webkit-scrollbar {
 		height: 4px;
@@ -342,7 +344,60 @@ onUnmounted(() => {
 }
 
 // Responsive design for carousel
-@media (max-width: 768px) {
+@media (max-width: $br-mobile) {
+	.image-carousel-modal {
+		width: 95vw;
+		height: 95vh;
+	}
+
+	.carousel-header {
+		padding: 8px 12px;
+
+		.close-button,
+		.action-button {
+			width: 32px;
+			height: 32px;
+		}
+
+		.image-counter {
+			font-size: 12px;
+			padding: 4px 8px;
+		}
+
+		.carousel-actions {
+			gap: 4px;
+		}
+	}
+
+	.carousel-main-image {
+		padding: 12px;
+
+		.nav-button {
+			width: 36px;
+			height: 36px;
+
+			&.nav-button-left {
+				left: 8px;
+			}
+
+			&.nav-button-right {
+				right: 8px;
+			}
+		}
+	}
+
+	.carousel-thumbnails {
+		padding: 8px 12px;
+		gap: 4px;
+
+		.thumbnail {
+			width: 50px;
+			height: 38px;
+		}
+	}
+}
+
+@media (min-width: $br-mobile) and (max-width: $br-tablet) {
 	.image-carousel-modal {
 		width: 95vw;
 		height: 95vh;
@@ -364,6 +419,8 @@ onUnmounted(() => {
 	}
 
 	.carousel-main-image {
+		padding: 16px;
+
 		.nav-button {
 			width: 44px;
 			height: 44px;
@@ -386,6 +443,12 @@ onUnmounted(() => {
 			width: 60px;
 			height: 45px;
 		}
+	}
+}
+
+@media (min-width: $br-tablet) and (max-width: $br-desktop) {
+	.carousel-thumbnails {
+		display: flex;
 	}
 }
 </style>

@@ -12,13 +12,16 @@
 							</NuxtLink>
 
 							<div class="header-ctas">
-								<!-- Show user info and logout when authenticated -->
+								<!-- Show user info and dropdown when authenticated -->
 								<div v-if="user" class="user-menu">
-									<span class="user-name">{{ user.user_metadata?.firstName || user.email }}</span>
-									<button @click="handleLogout" class="logout-btn">
-										<Icon name="lucide:log-out" size="16" mode="svg" />
-										Logout
+									<button @click="toggleUserDropdown" class="user-button">
+										<span class="user-name">{{ user.user_metadata?.firstName || user.email }}</span>
+										<Icon name="lucide:chevron-down" size="16" mode="svg" />
 									</button>
+									<UserDropdown 
+										:is-open="userDropdownOpen" 
+										@close="closeUserDropdown" 
+									/>
 								</div>
 								<!-- Show login button when not authenticated -->
 								<button v-else @click="navigateTo('/login')" class="sign-in-btn">
@@ -87,12 +90,12 @@
 							<div
 								ref="checkinInput"
 								class="date-display"
-								:class="{ placeholder: !searchParams.checkin || searchParams.checkin === 'Check-in' }"
+								:class="{ placeholder: !searchParams.checkin }"
 								tabindex="0"
 								@focus="handleCheckinFocus"
 								@blur="handleInputBlur"
 							>
-								{{ searchParams.checkin || 'Check-in' }}
+								{{ formattedCheckinDate }}
 							</div>
 						</div>
 
@@ -103,12 +106,12 @@
 							<div
 								ref="checkoutInput"
 								class="date-display"
-								:class="{ placeholder: !searchParams.checkout || searchParams.checkout === 'Check-out' }"
+								:class="{ placeholder: !searchParams.checkout }"
 								tabindex="0"
 								@focus="handleCheckoutFocus"
 								@blur="handleInputBlur"
 							>
-								{{ searchParams.checkout || 'Check-out' }}
+								{{ formattedCheckoutDate }}
 							</div>
 						</div>
 
@@ -154,9 +157,12 @@
 								:show-near-me="!searchParams.cityName?.trim()"
 								:input-value="searchParams.cityName"
 								:passengers="passengers"
+								:date-range="dateRange"
 								@select-place="selectPlace"
 								@select-near-me="selectNearMe"
 								@update:passengers="updatePassengers"
+								@date-selected="handleDateSelection"
+								@individual-date-select="handleIndividualDateSelect"
 							/>
 						</div>
 					</div>
@@ -216,6 +222,7 @@ import type { PassengersType } from '~/types/search';
 import RecentSearchCard from '~/components/search/RecentSearchCard.vue';
 import PopularDestinationCard from '~/components/shared/PopularDestinationCard.vue';
 import UnifiedSearchDropdown from '~/components/search/UnifiedSearchDropdown.vue';
+import UserDropdown from '~/components/shared/UserDropdown.vue';
 import { usePlaces } from '~/composables/liteapi/data/places/usePlaces';
 
 // Define HotelSearchParams interface inline
@@ -240,6 +247,9 @@ const isLoading = ref(false);
 const error = ref('');
 const imageLoaded = ref(false); // Start as false to show skeleton initially
 const imageError = ref(false);
+
+// User dropdown state
+const userDropdownOpen = ref(false);
 
 // Places dropdown state
 const placesSearchQuery = ref('');
@@ -280,6 +290,29 @@ const { width: windowWidth, height: windowHeight } = useWindowSize();
 // Check if we're in vertical layout mode (mobile/tablet-sm) - reactive computed
 const isVerticalLayout = computed(() => {
 	return windowWidth.value <= 576; // $br-tablet-sm value
+});
+
+// Format dates for display
+const formatDateForDisplay = (dateString: string) => {
+	if (!dateString) return '';
+	try {
+		const date = new Date(dateString);
+		return date.toLocaleDateString('en-US', { 
+			month: 'short', 
+			day: 'numeric'
+		});
+	} catch {
+		return dateString;
+	}
+};
+
+// Computed properties for formatted dates
+const formattedCheckinDate = computed(() => {
+	return searchParams.checkin ? formatDateForDisplay(searchParams.checkin) : 'Check-in';
+});
+
+const formattedCheckoutDate = computed(() => {
+	return searchParams.checkout ? formatDateForDisplay(searchParams.checkout) : 'Check-out';
 });
 
 // Template refs for input elements
@@ -365,8 +398,8 @@ watch([windowWidth, windowHeight], handleWindowResize);
 // Search parameters
 const searchParams = reactive<HotelSearchParams>({
 	cityName: '',
-	checkin: '14 Jul',
-	checkout: '16 Aug',
+	checkin: '',
+	checkout: '',
 	adults: 2,
 });
 
@@ -479,9 +512,12 @@ const setDefaultDates = () => {
 	const tomorrow = new Date(today);
 	tomorrow.setDate(tomorrow.getDate() + 1);
 
-	const checkinDate = today.toISOString().split('T')[0];
-	const checkoutDate = tomorrow.toISOString().split('T')[0];
+	const checkinDate = today.toISOString().split('T')[0] || '';
+	const checkoutDate = tomorrow.toISOString().split('T')[0] || '';
 
+	// Update both searchParams and dateRange
+	searchParams.checkin = checkinDate;
+	searchParams.checkout = checkoutDate;
 	dateRange.value = `${checkinDate} → ${checkoutDate}`;
 };
 
@@ -492,33 +528,9 @@ const handleSearch = async () => {
 	console.log('📅 Frontend: dateRange:', dateRange.value);
 	console.log('👥 Frontend: passengers:', JSON.stringify(passengers.value, null, 2));
 
-	const queryTest = {
-		placeID: 'ChIJdd4hrwug2EcRmSrV3Vo6llI',
-		destination: 'London',
-		checkin: '2026-07-23',
-		checkout: '2026-07-25',
-		adults: '2',
-		children: '0',
-	};
-
-	// Use navigateTo with replace: true to avoid caching issues
-	await navigateTo(
-		{
-			path: '/hotel/search',
-			query: queryTest,
-		},
-		{ replace: false }
-	);
-
 	if (!searchParams.cityName || searchParams.cityName.trim() === '') {
 		error.value = 'Please enter a city name';
 		console.log('❌ Frontend: No city name provided');
-		return;
-	}
-
-	if (!dateRange.value || dateRange.value.trim() === '') {
-		error.value = 'Please select check-in and check-out dates';
-		console.log('❌ Frontend: No dates provided');
 		return;
 	}
 
@@ -526,18 +538,39 @@ const handleSearch = async () => {
 	let checkin = '';
 	let checkout = '';
 
-	try {
-		// Handle both formats: "YYYY-MM-DD → YYYY-MM-DD" and "YYYY-MM-DD to YYYY-MM-DD"
-		if (dateRange.value.includes(' → ')) {
-			const dates = dateRange.value.split(' → ');
-			checkin = dates[0]?.trim() || '';
-			checkout = dates[1]?.trim() || '';
-		} else if (dateRange.value.includes(' to ')) {
-			const dates = dateRange.value.split(' to ');
-			checkin = dates[0]?.trim() || '';
-			checkout = dates[1]?.trim() || '';
-		} else {
-			// Fallback: use today and tomorrow if parsing fails
+	if (!dateRange.value || dateRange.value.trim() === '') {
+		// Use default dates if no dates selected
+		const today = new Date();
+		const tomorrow = new Date(today);
+		tomorrow.setDate(tomorrow.getDate() + 1);
+
+		checkin = today.toISOString().split('T')[0] || '';
+		checkout = tomorrow.toISOString().split('T')[0] || '';
+		console.log('⚠️ Frontend: No dates provided, using default dates');
+	} else {
+		try {
+			// Handle both formats: "YYYY-MM-DD → YYYY-MM-DD" and "YYYY-MM-DD to YYYY-MM-DD"
+			if (dateRange.value.includes(' → ')) {
+				const dates = dateRange.value.split(' → ');
+				checkin = dates[0]?.trim() || '';
+				checkout = dates[1]?.trim() || '';
+			} else if (dateRange.value.includes(' to ')) {
+				const dates = dateRange.value.split(' to ');
+				checkin = dates[0]?.trim() || '';
+				checkout = dates[1]?.trim() || '';
+			} else {
+				// Fallback: use today and tomorrow if parsing fails
+				const today = new Date();
+				const tomorrow = new Date(today);
+				tomorrow.setDate(tomorrow.getDate() + 1);
+
+				checkin = today.toISOString().split('T')[0] || '';
+				checkout = tomorrow.toISOString().split('T')[0] || '';
+
+				console.log('⚠️ Frontend: Could not parse date range, using default dates');
+			}
+		} catch (err) {
+			// Fallback dates
 			const today = new Date();
 			const tomorrow = new Date(today);
 			tomorrow.setDate(tomorrow.getDate() + 1);
@@ -545,18 +578,8 @@ const handleSearch = async () => {
 			checkin = today.toISOString().split('T')[0] || '';
 			checkout = tomorrow.toISOString().split('T')[0] || '';
 
-			console.log('⚠️ Frontend: Could not parse date range, using default dates');
+			console.log('⚠️ Frontend: Date parsing failed, using default dates');
 		}
-	} catch (err) {
-		// Fallback dates
-		const today = new Date();
-		const tomorrow = new Date(today);
-		tomorrow.setDate(tomorrow.getDate() + 1);
-
-		checkin = today.toISOString().split('T')[0] || '';
-		checkout = tomorrow.toISOString().split('T')[0] || '';
-
-		console.log('⚠️ Frontend: Date parsing failed, using default dates');
 	}
 
 	console.log('📅 Frontend: Parsed dates - checkin:', checkin, 'checkout:', checkout);
@@ -566,41 +589,28 @@ const handleSearch = async () => {
 	searchParams.checkout = checkout;
 	searchParams.adults = passengers.value.adults || 2;
 
-	// Prepare occupancy data
-	const occupancy = {
-		adults: passengers.value.adults || 2,
-		children: passengers.value.children?.length || 0,
-	};
-
-	// Prepare search parameters for the new API
-	const searchData = {
-		placeID: selectedPlaceId.value,
-		destination: searchParams.cityName,
-		checkin,
-		checkout,
-		occupancy,
-	};
-
-	console.log('✅ Frontend: Search data prepared:', JSON.stringify(searchData, null, 2));
+	console.log('✅ Frontend: Search data prepared with real form values');
 	isLoading.value = true;
 	error.value = '';
 
 	try {
-		console.log('🔍 Frontend: Redirecting to search page with params:', searchData);
+		console.log('🔍 Frontend: Redirecting to search page with real search params');
 
-		// Redirect to search page with query parameters - add timestamp to prevent caching
+		// Redirect to search page with query parameters from actual form data
 		const query = {
-			placeID: selectedPlaceId.value,
+			placeID: selectedPlaceId.value || '',
 			destination: searchParams.cityName,
-			checkin: searchParams.checkin,
-			checkout: searchParams.checkout,
+			checkin: checkin,
+			checkout: checkout,
 			adults: (passengers.value.adults || 2).toString(),
 			children: (passengers.value.children?.length || 0).toString(),
 			// Add timestamp to force fresh navigation and prevent caching issues
 			t: Date.now().toString(),
 		};
 
-		// Use navigateTo with replace: true to avoid caching issues
+		console.log('📋 Frontend: Final query params:', JSON.stringify(query, null, 2));
+
+		// Use navigateTo to redirect to search page
 		await navigateTo(
 			{
 				path: '/hotel/search',
@@ -699,8 +709,23 @@ const selectPlace = (place: any) => {
 	placesSearchQuery.value = '';
 	selectedPlaceIndex.value = -1;
 
-	// Close dropdowns immediately
-	unifiedDropdown.show = false;
+	// --- Immediate animation improvement start ---
+	// Move focus directly to checkin and animate moving background
+	focusedInput.value = 'checkin';
+	nextTick(() => {
+		if (!isVerticalLayout.value) {
+			updateMovingBackground();
+		}
+		// After the animation, show the dates dropdown
+		setTimeout(() => {
+			unifiedDropdown.activeState = 'dates';
+			unifiedDropdown.show = true;
+			calculateUnifiedDropdownPosition();
+		}, 300); // Wait for moving background transition
+	});
+	// --- Immediate animation improvement end ---
+
+	// Close old dropdowns
 	dropdowns.places = false;
 	isInputFocused.value = false;
 };
@@ -715,8 +740,26 @@ const selectNearMe = () => {
 	placesSearchQuery.value = '';
 	selectedPlaceIndex.value = -1;
 
-	// Close dropdowns immediately
-	unifiedDropdown.show = false;
+	// Automatically switch to datepicker after selecting "Near me"
+	setTimeout(() => {
+		focusedInput.value = 'checkin';
+		
+		// Use nextTick to ensure DOM updates before moving background
+		nextTick(() => {
+			if (!isVerticalLayout.value) {
+				updateMovingBackground();
+			}
+			
+			// Wait for moving background animation to complete before switching dropdown
+			setTimeout(() => {
+				unifiedDropdown.activeState = 'dates';
+				unifiedDropdown.show = true;
+				calculateUnifiedDropdownPosition();
+			}, 300); // Wait for moving background transition (0.3s)
+		});
+	}, 50); // Small delay to ensure smooth transition
+
+	// Close old dropdowns
 	dropdowns.places = false;
 	isInputFocused.value = false;
 };
@@ -798,6 +841,12 @@ const handleDestinationFocus = () => {
 	unifiedDropdown.activeState = 'destination';
 	unifiedDropdown.show = true;
 	calculateUnifiedDropdownPosition();
+	
+	// Trigger search if there's existing text in the input
+	if (searchParams.cityName?.trim()) {
+		placesSearchQuery.value = searchParams.cityName;
+		selectedPlaceIndex.value = -1;
+	}
 };
 
 const handleCheckinFocus = () => {
@@ -979,6 +1028,15 @@ const handleLogout = async () => {
 	await signOut();
 };
 
+// User dropdown functions
+const toggleUserDropdown = () => {
+	userDropdownOpen.value = !userDropdownOpen.value;
+};
+
+const closeUserDropdown = () => {
+	userDropdownOpen.value = false;
+};
+
 // Handle datepicker events
 const handleDatepickerSubmit = (selectedRange: { start: string; end: string }) => {
 	console.log('Datepicker submitted:', selectedRange);
@@ -999,6 +1057,56 @@ const handlePassengersUpdate = (updatedPassengers: PassengersType) => {
 const updatePassengers = (updatedPassengers: PassengersType) => {
 	passengers.value = updatedPassengers;
 	updateGuestsDisplay();
+};
+
+// Handle date selection from UnifiedSearchDropdown
+const handleDateSelection = (selectedDates: { start: string; end: string }) => {
+	console.log('Date selection received:', selectedDates);
+	searchParams.checkin = selectedDates.start;
+	searchParams.checkout = selectedDates.end;
+	dateRange.value = `${selectedDates.start} → ${selectedDates.end}`;
+	
+	// Don't close the dropdown automatically - let user close it manually
+	// Keep the dropdown open for potential date changes
+};
+
+// Handle individual date selection for immediate feedback
+const handleIndividualDateSelect = (selection: { type: 'checkin' | 'checkout'; date: string; isComplete: boolean }) => {
+	console.log('Individual date selection:', selection);
+	
+	if (selection.type === 'checkin') {
+		// Update check-in date immediately
+		searchParams.checkin = selection.date;
+		
+		// If not complete (just first date selected), switch focus to checkout
+		if (!selection.isComplete) {
+			// Update focus to checkout with a small delay to ensure smooth transition
+			nextTick(() => {
+				focusedInput.value = 'checkout';
+				if (!isVerticalLayout.value) {
+					updateMovingBackground();
+				}
+			});
+		}
+	} else if (selection.type === 'checkout') {
+		// Update check-out date immediately
+		searchParams.checkout = selection.date;
+		
+		// Update dateRange for consistency
+		if (searchParams.checkin && searchParams.checkout) {
+			dateRange.value = `${searchParams.checkin} → ${searchParams.checkout}`;
+		}
+		
+		// Keep focus on checkout and keep dropdown open as requested
+		nextTick(() => {
+			focusedInput.value = 'checkout';
+			if (!isVerticalLayout.value) {
+				updateMovingBackground();
+			}
+			// Keep dropdown open - don't close it
+			// unifiedDropdown.show remains true
+		});
+	}
 };
 
 // Update guests display text based on current passengers
@@ -1193,7 +1301,7 @@ onActivated(() => {
 				display: flex;
 				align-items: center;
 				justify-content: center;
-				border-radius: 12px;
+				border-radius: 10px;
 
 				&:hover {
 					opacity: 0.8;
@@ -1215,29 +1323,10 @@ onActivated(() => {
 					display: flex;
 					align-items: center;
 					gap: 12px;
+					position: relative;
 
-					/* User name display */
-					.user-name {
-						display: flex;
-						align-items: center;
-						padding: 10px 16px;
-						border-radius: 80px;
-						font-size: 14px;
-						font-weight: 500;
-						color: var(--white);
-						background: rgba(255, 255, 255, 0.1);
-						backdrop-filter: blur(10px);
-						height: 40px;
-
-						/* Mobile responsive */
-						@media (max-width: $br-mobile) {
-							padding: 8px 12px;
-							font-size: 13px;
-						}
-					}
-
-					/* Logout button */
-					.logout-btn {
+					/* User button */
+					.user-button {
 						display: flex;
 						align-items: center;
 						gap: 8px;
@@ -1251,14 +1340,21 @@ onActivated(() => {
 						transition: all 0.2s ease;
 						cursor: pointer;
 						height: 40px;
+						border: none;
 
 						&:hover {
 							background: rgba(255, 255, 255, 0.2);
-							border-color: rgba(255, 255, 255, 0.5);
+						}
+
+						.user-name {
+							font-size: 14px;
+							font-weight: 500;
+							color: var(--white);
 						}
 
 						:deep(svg) {
 							color: var(--white);
+							transition: transform 0.2s ease;
 						}
 
 						/* Mobile responsive */

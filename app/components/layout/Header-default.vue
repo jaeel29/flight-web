@@ -14,15 +14,15 @@
 
 					<!-- User is logged in -->
 					<div v-if="user" class="user-menu">
-						<div class="user-info">
+						<button @click="toggleUserDropdown" class="user-button">
 							<Icon name="lucide:user" size="16" />
 							<span>{{ userDisplayName }}</span>
-						</div>
-						<Button variant="outline" @click="handleSignOut" :disabled="signingOut">
-							<Icon name="lucide:log-out" size="16" />
-							<span v-if="signingOut">Signing out...</span>
-							<span v-else>Sign out</span>
-						</Button>
+							<Icon name="lucide:chevron-down" size="16" />
+						</button>
+						<UserDropdown 
+							:is-open="userDropdownOpen" 
+							@close="closeUserDropdown" 
+						/>
 					</div>
 
 					<!-- User is not logged in -->
@@ -30,9 +30,6 @@
 						<Button variant="outline" @click="navigateTo('/login')">
 							<Icon name="lucide:user" size="16" />
 							Sign in
-						</Button>
-						<Button variant="primary" @click="navigateTo('/signup')">
-							Sign up
 						</Button>
 					</div>
 				</div>
@@ -45,12 +42,14 @@
 import { useTheme } from '~/composables/useTheme';
 import { navigateTo } from 'nuxt/app';
 import Button from '~/components/ui/button.vue';
+import UserDropdown from '~/components/shared/UserDropdown.vue';
 
 const { theme, toggleTheme } = useTheme();
 const { signOut } = useAuth();
 const user = useSupabaseUser();
 
 const signingOut = ref(false);
+const userDropdownOpen = ref(false);
 
 const userDisplayName = computed(() => {
 	if (!user.value) return '';
@@ -72,6 +71,15 @@ const handleSignOut = async () => {
 	signingOut.value = true;
 	await signOut();
 	signingOut.value = false;
+};
+
+// User dropdown functions
+const toggleUserDropdown = () => {
+	userDropdownOpen.value = !userDropdownOpen.value;
+};
+
+const closeUserDropdown = () => {
+	userDropdownOpen.value = false;
 };
 </script>
 
@@ -121,10 +129,11 @@ nav {
 .user-menu {
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	/* gap: 12px; */
+	position: relative;
 }
 
-.user-info {
+.user-button {
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -132,11 +141,26 @@ nav {
 	background-color: var(--neutral-50);
 	border-radius: 8px;
 	border: 1px solid var(--neutral-200);
-	
+	cursor: pointer;
+	transition: all 0.2s ease;
+	border: none;
+	background: var(--neutral-50);
+	border: 1px solid var(--neutral-200);
+
+	&:hover {
+		background-color: var(--neutral-100);
+		border-color: var(--neutral-300);
+	}
+
 	span {
 		font-size: 14px;
 		font-weight: 500;
 		color: var(--neutral-700);
+	}
+
+	:deep(svg) {
+		color: var(--neutral-600);
+		transition: transform 0.2s ease;
 	}
 }
 

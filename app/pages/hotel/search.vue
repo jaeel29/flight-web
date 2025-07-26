@@ -1,123 +1,127 @@
 <template>
-	<!-- Error Section -->
-	<div v-if="error" class="error-display-section">
-		<div class="error-content-container">
-			<div class="error-message-card">
-				<Icon name="icons:cancel" mode="svg" size="24" />
-				{{ error }}
-				<Icon name="icons:close" mode="svg" size="20" class="error-dismiss-button" @click="clearError" />
+	<div class="search-page">
+		<!-- Error Section -->
+		<div v-if="error" class="error-display-section">
+			<div class="error-content-container">
+				<div class="error-message-card">
+					<Icon name="icons:cancel" mode="svg" size="24" />
+					{{ error }}
+					<Icon name="icons:close" mode="svg" size="20" class="error-dismiss-button" @click="clearError" />
+				</div>
 			</div>
 		</div>
-	</div>
 
-	<!-- Loading Section -->
-	<LoadingPage v-if="isLoading" :auto-start="true" :duration="2000" :loop="true" size="xl" color="primary" />
+		<!-- Loading Section -->
+		<div v-if="isLoading" class="loading-section">
+			<AnimatedLogo :auto-start="true" :duration="2000" :loop="true" class="color-primary size-xl" />
+		</div>
 
-	<!-- Search Results Section -->
-	<div v-else-if="!isLoading && hotels?.data && hotels.data.length > 0" class="search-results-section">
-		<div class="search-results-container">
-			<div class="search-results-content">
-				<div class="results-header-section">
-					<div class="results-summary-info">
-						<h2>
-							{{ visibleHotelsCount }} {{ visibleHotelsCount === 1 ? 'Hotel' : 'Hotels' }} Found in
-							{{ searchParams.cityName }}
-						</h2>
-						<p class="results-status-note" v-if="!isRatesLoading">
-							Showing {{ visibleHotelsCount }} of {{ hotels?.data?.length || 0 }}
-							{{ visibleHotelsCount === 1 ? 'hotel' : 'hotels' }} with available prices
-						</p>
-						<p class="results-status-note" v-else>
-							🔍 Loading prices for {{ hotels?.data?.length || 0 }}
-							{{ (hotels?.data?.length || 0) === 1 ? 'hotel' : 'hotels' }}...
-						</p>
-					</div>
+		<!-- Search Results Section -->
+		<div v-else-if="!isLoading && hotels?.data && hotels.data.length > 0" class="search-results-section">
+			<div class="search-results-container">
+				<div class="search-results-content">
+					<div class="results-header-section">
+						<div class="results-summary-info">
+							<h2>
+								{{ visibleHotelsCount }} {{ visibleHotelsCount === 1 ? 'Hotel' : 'Hotels' }} Found in
+								{{ searchParams.cityName }}
+							</h2>
+							<p class="results-status-note" v-if="!isRatesLoading">
+								Showing {{ visibleHotelsCount }} of {{ hotels?.data?.length || 0 }}
+								{{ visibleHotelsCount === 1 ? 'hotel' : 'hotels' }} with available prices
+							</p>
+							<p class="results-status-note" v-else>
+								🔍 Loading prices for {{ hotels?.data?.length || 0 }}
+								{{ (hotels?.data?.length || 0) === 1 ? 'hotel' : 'hotels' }}...
+							</p>
+						</div>
 
-					<div class="results-control-panel">
-						<!-- Filters Button -->
-						<button @click="openFilters" class="filters-toggle-button">
-							<Icon name="lucide:sliders-horizontal" size="18" />
-							Filters
-						</button>
-
-						<!-- View Toggle -->
-						<div class="view-switch-container" ref="viewToggleRef">
-							<div class="view-switch-indicator" :style="viewToggleBackgroundStyle"></div>
-							<button @click="toggleView('list')" :class="['view-switch-button', { active: currentView === 'list' }]">
-								Cards
+						<div class="results-control-panel">
+							<!-- Filters Button -->
+							<button @click="openFilters" class="filters-toggle-button">
+								<Icon name="lucide:sliders-horizontal" size="18" />
+								Filters
 							</button>
-							<button @click="toggleView('map')" :class="['view-switch-button', { active: currentView === 'map' }]">
-								Map
-							</button>
+
+							<!-- View Toggle -->
+							<div class="view-switch-container" ref="viewToggleRef">
+								<div class="view-switch-indicator" :style="viewToggleBackgroundStyle"></div>
+								<button @click="toggleView('list')" :class="['view-switch-button', { active: currentView === 'list' }]">
+									Cards
+								</button>
+								<button @click="toggleView('map')" :class="['view-switch-button', { active: currentView === 'map' }]">
+									Map
+								</button>
+							</div>
 						</div>
 					</div>
-				</div>
 
-				<!-- List View -->
-				<div v-if="currentView === 'list'" class="hotels-grid-container">
-					<HotelCard
-						v-for="hotel in hotelsWithPrices"
-						:key="hotel.id"
-						:hotel="hotel"
-						:search-params="{
-							checkin: searchParams.checkin,
-							checkout: searchParams.checkout,
-							adults: searchParams.adults,
-							currency: 'USD',
-							guestNationality: 'US',
-							countryCode: resolvedCountryCode,
-							city: searchParams.cityName,
-						}"
-						:get-offer-retail-rate="hotelRatesComposable.getOfferRetailRate"
-						:get-suggested-selling-price="hotelRatesComposable.getSuggestedSellingPrice"
-						:get-offer-initial-price="hotelRatesComposable.getOfferInitialPrice"
-						:hotel-rate-data="getHotelRateData(hotel.id)"
-						@view-details="viewHotelDetails"
-						@hotel-hidden="handleHotelHidden"
-					/>
-				</div>
-
-				<!-- Map View -->
-				<div v-if="currentView === 'map'" class="hotels-map-container">
-					<ClientOnly>
-						<HotelMapView
-							:hotels="hotelsWithPrices || []"
-							:selected-hotel-id="selectedHotelId"
-							@hotel-selected="handleHotelSelected"
-							@view-details="handleViewDetails"
+					<!-- List View -->
+					<div v-if="currentView === 'list'" class="hotels-grid-container">
+						<HotelCard
+							v-for="hotel in hotelsWithPrices"
+							:key="hotel.id"
+							:hotel="hotel"
+							:search-params="{
+								checkin: searchParams.checkin,
+								checkout: searchParams.checkout,
+								adults: searchParams.adults,
+								currency: 'USD',
+								guestNationality: 'US',
+								countryCode: resolvedCountryCode,
+								city: searchParams.cityName,
+							}"
+							:get-offer-retail-rate="hotelRatesComposable.getOfferRetailRate"
+							:get-suggested-selling-price="hotelRatesComposable.getSuggestedSellingPrice"
+							:get-offer-initial-price="hotelRatesComposable.getOfferInitialPrice"
+							:hotel-rate-data="getHotelRateData(hotel.id)"
+							@view-details="viewHotelDetails"
+							@hotel-hidden="handleHotelHidden"
 						/>
-						<template #fallback>
-							<div class="map-loading-state">
-								<div class="loading-spinner"></div>
-								<p>Loading map...</p>
-							</div>
-						</template>
-					</ClientOnly>
+					</div>
+
+					<!-- Map View -->
+					<div v-if="currentView === 'map'" class="hotels-map-container">
+						<ClientOnly>
+							<HotelMapView
+								:hotels="hotelsWithPrices || []"
+								:selected-hotel-id="selectedHotelId"
+								@hotel-selected="handleHotelSelected"
+								@view-details="handleViewDetails"
+							/>
+							<template #fallback>
+								<div class="map-loading-state">
+									<div class="loading-spinner"></div>
+									<p>Loading map...</p>
+								</div>
+							</template>
+						</ClientOnly>
+					</div>
 				</div>
 			</div>
 		</div>
-	</div>
 
-	<!-- No Results Section -->
-	<div v-if="searchCompleted && visibleHotelsCount === 0 && !isLoading" class="no-results-display-section">
-		<div class="no-results-content-container">
-			<Icon name="lucide:search" size="48" />
-			<h3 v-if="hotels?.data?.length === 0">No hotels found</h3>
-			<h3 v-else>No hotels with available prices</h3>
-			<p v-if="hotels?.data?.length === 0">Try searching for a different city or check your spelling.</p>
-			<p v-else>
-				Hotels were found for this search but none have available prices for the selected dates. Try different dates or
-				search criteria.
-			</p>
-			<Button @click="goBackToSearch" variant="primary" size="medium" label="Search Again">
-				<Icon name="icons:search" size="20" />
-				Search Again
-			</Button>
+		<!-- No Results Section -->
+		<div v-if="searchCompleted && visibleHotelsCount === 0 && !isLoading" class="no-results-display-section">
+			<div class="no-results-content-container">
+				<Icon name="lucide:search" size="48" />
+				<h3 v-if="hotels?.data?.length === 0">No hotels found</h3>
+				<h3 v-else>No hotels with available prices</h3>
+				<p v-if="hotels?.data?.length === 0">Try searching for a different city or check your spelling.</p>
+				<p v-else>
+					Hotels were found for this search but none have available prices for the selected dates. Try different dates or
+					search criteria.
+				</p>
+				<Button @click="goBackToSearch" variant="primary" size="medium" label="Search Again">
+					<Icon name="icons:search" size="20" />
+					Search Again
+				</Button>
+			</div>
 		</div>
-	</div>
 
-	<!-- Filters Modal -->
-	<HotelFilters v-model="showFilters" :results-count="visibleHotelsCount" @apply-filters="handleFiltersApplied" />
+		<!-- Filters Modal -->
+		<HotelFilters v-model="showFilters" :results-count="visibleHotelsCount" @apply-filters="handleFiltersApplied" />
+	</div>
 </template>
 
 <script lang="ts" setup>
@@ -132,6 +136,7 @@ import LoadingPage from '~/components/shared/loading-page.vue.vue';
 import Button from '~/components/ui/button.vue';
 import { useHotelsList } from '~/composables/liteapi/data/hotels/useHotelsList';
 import { useManualHotelRates } from '~/composables/liteapi/rates/useHotelRates';
+import AnimatedLogo from '~/components/shared/AnimatedLogo.vue';
 
 definePageMeta({
 	layout: 'header-layout',
@@ -591,13 +596,38 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
+// Search page wrapper
+.search-page {
+	min-height: 100vh;
+	width: 100%;
+}
+
+.loading-section {
+	height: calc(100vh - 80px);
+	padding: 0;
+	margin: 0;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	overflow-y: hidden;
+}
+
+
 // Base section styling for all sections
 %section-base {
 	min-height: 100vh;
 	padding: 40px 0;
 
+	@media (max-width: $br-desktop) {
+		padding: 36px 0;
+	}
+
 	@media (max-width: $br-tablet) {
 		padding: 32px 0;
+	}
+
+	@media (max-width: $br-tablet-sm) {
+		padding: 28px 0;
 	}
 
 	@media (max-width: $br-mobile) {
@@ -609,10 +639,18 @@ onUnmounted(() => {
 %container-base {
 	max-width: 1200px;
 	margin: 0 auto;
-	/* padding: 0 24px; */
+	padding: 0 24px;
+
+	@media (max-width: $br-desktop) {
+		padding: 0 22px;
+	}
 
 	@media (max-width: $br-tablet) {
 		padding: 0 20px;
+	}
+
+	@media (max-width: $br-tablet-sm) {
+		padding: 0 18px;
 	}
 
 	@media (max-width: $br-mobile) {
@@ -642,6 +680,12 @@ onUnmounted(() => {
 
 		@media (max-width: $br-tablet) {
 			margin: 24px auto;
+			padding: 14px;
+			font-size: 14px;
+		}
+
+		@media (max-width: $br-tablet-sm) {
+			margin: 20px auto;
 			padding: 12px;
 			font-size: 13px;
 		}
@@ -683,6 +727,16 @@ onUnmounted(() => {
 				stroke: var(--white);
 			}
 		}
+
+		@media (max-width: $br-tablet-sm) {
+			padding: 14px;
+			border-radius: 10px;
+		}
+
+		@media (max-width: $br-mobile) {
+			padding: 12px;
+			border-radius: 8px;
+		}
 	}
 }
 
@@ -691,8 +745,23 @@ onUnmounted(() => {
 // Search Results Section
 .search-results-section {
 	@extend %section-base;
-	padding: 0;
 	padding: 40px 0;
+
+	@media (max-width: $br-desktop) {
+		padding: 36px 0;
+	}
+
+	@media (max-width: $br-tablet) {
+		padding: 32px 0;
+	}
+
+	@media (max-width: $br-tablet-sm) {
+		padding: 28px 0;
+	}
+
+	@media (max-width: $br-mobile) {
+		padding: 24px 0;
+	}
 
 	.search-results-container {
 		@extend %container-base;
@@ -705,12 +774,22 @@ onUnmounted(() => {
 			justify-content: space-between;
 			align-items: flex-start;
 
+			@media (max-width: $br-desktop) {
+				gap: 24px;
+				margin-bottom: 28px;
+			}
+
 			@media (max-width: $br-tablet) {
 				flex-direction: column;
 				gap: 20px;
 				align-items: center;
 				text-align: center;
 				margin-bottom: 24px;
+			}
+
+			@media (max-width: $br-tablet-sm) {
+				gap: 18px;
+				margin-bottom: 22px;
 			}
 
 			@media (max-width: $br-mobile) {
@@ -726,6 +805,11 @@ onUnmounted(() => {
 				@media (max-width: $br-tablet) {
 					flex-direction: column;
 					align-items: stretch;
+					gap: 12px;
+				}
+
+				@media (max-width: $br-tablet-sm) {
+					gap: 10px;
 				}
 			}
 
@@ -751,8 +835,14 @@ onUnmounted(() => {
 				@media (max-width: $br-tablet) {
 					justify-content: center;
 					width: 100%;
-					max-width: 200px;
+					max-width: 220px;
 					margin: 0 auto;
+					padding: 12px 18px;
+				}
+
+				@media (max-width: $br-mobile) {
+					max-width: 200px;
+					padding: 10px 16px;
 				}
 			}
 
@@ -769,12 +859,20 @@ onUnmounted(() => {
 					margin-bottom: 6px;
 					font-weight: 500;
 
+					@media (max-width: $br-desktop) {
+						font-size: 21px;
+					}
+
 					@media (max-width: $br-tablet) {
-						font-size: 22px;
+						font-size: 20px;
+					}
+
+					@media (max-width: $br-tablet-sm) {
+						font-size: 19px;
 					}
 
 					@media (max-width: $br-mobile) {
-						font-size: 20px;
+						font-size: 18px;
 						margin-bottom: 4px;
 					}
 				}
@@ -783,8 +881,12 @@ onUnmounted(() => {
 					color: var(--neutral-700);
 					font-size: 13px;
 
-					@media (max-width: $br-mobile) {
+					@media (max-width: $br-tablet-sm) {
 						font-size: 13px;
+					}
+
+					@media (max-width: $br-mobile) {
+						font-size: 12px;
 					}
 				}
 
@@ -808,6 +910,11 @@ onUnmounted(() => {
 
 				@media (max-width: $br-tablet) {
 					align-self: center;
+				}
+
+				@media (max-width: $br-tablet-sm) {
+					width: 100%;
+					max-width: 300px;
 				}
 
 				@media (max-width: $br-mobile) {
@@ -853,10 +960,17 @@ onUnmounted(() => {
 					position: relative;
 					z-index: 2;
 
-					@media (max-width: $br-mobile) {
+					@media (max-width: $br-tablet-sm) {
 						flex: 1;
 						justify-content: center;
 						font-size: 13px;
+						padding: 9px 14px;
+					}
+
+					@media (max-width: $br-mobile) {
+						flex: 1;
+						justify-content: center;
+						font-size: 12px;
 						padding: 10px 16px;
 					}
 
@@ -872,6 +986,11 @@ onUnmounted(() => {
 						width: 16px;
 						height: 16px;
 
+						@media (max-width: $br-tablet-sm) {
+							width: 15px;
+							height: 15px;
+						}
+
 						@media (max-width: $br-mobile) {
 							width: 14px;
 							height: 14px;
@@ -884,14 +1003,24 @@ onUnmounted(() => {
 		.hotels-grid-container {
 			display: grid;
 			grid-template-columns: repeat(3, 1fr);
-			gap: 20px;
+			gap: 24px;
+
+			@media (max-width: $br-desktop-lg) {
+				grid-template-columns: repeat(3, 1fr);
+				gap: 22px;
+			}
 
 			@media (max-width: $br-desktop) {
 				grid-template-columns: repeat(2, 1fr);
-				gap: 18px;
+				gap: 20px;
 			}
 
 			@media (max-width: $br-tablet) {
+				grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+				gap: 18px;
+			}
+
+			@media (max-width: $br-tablet-sm) {
 				grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 				gap: 16px;
 			}
@@ -908,10 +1037,22 @@ onUnmounted(() => {
 			border-radius: 16px;
 			overflow: hidden;
 
+			@media (max-width: $br-desktop) {
+				height: 700px;
+				margin-top: 22px;
+				border-radius: 14px;
+			}
+
 			@media (max-width: $br-tablet) {
 				height: 600px;
 				margin-top: 20px;
 				border-radius: 12px;
+			}
+
+			@media (max-width: $br-tablet-sm) {
+				height: 500px;
+				margin-top: 18px;
+				border-radius: 10px;
 			}
 
 			@media (max-width: $br-mobile) {
@@ -937,6 +1078,11 @@ onUnmounted(() => {
 					border-radius: 50%;
 					animation: spin 1s linear infinite;
 					margin-bottom: 12px;
+
+					@media (max-width: $br-tablet-sm) {
+						width: 22px;
+						height: 22px;
+					}
 
 					@media (max-width: $br-mobile) {
 						width: 20px;
@@ -965,8 +1111,17 @@ onUnmounted(() => {
 			margin: 16px 0 12px;
 			font-size: 24px;
 
+			@media (max-width: $br-desktop) {
+				font-size: 23px;
+			}
+
 			@media (max-width: $br-tablet) {
 				font-size: 22px;
+			}
+
+			@media (max-width: $br-tablet-sm) {
+				font-size: 21px;
+				margin: 14px 0 10px;
 			}
 
 			@media (max-width: $br-mobile) {
@@ -980,6 +1135,11 @@ onUnmounted(() => {
 			margin-bottom: 8px;
 			line-height: 1.5;
 
+			@media (max-width: $br-tablet-sm) {
+				font-size: 15px;
+				margin-bottom: 7px;
+			}
+
 			@media (max-width: $br-mobile) {
 				font-size: 14px;
 				margin-bottom: 6px;
@@ -990,6 +1150,11 @@ onUnmounted(() => {
 			font-weight: 500;
 			color: var(--neutral-700);
 			margin-bottom: 24px;
+
+			@media (max-width: $br-tablet-sm) {
+				font-size: 15px;
+				margin-bottom: 22px;
+			}
 
 			@media (max-width: $br-mobile) {
 				font-size: 14px;

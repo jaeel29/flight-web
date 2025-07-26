@@ -1,108 +1,110 @@
 <template>
 	<Transition name="search-dropdown">
 		<div v-if="show" class="search-dropdown-container" :class="dropdownClass">
-			<!-- Destination State -->
-			<div v-if="activeState === 'destination'" class="destination-content">
-				<!-- Near me option - only show when not searching -->
-				<div
-					v-if="showNearMe"
-					class="near-me-option"
-					:class="{ 'is-selected': selectedIndex === -1 }"
-					@click="$emit('select-near-me')"
-				>
-					<div class="near-me-icon">
-						<Icon name="icons:location" size="20" />
+			<div class="search-dropdown-content">
+				<!-- Destination State -->
+				<div v-if="activeState === 'destination'" class="destination-content">
+					<!-- Near me option - only show when not searching -->
+					<div
+						v-if="showNearMe"
+						class="near-me-option"
+						:class="{ 'is-selected': selectedIndex === -1 }"
+						@click="$emit('select-near-me')"
+					>
+						<div class="near-me-icon">
+							<Icon name="icons:location" size="20" />
+						</div>
+						<div class="near-me-content">
+							<div class="near-me-title">Near me</div>
+							<div class="near-me-subtitle">Enable location services</div>
+						</div>
 					</div>
-					<div class="near-me-content">
-						<div class="near-me-title">Near me</div>
-						<div class="near-me-subtitle">Enable location services</div>
+
+					<!-- Popular destinations - show when not searching -->
+					<div v-if="!searchQuery && !inputValue?.trim()" class="popular-destinations">
+						<div class="section-header">
+							<p>Popular destinations</p>
+						</div>
+						<ul class="places-list">
+							<li
+								v-for="(destination, index) in popularDestinations"
+								:key="destination.placeId"
+								:class="{ 'is-selected': index === selectedIndex }"
+								@click="$emit('select-place', destination)"
+								class="place-item"
+							>
+								<div class="place-icon">
+									<Icon name="icons:location" size="18" mode="svg" />
+								</div>
+								<div class="place-info">
+									<span class="place-name">{{ destination.displayName }}</span>
+									<div class="place-address">{{ destination.formattedAddress }}</div>
+								</div>
+							</li>
+						</ul>
+					</div>
+
+					<!-- Search results -->
+					<div v-if="searchQuery" class="search-results">
+						<div v-if="isLoading" class="places-loading">
+							<Icon name="icons:clock" size="18" mode="svg" />
+							Searching places...
+						</div>
+						<ul v-else-if="places?.data?.length" class="places-list">
+							<li
+								v-for="(place, index) in places.data"
+								:key="place.placeId"
+								:class="{ 'is-selected': index === selectedIndex }"
+								@click="$emit('select-place', place)"
+								class="place-item"
+							>
+								<div class="place-icon">
+									<Icon name="icons:location" size="18" mode="svg" />
+								</div>
+								<div class="place-info">
+									<span class="place-name">{{ place.displayName }}</span>
+									<div class="place-address">{{ place.formattedAddress }}</div>
+								</div>
+							</li>
+						</ul>
+						<div v-else-if="!isLoading && searchQuery" class="places-no-results">
+							<Icon name="icons:location" size="16" mode="svg" />
+							No places found for "{{ searchQuery }}"
+						</div>
+					</div>
+
+					<!-- Placeholder content during typing transition to prevent flickering -->
+					<div v-else-if="inputValue?.trim() && !searchQuery" class="places-typing">
+						<div class="places-loading">
+							<Icon name="icons:clock" size="16" mode="svg" />
+							Searching places...
+						</div>
 					</div>
 				</div>
 
-				<!-- Popular destinations - show when not searching -->
-				<div v-if="!searchQuery && !inputValue?.trim()" class="popular-destinations">
-					<div class="section-header">
-						<p>Popular destinations</p>
-					</div>
-					<ul class="places-list">
-						<li
-							v-for="(destination, index) in popularDestinations"
-							:key="destination.placeId"
-							:class="{ 'is-selected': index === selectedIndex }"
-							@click="$emit('select-place', destination)"
-							class="place-item"
-						>
-							<div class="place-icon">
-								<Icon name="icons:location" size="18" mode="svg" />
-							</div>
-							<div class="place-info">
-								<span class="place-name">{{ destination.displayName }}</span>
-								<div class="place-address">{{ destination.formattedAddress }}</div>
-							</div>
-						</li>
-					</ul>
-				</div>
-
-				<!-- Search results -->
-				<div v-if="searchQuery" class="search-results">
-					<div v-if="isLoading" class="places-loading">
-						<Icon name="icons:clock" size="18" mode="svg" />
-						Searching places...
-					</div>
-					<ul v-else-if="places?.data?.length" class="places-list">
-						<li
-							v-for="(place, index) in places.data"
-							:key="place.placeId"
-							:class="{ 'is-selected': index === selectedIndex }"
-							@click="$emit('select-place', place)"
-							class="place-item"
-						>
-							<div class="place-icon">
-								<Icon name="icons:location" size="18" mode="svg" />
-							</div>
-							<div class="place-info">
-								<span class="place-name">{{ place.displayName }}</span>
-								<div class="place-address">{{ place.formattedAddress }}</div>
-							</div>
-						</li>
-					</ul>
-					<div v-else-if="!isLoading && searchQuery" class="places-no-results">
-						<Icon name="icons:location" size="16" mode="svg" />
-						No places found for "{{ searchQuery }}"
+				<!-- Dates State -->
+				<div v-else-if="activeState === 'dates'" class="dates-content">
+					<div class="dates-placeholder">
+						<div class="dates-icon">
+							<Icon name="icons:calendar" size="24" mode="svg" />
+						</div>
+						<div class="dates-text">
+							<h3>Select dates</h3>
+							<p>Choose your check-in and check-out dates</p>
+						</div>
 					</div>
 				</div>
 
-				<!-- Placeholder content during typing transition to prevent flickering -->
-				<div v-else-if="inputValue?.trim() && !searchQuery" class="places-typing">
-					<div class="places-loading">
-						<Icon name="icons:clock" size="16" mode="svg" />
-						Searching places...
-					</div>
-				</div>
-			</div>
-
-			<!-- Dates State -->
-			<div v-else-if="activeState === 'dates'" class="dates-content">
-				<div class="dates-placeholder">
-					<div class="dates-icon">
-						<Icon name="icons:calendar" size="24" mode="svg" />
-					</div>
-					<div class="dates-text">
-						<h3>Select dates</h3>
-						<p>Choose your check-in and check-out dates</p>
-					</div>
-				</div>
-			</div>
-
-			<!-- Guests State -->
-			<div v-else-if="activeState === 'guests'" class="guests-content">
-				<div class="guests-placeholder">
-					<div class="guests-icon">
-						<Icon name="icons:users" size="24" mode="svg" />
-					</div>
-					<div class="guests-text">
-						<h3>Select guests</h3>
-						<p>Choose number of guests and rooms</p>
+				<!-- Guests State -->
+				<div v-else-if="activeState === 'guests'" class="guests-content">
+					<div class="guests-placeholder">
+						<div class="guests-icon">
+							<Icon name="icons:users" size="24" mode="svg" />
+						</div>
+						<div class="guests-text">
+							<h3>Select guests</h3>
+							<p>Choose number of guests and rooms</p>
+						</div>
 					</div>
 				</div>
 			</div>

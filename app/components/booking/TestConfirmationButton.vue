@@ -130,7 +130,7 @@ const testConfirmation = () => {
   console.log('✅ Mock data stored in Pinia store, navigating to confirmation page...')
 
   // Navigate to confirmation page
-  router.push('/stays/confirmation')
+  router.push('/confirmation')
 }
 </script>
 

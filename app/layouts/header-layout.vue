@@ -1,6 +1,6 @@
 <template>
 	<div class="layout-wrapper" :key="$route.fullPath">
-		<HeaderDefault v-show="!isHeaderHidden" />
+		<HeaderDefault />
 		<slot />
 	</div>
 </template>
@@ -8,7 +8,7 @@
 <script lang="ts" setup>
 import HeaderDefault from '~/components/layout/Header-default.vue';
 
-const { isHeaderHidden } = useHideHeader();
+// const { isHeaderHidden } = useHideHeader();
 </script>
 
 <style scoped>
