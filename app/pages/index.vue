@@ -211,6 +211,13 @@
 				</div>
 			</div>
 		</div>
+		
+		<!-- Fullscreen Search Overlay for Vertical Layout -->
+		<FullscreenSearchOverlay 
+			:show="showFullscreenSearch && isVerticalLayout" 
+			@close="closeFullscreenSearch"
+			@search="handleFullscreenSearch"
+		/>
 	</div>
 </template>
 
@@ -223,6 +230,7 @@ import RecentSearchCard from '~/components/search/RecentSearchCard.vue';
 import PopularDestinationCard from '~/components/shared/PopularDestinationCard.vue';
 import UnifiedSearchDropdown from '~/components/search/UnifiedSearchDropdown.vue';
 import UserDropdown from '~/components/shared/UserDropdown.vue';
+import FullscreenSearchOverlay from '~/components/FullscreenSearchOverlay.vue';
 import { usePlaces } from '~/composables/liteapi/data/places/usePlaces';
 
 // Define HotelSearchParams interface inline
@@ -289,8 +297,11 @@ const { width: windowWidth, height: windowHeight } = useWindowSize();
 
 // Check if we're in vertical layout mode (mobile/tablet-sm) - reactive computed
 const isVerticalLayout = computed(() => {
-	return windowWidth.value <= 576; // $br-tablet-sm value
+	return windowWidth.value <= 840; // $br-tablet value
 });
+
+// Fullscreen search overlay state
+const showFullscreenSearch = ref(false);
 
 // Format dates for display
 const formatDateForDisplay = (dateString: string) => {
@@ -394,6 +405,14 @@ const handleWindowResize = useDebounceFn(() => {
 
 // Watch for window size changes and update positions reactively
 watch([windowWidth, windowHeight], handleWindowResize);
+
+// Watch for layout changes and close fullscreen search overlay
+watch(isVerticalLayout, (newIsVertical, oldIsVertical) => {
+	// Close fullscreen search when layout changes
+	if (showFullscreenSearch.value && newIsVertical !== oldIsVertical) {
+		showFullscreenSearch.value = false;
+	}
+});
 
 // Search parameters
 const searchParams = reactive<HotelSearchParams>({
@@ -834,6 +853,11 @@ const showDropdownOnFocus = () => {
 
 // Add individual input focus handlers
 const handleDestinationFocus = () => {
+	if (isVerticalLayout.value) {
+		showFullscreenSearch.value = true;
+		return;
+	}
+	
 	focusedInput.value = 'destination';
 	if (!isVerticalLayout.value) {
 		updateMovingBackground();
@@ -850,6 +874,11 @@ const handleDestinationFocus = () => {
 };
 
 const handleCheckinFocus = () => {
+	if (isVerticalLayout.value) {
+		showFullscreenSearch.value = true;
+		return;
+	}
+	
 	focusedInput.value = 'checkin';
 	if (!isVerticalLayout.value) {
 		updateMovingBackground();
@@ -861,6 +890,11 @@ const handleCheckinFocus = () => {
 };
 
 const handleCheckoutFocus = () => {
+	if (isVerticalLayout.value) {
+		showFullscreenSearch.value = true;
+		return;
+	}
+	
 	focusedInput.value = 'checkout';
 	if (!isVerticalLayout.value) {
 		updateMovingBackground();
@@ -872,6 +906,11 @@ const handleCheckoutFocus = () => {
 };
 
 const handleGuestsFocus = () => {
+	if (isVerticalLayout.value) {
+		showFullscreenSearch.value = true;
+		return;
+	}
+	
 	focusedInput.value = 'guests';
 	if (!isVerticalLayout.value) {
 		updateMovingBackground();
@@ -1172,6 +1211,17 @@ onMounted(() => {
 		}
 	});
 });
+
+// Fullscreen search overlay handlers
+const closeFullscreenSearch = () => {
+	showFullscreenSearch.value = false;
+};
+
+const handleFullscreenSearch = () => {
+	// Close the overlay and trigger the main search
+	showFullscreenSearch.value = false;
+	handleSearch();
+};
 
 // Clear form when page is activated (user navigates back)
 onActivated(() => {
@@ -1802,7 +1852,7 @@ onActivated(() => {
 	}
 
 	/* Tablet responsive - vertical layout */
-	@media (max-width: $br-tablet) {
+	@media (max-width: $br-tablet-lg) {
 		width: 95%;
 		height: auto;
 		flex-direction: column;
@@ -1896,8 +1946,8 @@ onActivated(() => {
 .recent-searches-section {
 	padding: 60px 0;
 	width: 100%;
-	position: relative;
-	z-index: 1;
+	// position: relative;
+	// z-index: 1;
 
 	/* Grid layout for recent search cards */
 	.recent-searches-grid {
