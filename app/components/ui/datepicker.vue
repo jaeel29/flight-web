@@ -81,7 +81,7 @@ const months = ref([
 // Create 6 months for vertical layout
 const createVerticalMonths = () => {
 	const verticalMonths = [];
-	for (let i = 0; i < 6; i++) {
+	for (let i = 0; i < 24; i++) {
 		verticalMonths.push({ currentDate: dayjs().add(i, 'month') });
 	}
 	return verticalMonths;

@@ -17,7 +17,5 @@ export interface ChildrenAge {
 
 export interface PassengersType {
 	adults: number;
-	infantsOnLap: number;
-	students: number;
 	children: ChildrenAge[];
 }

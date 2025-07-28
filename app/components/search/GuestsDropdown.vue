@@ -2,37 +2,43 @@
 	<div class="guests-content">
 		<div class="groups">
 			<div class="group">
-				<p>Adults</p>
+				<div class="group-header">
+					<p>Adults</p>
 
-				<div class="counter">
-					<div :class="['minus-icon', { disabled: adults <= 1 }]" @click="decrease('adults')">
-						<Icon name="icons:minus" size="16" mode="svg" />
-					</div>
+					<div class="counter">
+						<div :class="['minus-icon', { disabled: adults <= 1 }]" @click="decrease('adults')">
+							<Icon name="icons:minus" size="16" mode="svg" />
+						</div>
 
-					<span class="count">{{ adults }}</span>
+						<span class="count">{{ adults }}</span>
 
-					<div class="plus-icon" @click="increase('adults')">
-						<Icon name="icons:plus" size="16" mode="svg" />
+						<div class="plus-icon" @click="increase('adults')">
+							<Icon name="icons:plus" size="16" mode="svg" />
+						</div>
 					</div>
 				</div>
 			</div>
 
 			<div :class="['group', { childrens: children.length >= 1 }]">
-				<p>Children</p>
+				<div class="group-header">
+					<p>Children</p>
 
-				<div :class="['children', { mb: children.length >= 1 }]">
-					<div class="counter">
-						<div :class="['minus-icon', { disabled: children.length <= 0 }]" @click="decrease('children')">
-							<Icon name="icons:minus" size="16" mode="svg" />
-						</div>
+					<div :class="['children']">
+						<div class="counter">
+							<div :class="['minus-icon', { disabled: children.length <= 0 }]" @click="decrease('children')">
+								<Icon name="icons:minus" size="16" mode="svg" />
+							</div>
 
-						<span class="count">{{ children.length }}</span>
+							<span class="count">{{ children.length }}</span>
 
-						<div class="plus-icon" @click="increase('children')">
-							<Icon name="icons:plus" size="16" mode="svg" />
+							<div class="plus-icon" @click="increase('children')">
+								<Icon name="icons:plus" size="16" mode="svg" />
+							</div>
 						</div>
 					</div>
+				</div>
 
+				<div v-if="children.length >= 1" :class="['children-dropdowns', { mt: children.length >= 1 }]">
 					<!-- Dynamically generate dropdowns based on the number of children -->
 					<div v-for="(child, index) in children" :key="index" class="child-age-dropdown">
 						<label>Child {{ index + 1 }}</label>
@@ -113,6 +119,11 @@ const decrease = (type: string) => {
 <style lang="scss" scoped>
 .guests-content {
 	height: auto;
+	user-select: none;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	-webkit-tap-highlight-color: transparent;
 
 	.groups {
 		display: flex;
@@ -124,16 +135,22 @@ const decrease = (type: string) => {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			min-height: 60px;
 			transition: all 0.3s ease-out;
-			padding: 8px;
-			border-radius: 12px;
 
 			p {
 				font-weight: 500;
 				color: var(--neutral-900);
 				font-size: 14px;
 				margin: 0;
+			}
+
+			.group-header {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				width: 100%;
+				height: 48px;
+				padding: 8px;
 			}
 
 			.counter {
@@ -185,19 +202,32 @@ const decrease = (type: string) => {
 				flex-direction: column;
 				align-items: flex-end;
 				justify-content: flex-start;
+				width: 100%;
 			}
 
-			.children.mb {
-				margin-bottom: 8px;
+			.children-dropdowns {
+				display: flex;
+				flex-direction: column;
+				align-items: flex-end;
+				justify-content: flex-start;
+				gap: 8px;
+				width: 100%;
+			}
+
+			.mt {
+				margin-top: 12px;
 			}
 
 			.child-age-dropdown {
 				display: flex;
 				align-items: center;
-				gap: 12px;
+				justify-content: flex-end;
+				gap: 40px;
 				font-size: 12px;
 				color: var(--neutral-600);
-				margin-top: 8px;
+				// margin-top: 8px;
+				width: 100%;
+				height: 40px;
 
 				label {
 					font-size: 12px;
@@ -214,7 +244,7 @@ const decrease = (type: string) => {
 					padding: 8px 12px;
 					border-radius: 8px;
 					cursor: pointer;
-					width: 80px;
+					width: 114px;
 					height: 32px;
 					font-size: 12px;
 					background-color: var(--white);
@@ -238,6 +268,12 @@ const decrease = (type: string) => {
 
 		.childrens {
 			align-items: flex-start;
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			justify-content: flex-start;
+
+			// Ensure the label stays centered vertically when no children are shown
 		}
 	}
 }

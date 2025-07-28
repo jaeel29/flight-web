@@ -39,7 +39,6 @@ import { computed } from 'vue';
 import DestinationDropdown from './DestinationDropdown.vue';
 import GuestsDropdown from './GuestsDropdown.vue';
 import DatePicker from '~/components/ui/datepicker.vue';
-import type { PassengersType } from '~/types/search';
 
 interface Place {
 	readonly placeId: string;
@@ -51,6 +50,12 @@ interface Place {
 interface PlacesData {
 	readonly data: readonly Place[];
 }
+
+interface PassengersType {
+	adults: number;
+	children: { age: number }[];
+}
+
 
 type SearchState = 'destination' | 'dates' | 'guests';
 

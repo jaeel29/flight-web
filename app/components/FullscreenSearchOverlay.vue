@@ -68,7 +68,7 @@
 						<span v-if="expandedSection !== 'guests'" class="row-value">{{ guestsValue }}</span>
 					</div>
 					<div v-if="expandedSection === 'guests'" class="row-content">
-						
+						<GuestsDropdown :passengers="passengers" @update:passengers="updatePassengers" />
 					</div>
 				</div>
 			</div>
@@ -83,11 +83,12 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import Button from '~/components/ui/button.vue';
 import DestinationDropdown from './search/DestinationDropdown.vue';
 import { usePlaces } from '~/composables/liteapi/data/places/usePlaces';
 import DatePicker from '~/components/ui/datepicker.vue';
+import GuestsDropdown from '~/components/search/GuestsDropdown.vue';
 
 // ===================================
 // TYPE DEFINITIONS
@@ -104,8 +105,19 @@ interface PlacesData {
 	readonly data: readonly Place[];
 }
 
+interface PassengersType {
+	adults: number;
+	children: { age: number }[];
+}
+
 interface Props {
 	show: boolean;
+	initialSection?: 'destination' | 'dates' | 'guests';
+	// Initial form data
+	initialDestination?: string;
+	initialPlaceId?: string;
+	initialDateRange?: string;
+	initialPassengers?: PassengersType;
 }
 
 // ===================================
@@ -116,7 +128,11 @@ const props = defineProps<Props>();
 
 const emit = defineEmits<{
 	close: [];
-	search: [searchData: { cityName: string; placeId?: string; dateRange?: string }];
+	search: [searchData: { cityName: string; placeId?: string; dateRange?: string; passengers?: PassengersType }];
+	// Emit when data changes to persist to main form
+	updateDestination: [data: { cityName: string; placeId?: string }];
+	updateDateRange: [dateRange: string];
+	updatePassengers: [passengers: PassengersType];
 }>();
 
 // ===================================
@@ -142,9 +158,33 @@ let searchTimeout: NodeJS.Timeout | null = null;
 const guestCounts = ref({
 	adults: 0,
 	children: 0,
-	infants: 0,
-	pets: 0,
 });
+
+const passengers = ref<PassengersType>({
+	adults: 1,
+	children: [],
+});
+
+// Initialize state with props when overlay opens
+const initializeFromProps = () => {
+	if (props.initialDestination) {
+		searchQuery.value = props.initialDestination;
+	}
+	if (props.initialDateRange) {
+		dateRange.value = props.initialDateRange;
+	}
+	if (props.initialPassengers) {
+		passengers.value = { ...props.initialPassengers };
+	}
+};
+
+const updatePassengers = (updatedPassengers: PassengersType) => {
+	passengers.value = updatedPassengers;
+	console.log('🔍 updatePassengers called with:', updatedPassengers);
+	
+	// Emit passenger change to persist to main form
+	emit('updatePassengers', updatedPassengers);
+};
 
 // ===================================
 // COMPOSABLES
@@ -160,7 +200,26 @@ const { places, isLoading: placesLoading } = usePlaces(placesSearchQuery, undefi
 // Display values for the UI
 const destinationValue = computed(() => selectedPlace.value?.displayName || searchQuery.value || '');
 const datesValue = computed(() => dateRange.value || 'Add dates');
-const guestsValue = computed(() => 'Add guests');
+const guestsValue = computed(() => {
+	const { adults, children } = passengers.value;
+	const totalGuests = adults + children.length;
+
+	if (totalGuests === 0) {
+		return 'Add guests';
+	} else if (totalGuests === 1) {
+		return '1 guest';
+	} else if (children.length === 0) {
+		return `${adults} adults`;
+	} else if (adults === 1 && children.length === 1) {
+		return '1 adult, 1 child';
+	} else if (adults === 1) {
+		return `1 adult, ${children.length} children`;
+	} else if (children.length === 1) {
+		return `${adults} adults, 1 child`;
+	} else {
+		return `${adults} adults, ${children.length} children`;
+	}
+});
 
 // ===================================
 // EVENT HANDLERS
@@ -208,6 +267,12 @@ const onSelectPlace = (place: Place) => {
 	searchQuery.value = place.displayName;
 	selectedPlace.value = place;
 	
+	// Emit destination change to persist to main form
+	emit('updateDestination', {
+		cityName: place.displayName,
+		placeId: place.placeId
+	});
+	
 	// Clear search query and close dropdown without delay
 	placesSearchQuery.value = '';
 	
@@ -228,6 +293,12 @@ const onSelectNearMe = () => {
 	searchQuery.value = 'Near me';
 	selectedPlace.value = null;
 	
+	// Emit destination change to persist to main form
+	emit('updateDestination', {
+		cityName: 'Near me',
+		placeId: undefined
+	});
+	
 	// Clear search query and close dropdown without delay
 	placesSearchQuery.value = '';
 	selectedPlaceIndex.value = -1;
@@ -244,10 +315,30 @@ const search = () => {
 	const searchData = {
 		cityName: selectedPlace.value?.displayName || searchQuery.value || '',
 		placeId: selectedPlace.value?.placeId,
-		dateRange: dateRange.value
+		dateRange: dateRange.value,
+		passengers: passengers.value
 	};
 	emit('search', searchData);
 	emit('close');
+};
+
+/**
+ * Simple scroll to selected dates when dates row opens
+ */
+const scrollToSelectedDate = () => {
+	// Only scroll if there are already selected dates
+	if (!dateRange.value) return;
+	
+	setTimeout(() => {
+		// Find any selected date element in the calendar
+		const selectedElement = document.querySelector('.row.expanded .day.selected');
+		if (selectedElement) {
+			selectedElement.scrollIntoView({
+				behavior: 'smooth',
+				block: 'center'
+			});
+		}
+	}, 200);
 };
 
 /**
@@ -255,6 +346,11 @@ const search = () => {
  */
 const expandSection = (section: 'destination' | 'dates' | 'guests') => {
 	expandedSection.value = section;
+	
+	// Auto-scroll to selected date when dates section is opened (only if dates are already selected)
+	if (section === 'dates') {
+		scrollToSelectedDate();
+	}
 };
 
 /**
@@ -264,7 +360,16 @@ const handleDateSelection = (selectedDates: { start: string | null; end: string 
 	console.log('📅 FullscreenSearch: Date selection received:', selectedDates);
 	
 	if (selectedDates.start && selectedDates.end) {
-		dateRange.value = `${selectedDates.start} → ${selectedDates.end}`;
+		const newDateRange = `${selectedDates.start} → ${selectedDates.end}`;
+		dateRange.value = newDateRange;
+		
+		// Emit date change to persist to main form
+		emit('updateDateRange', newDateRange);
+		
+		// Automatically switch to guests section after selecting dates
+		setTimeout(() => {
+			expandedSection.value = 'guests';
+		}, 300);
 	}
 };
 
@@ -291,11 +396,9 @@ const clearAll = () => {
 	selectedPlace.value = null;
 	selectedPlaceIndex.value = -1;
 	dateRange.value = '';
-	guestCounts.value = {
-		adults: 0,
-		children: 0,
-		infants: 0,
-		pets: 0,
+	passengers.value = {
+		adults: 1,
+		children: [],
 	};
 	
 	// Clear any pending search timeout
@@ -331,8 +434,19 @@ watch(() => props.show, (newShow) => {
 	console.log('🔄 FullscreenSearch Overlay show state changed:', newShow);
 	
 	if (newShow) {
-		// Reset to destination section
-		expandedSection.value = 'destination';
+		// Initialize with props data when overlay opens
+		initializeFromProps();
+		
+		// Set initial section based on prop
+		expandedSection.value = props.initialSection || 'destination';
+		
+		// Auto-scroll to selected dates if opening with dates section and dates are already selected
+		if ((props.initialSection === 'dates') && dateRange.value) {
+			// Use nextTick to ensure DOM is updated before scrolling
+			nextTick(() => {
+				scrollToSelectedDate();
+			});
+		}
 		
 		// Clear any pending search timeout
 		if (searchTimeout) {

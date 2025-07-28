@@ -67,9 +67,11 @@
 							:style="movingBackgroundStyle"
 						></div>
 
-						<div class="input-wrapper destination-input" @click="focusDestinationInput">
+						<div class="input-wrapper destination-input" @click="handleDestinationClick">
 							<Icon name="lucide:map-pin" size="24" mode="svg" />
+							<!-- Input for horizontal layout -->
 							<input
+								v-if="!isVerticalLayout"
 								ref="destinationInput"
 								type="text"
 								v-model="searchParams.cityName"
@@ -81,37 +83,46 @@
 								@blur="handleInputBlur"
 								autocomplete="off"
 							/>
-						</div>
-
-						<div class="divider"></div>
-
-						<div class="input-wrapper checkin-input" @click="handleCheckinFocus">
-							<Icon name="lucide:calendar-arrow-down" size="24" mode="svg" />
+							<!-- Div for vertical layout (preview only) -->
 							<div
-								ref="checkinInput"
-								class="date-display"
-								:class="{ placeholder: !searchParams.checkin }"
-								tabindex="0"
-								@focus="handleCheckinFocus"
-								@blur="handleInputBlur"
+								v-else
+								class="destination-display"
+								:class="{ placeholder: !searchParams.cityName }"
 							>
-								{{ formattedCheckinDate }}
+								{{ searchParams.cityName || 'Where are you going?' }}
 							</div>
 						</div>
 
 						<div class="divider"></div>
 
-						<div class="input-wrapper checkout-input" @click="handleCheckoutFocus">
-							<Icon name="lucide:calendar-arrow-up" size="24" mode="svg" />
-							<div
-								ref="checkoutInput"
-								class="date-display"
-								:class="{ placeholder: !searchParams.checkout }"
-								tabindex="0"
-								@focus="handleCheckoutFocus"
-								@blur="handleInputBlur"
-							>
-								{{ formattedCheckoutDate }}
+						<!-- Dates row wrapper for vertical layout -->
+						<div class="dates-row">
+							<div class="input-wrapper checkin-input" @click="handleCheckinFocus">
+								<Icon name="lucide:calendar-arrow-down" size="24" mode="svg" />
+								<div
+									ref="checkinInput"
+									class="date-display"
+									:class="{ placeholder: !searchParams.checkin }"
+									tabindex="0"
+									@focus="handleCheckinFocus"
+									@blur="handleInputBlur"
+								>
+									{{ formattedCheckinDate }}
+								</div>
+							</div>
+
+							<div class="input-wrapper checkout-input" @click="handleCheckoutFocus">
+								<Icon name="lucide:calendar-arrow-up" size="24" mode="svg" />
+								<div
+									ref="checkoutInput"
+									class="date-display"
+									:class="{ placeholder: !searchParams.checkout }"
+									tabindex="0"
+									@focus="handleCheckoutFocus"
+									@blur="handleInputBlur"
+								>
+									{{ formattedCheckoutDate }}
+								</div>
 							</div>
 						</div>
 
@@ -205,7 +216,7 @@
 							:flag-url="destination.flagUrl"
 							:background-images="destination.backgroundImages"
 							:destination-id="destination.destinationId"
-							@click="handleDestinationClick"
+							@click="handlePopularDestinationClick"
 						/>
 					</div>
 				</div>
@@ -215,8 +226,16 @@
 		<!-- Fullscreen Search Overlay for Vertical Layout -->
 		<FullscreenSearchOverlay 
 			:show="showFullscreenSearch && isVerticalLayout" 
+			:initial-section="fullscreenInitialSection"
+			:initial-destination="searchParams.cityName"
+			:initial-place-id="selectedPlaceId"
+			:initial-date-range="dateRange"
+			:initial-passengers="passengers"
 			@close="closeFullscreenSearch"
 			@search="handleFullscreenSearch"
+			@update-destination="handleOverlayDestinationUpdate"
+			@update-date-range="handleOverlayDateRangeUpdate"
+			@update-passengers="handleOverlayPassengersUpdate"
 		/>
 	</div>
 </template>
@@ -302,6 +321,7 @@ const isVerticalLayout = computed(() => {
 
 // Fullscreen search overlay state
 const showFullscreenSearch = ref(false);
+const fullscreenInitialSection = ref<'destination' | 'dates' | 'guests'>('destination');
 
 // Format dates for display
 const formatDateForDisplay = (dateString: string) => {
@@ -412,6 +432,15 @@ watch(isVerticalLayout, (newIsVertical, oldIsVertical) => {
 	if (showFullscreenSearch.value && newIsVertical !== oldIsVertical) {
 		showFullscreenSearch.value = false;
 	}
+	
+	// Close all unified dropdowns when switching to vertical layout
+	if (newIsVertical && newIsVertical !== oldIsVertical && unifiedDropdown.show) {
+		closeAllDropdowns();
+		focusedInput.value = '';
+		if (!isVerticalLayout.value) {
+			movingBackgroundStyle.value = {};
+		}
+	}
 });
 
 // Search parameters
@@ -433,8 +462,6 @@ const dateRange = ref('');
 const passengers = ref<PassengersType>({
 	adults: 2,
 	children: [],
-	infantsOnLap: 0,
-	students: 0,
 });
 
 // Recent searches static data
@@ -669,8 +696,6 @@ const clearForm = () => {
 	passengers.value = {
 		adults: 2,
 		children: [],
-		infantsOnLap: 0,
-		students: 0,
 	};
 	updateGuestsDisplay();
 	error.value = '';
@@ -855,6 +880,7 @@ const showDropdownOnFocus = () => {
 const handleDestinationFocus = () => {
 	if (isVerticalLayout.value) {
 		showFullscreenSearch.value = true;
+		fullscreenInitialSection.value = 'destination';
 		return;
 	}
 	
@@ -876,6 +902,7 @@ const handleDestinationFocus = () => {
 const handleCheckinFocus = () => {
 	if (isVerticalLayout.value) {
 		showFullscreenSearch.value = true;
+		fullscreenInitialSection.value = 'dates';
 		return;
 	}
 	
@@ -892,6 +919,7 @@ const handleCheckinFocus = () => {
 const handleCheckoutFocus = () => {
 	if (isVerticalLayout.value) {
 		showFullscreenSearch.value = true;
+		fullscreenInitialSection.value = 'dates';
 		return;
 	}
 	
@@ -908,6 +936,7 @@ const handleCheckoutFocus = () => {
 const handleGuestsFocus = () => {
 	if (isVerticalLayout.value) {
 		showFullscreenSearch.value = true;
+		fullscreenInitialSection.value = 'guests';
 		return;
 	}
 	
@@ -1031,6 +1060,18 @@ const calculatePassengersPosition = () => {
 	});
 };
 
+// Handle destination click - different behavior for vertical vs horizontal layout
+const handleDestinationClick = () => {
+	if (isVerticalLayout.value) {
+		// In vertical layout, open fullscreen search overlay
+		showFullscreenSearch.value = true;
+		fullscreenInitialSection.value = 'destination';
+	} else {
+		// In horizontal layout, focus the input as usual
+		focusDestinationInput();
+	}
+};
+
 // Click handlers to focus inputs when wrapper is clicked
 const focusDestinationInput = () => {
 	destinationInput.value?.focus();
@@ -1055,7 +1096,7 @@ const handleRecentSearchClick = (search: any) => {
 };
 
 // Handle popular destination click
-const handleDestinationClick = (destination: any) => {
+const handlePopularDestinationClick = (destination: any) => {
 	console.log('Destination clicked:', destination);
 	searchParams.cityName = destination.country;
 	selectedPlaceId.value = destination.id;
@@ -1227,6 +1268,33 @@ const handleFullscreenSearch = (searchData: { cityName: string; placeId?: string
 	// Close the overlay and trigger the main search
 	showFullscreenSearch.value = false;
 	handleSearch();
+};
+
+// Handle overlay data updates to persist to main form
+const handleOverlayDestinationUpdate = (data: { cityName: string; placeId?: string }) => {
+	searchParams.cityName = data.cityName;
+	if (data.placeId) {
+		selectedPlaceId.value = data.placeId;
+	} else {
+		selectedPlaceId.value = '';
+	}
+};
+
+const handleOverlayDateRangeUpdate = (newDateRange: string) => {
+	dateRange.value = newDateRange;
+	
+	// Parse the date range to update individual date fields
+	if (newDateRange.includes(' → ')) {
+		const dates = newDateRange.split(' → ');
+		searchParams.checkin = dates[0]?.trim() || '';
+		searchParams.checkout = dates[1]?.trim() || '';
+	}
+};
+
+const handleOverlayPassengersUpdate = (newPassengers: PassengersType) => {
+	passengers.value = { ...newPassengers };
+	searchParams.adults = newPassengers.adults;
+	updateGuestsDisplay();
 };
 
 // Clear form when page is activated (user navigates back)
@@ -1692,22 +1760,22 @@ onActivated(() => {
 
 		/* Adaptive border radius based on focused input */
 		&.destination {
-			border-radius: 52px 16px 16px 52px;
+			border-radius: 52px;
 			box-shadow: 0px 0px 0px 2px var(--primary-500);
 		}
 
 		&.checkin {
-			border-radius: 16px;
+			border-radius: 52px;
 			box-shadow: 0px 0px 0px 2px var(--primary-500);
 		}
 
 		&.checkout {
-			border-radius: 16px;
+			border-radius: 52px;
 			box-shadow: 0px 0px 0px 2px var(--primary-500);
 		}
 
 		&.guests {
-			border-radius: 16px 52px 52px 16px;
+			border-radius: 52px;
 			box-shadow: 0px 0px 0px 2px var(--primary-500);
 		}
 	}
@@ -1720,6 +1788,18 @@ onActivated(() => {
 		opacity: 0.3;
 		z-index: 1;
 		position: relative;
+	}
+
+	/* Dates row wrapper - only visible in vertical layout */
+	.dates-row {
+		display: contents; /* Default: acts as if the element doesn't exist */
+		
+		/* In vertical layout, this becomes a flex container */
+		@media (max-width: $br-tablet-lg) {
+			display: flex;
+			gap: 12px;
+			width: 100%;
+		}
 	}
 
 	/* Base input wrapper styling */
@@ -1801,6 +1881,24 @@ onActivated(() => {
 
 			/* Focus state is handled by moving background, no additional styling needed */
 		}
+
+		/* Destination display div styling (replaces input for destination in vertical layout) */
+		.destination-display {
+			height: 100%;
+			width: 100%;
+			display: flex;
+			align-items: center;
+			background: transparent;
+			font-size: 14px;
+			font-weight: 450;
+			color: var(--neutral-900);
+			cursor: pointer;
+			outline: none;
+
+			&.placeholder {
+				color: var(--neutral-500);
+			}
+		}
 	}
 
 	/* Specific input field styling */
@@ -1876,6 +1974,7 @@ onActivated(() => {
 			display: none;
 		}
 
+
 		/* Input wrapper adjustments for vertical layout */
 		.input-wrapper {
 			width: 100% !important;
@@ -1895,7 +1994,7 @@ onActivated(() => {
 					0 2px 8px rgba(0, 0, 0, 0.06);
 			}
 
-			input, .guests-display, .date-display {
+			input, .guests-display, .date-display, .destination-display {
 				height: 100% !important;
 				font-size: 14px !important;
 				cursor: pointer !important;
@@ -1904,11 +2003,18 @@ onActivated(() => {
 
 		/* Reset all specific input styles to ensure consistency */
 		.destination-input,
-		.checkin-input,
-		.checkout-input,
 		.guests-input {
 			flex: none !important;
 			width: 100% !important;
+			height: 56px !important;
+			border-radius: 16px !important;
+		}
+
+		/* Date inputs in vertical layout - side by side */
+		.checkin-input,
+		.checkout-input {
+			flex: 1 !important;
+			width: auto !important;
 			height: 56px !important;
 			border-radius: 16px !important;
 		}
@@ -1933,7 +2039,7 @@ onActivated(() => {
 			height: 52px;
 			padding: 0 14px;
 
-			input, .guests-display, .date-display {
+			input, .guests-display, .date-display, .destination-display {
 				font-size: 16px; /* Prevent zoom on iOS */
 			}
 		}
