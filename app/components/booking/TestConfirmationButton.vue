@@ -4,7 +4,6 @@
       @click="testConfirmation"
       label="Test Confirmation Page"
       type="button"
-
     />
 </template>
 

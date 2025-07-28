@@ -12,7 +12,7 @@
 		</div>
 
 		<!-- Error State: Shows error message with retry option -->
-		<div v-if="(error || bookingError) && !isClient"  class="error-state">
+		<div v-if="(error || bookingError) && !isClient" class="error-state">
 			<h3>Booking Error</h3>
 			<p>{{ error || bookingError }}</p>
 			<div class="error-actions">
@@ -44,17 +44,17 @@
 			"
 			class="checkout-container"
 		>
+			<!-- Back Navigation: Return to search results -->
+			<div class="back-nav" @click="goBackToSearch">
+				<button class="back-button">
+					<Icon name="lucide:arrow-left" class="back-icon" size="14" />
+					Checkout
+				</button>
+			</div>
+
 			<div class="checkout-grid">
 				<!-- ===================== LEFT COLUMN: BOOKING FORMS ===================== -->
 				<div class="checkout-left">
-					<!-- Back Navigation: Return to search results -->
-					<div class="back-nav" @click="goBackToSearch">
-						<button class="back-button">
-							<Icon name="lucide:arrow-left" class="back-icon" size="14" />
-							Checkout
-						</button>
-					</div>
-
 					<!-- Complete booking form with guest info and Stripe payment -->
 					<div class="booking-form">
 						<!-- ================= GUEST INFORMATION SECTION ================= -->
@@ -127,6 +127,17 @@
 
 				<!-- ==================== RIGHT COLUMN: BOOKING SUMMARY ==================== -->
 				<div class="checkout-right">
+					<!-- Mobile booking summary banner -->
+					<div class="mobile-summary-banner" @click="showMobileSummary = true">
+						<div class="banner-content">
+							<div class="banner-left">
+								<span class="banner-title">Booking Summary</span>
+								<span class="banner-total">${{ totalAmount }}</span>
+							</div>
+							<Icon name="lucide:chevron-right" class="banner-icon" size="16" mode="svg" />
+						</div>
+					</div>
+
 					<div class="booking-summary-card">
 						<div v-if="selectedRoom" class="summary-content">
 							<!-- Hotel Cover Image -->
@@ -232,6 +243,114 @@
 				</div>
 			</div>
 		</div>
+
+		<!-- Mobile booking summary overlay -->
+		<div v-if="showMobileSummary" class="mobile-summary-overlay">
+			<div class="overlay-container">
+				<!-- Header -->
+				<div class="header">
+					<button class="close-button" @click="showMobileSummary = false">
+						<Icon name="lucide:x" size="16" mode="svg" />
+					</button>
+				</div>
+
+				<!-- Content -->
+				<div class="content">
+					<div class="summary-row">
+						<div class="row-header">
+							<span class="row-title">Booking Summary</span>
+						</div>
+						<div class="row-content">
+							<div v-if="selectedRoom" class="summary-details">
+								<!-- Hotel Cover Image -->
+								<div class="hotel-image">
+									<img
+										:src="getHotelImage(selectedRoom)"
+										:alt="selectedRoom.hotelName || selectedRoom.name"
+										class="hotel-cover"
+									/>
+								</div>
+
+								<!-- Hotel Basic Information -->
+								<div class="hotel-details">
+									<!-- Star Rating Display -->
+									<div class="hotel-rating">
+										<Rating :modelValue="selectedRoom.starRating || 4" :size="20" />
+									</div>
+
+									<!-- Hotel Name and Address -->
+									<div class="hotel-info">
+										<h3>{{ selectedRoom.hotelName }}</h3>
+										<div class="hotel-address">
+											<Icon name="lucide:map-pin" class="address-icon" />
+											<span>{{ getFullAddress(selectedRoom) }}</span>
+										</div>
+									</div>
+								</div>
+
+								<!-- Check-in and Check-out Dates -->
+								<div class="booking-dates">
+									<div class="dates-header">
+										<Icon name="lucide:calendar" class="calendar-icon" />
+										<span>Check-in & Check-out</span>
+									</div>
+									<div class="dates-info">
+										<span
+											>{{ formatDateShort(checkInDate) }} - {{ formatDateShort(checkOutDate) }} ({{
+												calculateNights()
+											}}
+											night{{ calculateNights() > 1 ? 's' : '' }})</span
+										>
+									</div>
+								</div>
+
+								<!-- Room Information -->
+								<div class="room-details">
+									<div class="room-header">
+										<span>Room 1</span>
+									</div>
+									<div class="room-info">
+										<h4>{{ selectedRoom.name }}</h4>
+										<!-- Guest Count -->
+										<div class="room-occupancy">
+											<Icon name="lucide:users" class="users-icon" />
+											<span>{{ guestCount }} Adults</span>
+										</div>
+										<!-- Nightly Rate -->
+										<div class="room-rate">
+											<span>${{ selectedRoom.price.amount }} average per night</span>
+										</div>
+									</div>
+								</div>
+
+								<!-- Price Breakdown Section -->
+								<div class="price-breakdown">
+									<!-- Base Rate Calculation -->
+									<div class="price-row">
+										<span
+											>{{ calculateNights() }} room × {{ calculateNights() }} night{{
+												calculateNights() > 1 ? 's' : ''
+											}}</span
+										>
+										<span>${{ selectedRoom.price.amount }}</span>
+									</div>
+									<!-- Taxes and Fees (if applicable) -->
+									<div class="price-row" v-if="selectedRoom.taxesAndFees">
+										<span>Included taxes and fees</span>
+										<span>${{ selectedRoom.taxesAndFees }}</span>
+									</div>
+									<!-- Total Amount -->
+									<div class="price-row total">
+										<span>Total</span>
+										<span>${{ totalAmount }}</span>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
 	</div>
 </template>
 <script lang="ts" setup>
@@ -244,7 +363,7 @@ import StripePaymentForm from '~/components/forms/StripePaymentForm.vue';
 import { usePrebook } from '~/composables/liteapi/booking/usePrebook';
 import { useBooking } from '~/composables/liteapi/booking/useBooking';
 import { useBookingStore } from '~/stores/booking';
-
+import { useHideHeader } from '~/composables/useHideHeader';
 
 definePageMeta({
 	layout: 'header-layout',
@@ -289,6 +408,9 @@ const currentTransactionId = ref('');
 
 // Client-side hydration state
 const isClient = ref(false);
+
+// Mobile summary overlay state
+const showMobileSummary = ref(false);
 
 // =========================== FORM DATA ===========================
 // Guest information form data (holder information)
@@ -830,11 +952,10 @@ onMounted(async () => {
 }
 
 /**
- * Two-column grid layout: form on left, summary on right
+ * Flexible layout: form on left, summary on right
  */
 .checkout-grid {
-	display: grid;
-	grid-template-columns: 1fr 400px; // Form takes remaining space, summary fixed width
+	display: flex;
 	gap: 32px;
 	align-items: start;
 }
@@ -847,6 +968,8 @@ onMounted(async () => {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
+	min-width: 540px;
+	flex: 1;
 }
 
 /**
@@ -854,7 +977,7 @@ onMounted(async () => {
  */
 .back-nav,
 .back-nav-payment {
-	border: 1px solid #e5e7eb;
+	border: 1px solid var(--neutral-200);
 	border-radius: 10px;
 	padding: 8px 12px 8px 8px;
 	display: inline-block;
@@ -873,12 +996,12 @@ onMounted(async () => {
 		gap: 8px;
 		background: none;
 		border: none;
-		color: #1a1a1a;
+		color: var(--neutral-900);
 		font-size: 14px;
 		cursor: pointer;
 
 		.back-icon {
-			color: #6b7280;
+			color: var(--neutral-500);
 		}
 	}
 }
@@ -905,12 +1028,12 @@ onMounted(async () => {
 	h1 {
 		font-size: 24px;
 		font-weight: 600;
-		color: #1a1a1a;
+		color: var(--neutral-900);
 		margin-bottom: 8px;
 	}
 
 	p {
-		color: #6b7280;
+		color: var(--neutral-500);
 		font-size: 16px;
 		margin: 0;
 	}
@@ -925,7 +1048,7 @@ onMounted(async () => {
 
 	// Add spacing between sections when both are visible
 	&:not(:first-child) {
-		border-top: 1px solid #e5e7eb;
+		border-top: 1px solid var(--neutral-200);
 		margin-top: 12px;
 		padding-top: 32px;
 	}
@@ -942,7 +1065,7 @@ onMounted(async () => {
 		h2 {
 			font-size: 20px;
 			font-weight: 600;
-			color: #1a1a1a;
+			color: var(--neutral-900);
 			margin: 0;
 		}
 	}
@@ -953,7 +1076,7 @@ onMounted(async () => {
  * Now wraps both sections in a single form
  */
 .booking-form {
-	background: white;
+	background: var(--white);
 	border-radius: 12px;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 	overflow: hidden;
@@ -977,7 +1100,7 @@ onMounted(async () => {
 
 		label {
 			font-weight: 500;
-			color: #1a1a1a;
+			color: var(--neutral-900);
 			font-size: 14px;
 		}
 
@@ -985,19 +1108,19 @@ onMounted(async () => {
 		textarea,
 		select {
 			padding: 12px;
-			border: 1px solid #d1d5db;
+			border: 1px solid var(--neutral-300);
 			border-radius: 8px;
 			font-size: 16px;
 			transition: border-color 0.2s ease;
 
 			&:focus {
 				outline: none;
-				border-color: #6366f1;
+				border-color: var(--primary-500);
 				box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
 			}
 
 			&::placeholder {
-				color: #9ca3af;
+				color: var(--neutral-500);
 			}
 		}
 
@@ -1032,10 +1155,10 @@ onMounted(async () => {
 	h3 {
 		font-size: 18px;
 		font-weight: 600;
-		color: #1a1a1a;
+		color: var(--neutral-900);
 		margin-bottom: 16px;
 		padding-bottom: 8px;
-		border-bottom: 1px solid #e5e7eb;
+		border-bottom: 1px solid var(--neutral-200);
 	}
 }
 
@@ -1048,7 +1171,7 @@ onMounted(async () => {
 	h3 {
 		font-size: 16px;
 		font-weight: 600;
-		color: #1a1a1a;
+		color: var(--neutral-900);
 		margin-bottom: 12px;
 	}
 
@@ -1061,15 +1184,15 @@ onMounted(async () => {
 			align-items: center;
 			gap: 8px;
 			padding: 12px 16px;
-			border: 2px solid #e5e7eb;
+			border: 2px solid var(--neutral-200);
 			border-radius: 8px;
 			cursor: pointer;
 			transition: all 0.2s ease;
 
 			&.active {
-				border-color: #6366f1;
-				background: #f0f0ff;
-				color: #6366f1;
+				border-color: var(--primary-500);
+				background: var(--primary-100);
+				color: var(--primary-500);
 			}
 		}
 	}
@@ -1082,14 +1205,68 @@ onMounted(async () => {
 .checkout-right {
 	position: sticky;
 	top: 24px;
-  margin-top: 56px;
+	margin-top: 56px;
+	width: 400px;
+	flex-shrink: 0;
+}
+
+/**
+ * Mobile booking summary banner (hidden on desktop)
+ */
+.mobile-summary-banner {
+	display: none;
+	background: var(--neutral-100);
+	border-radius: 12px;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+	margin-bottom: 16px;
+	cursor: pointer;
+	transition: box-shadow 0.2s ease;
+	margin-top: 24px;
+	background-color: var(--neutral-900);
+	border-radius: 12px;
+	color: var(--white);
+
+	&:hover {
+		box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+	}
+
+	.banner-content {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: 16px 20px;
+
+		.banner-left {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+
+			.banner-title {
+				font-size: 14px;
+				font-weight: 400;
+				color: var(--neutral-600);
+			}
+
+			.banner-total {
+				font-size: 20px;
+				font-weight: 500;
+				color: var(--white);
+			}
+		}
+
+		.banner-icon {
+			width: 20px;
+			height: 20px;
+			color: var(--neutral-400);
+		}
+	}
 }
 
 /**
  * Main booking summary card with hotel details and pricing
  */
 .booking-summary-card {
-	background: white;
+	background: var(--white);
 	border-radius: 12px;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 	overflow: hidden;
@@ -1127,7 +1304,7 @@ onMounted(async () => {
 			h3 {
 				font-size: 18px;
 				font-weight: 600;
-				color: #1a1a1a;
+				color: var(--neutral-900);
 				margin-bottom: 8px;
 				line-height: 1.3;
 			}
@@ -1136,13 +1313,13 @@ onMounted(async () => {
 				display: flex;
 				align-items: center;
 				gap: 6px;
-				color: #6b7280;
+				color: var(--neutral-600);
 				font-size: 14px;
 
 				.address-icon {
 					width: 14px;
 					height: 14px;
-					color: #9ca3af;
+					color: var(--neutral-500);
 				}
 			}
 		}
@@ -1153,7 +1330,7 @@ onMounted(async () => {
    */
 	.booking-dates {
 		padding: 16px 20px;
-		border-top: 1px solid #f3f4f6;
+		border-top: 1px solid var(--neutral-200);
 
 		.dates-header {
 			display: flex;
@@ -1161,19 +1338,19 @@ onMounted(async () => {
 			gap: 8px;
 			font-size: 14px;
 			font-weight: 600;
-			color: #1a1a1a;
+			color: var(--neutral-900);
 			margin-bottom: 8px;
 
 			.calendar-icon {
 				width: 16px;
 				height: 16px;
-				color: #6b7280;
+				color: var(--neutral-600);
 			}
 		}
 
 		.dates-info {
 			font-size: 14px;
-			color: #1a1a1a;
+			color: var(--neutral-900);
 			font-weight: 500;
 		}
 	}
@@ -1183,12 +1360,12 @@ onMounted(async () => {
    */
 	.room-details {
 		padding: 16px 20px;
-		border-top: 1px solid #f3f4f6;
+		border-top: 1px solid var(--neutral-200);
 
 		.room-header {
 			font-size: 14px;
 			font-weight: 600;
-			color: #1a1a1a;
+			color: var(--neutral-900);
 			margin-bottom: 8px;
 		}
 
@@ -1196,7 +1373,7 @@ onMounted(async () => {
 			h4 {
 				font-size: 16px;
 				font-weight: 600;
-				color: #1a1a1a;
+				color: var(--neutral-900);
 				margin-bottom: 8px;
 			}
 
@@ -1205,7 +1382,7 @@ onMounted(async () => {
 				align-items: center;
 				gap: 6px;
 				font-size: 14px;
-				color: #6b7280;
+				color: var(--neutral-600);
 				margin-bottom: 8px;
 
 				.users-icon {
@@ -1216,7 +1393,7 @@ onMounted(async () => {
 
 			.room-rate {
 				font-size: 14px;
-				color: #6b7280;
+				color: var(--neutral-600);
 			}
 		}
 	}
@@ -1226,7 +1403,7 @@ onMounted(async () => {
    */
 	.price-breakdown {
 		padding: 16px 20px;
-		border-top: 1px solid #f3f4f6;
+		border-top: 1px solid var(--neutral-200);
 
 		.price-row {
 			display: flex;
@@ -1236,20 +1413,20 @@ onMounted(async () => {
 
 			// Total row with emphasis styling
 			&.total {
-				border-top: 1px solid #e5e7eb;
+				border-top: 1px solid var(--neutral-200);
 				padding-top: 12px;
 				margin-top: 12px;
 				font-weight: 600;
 				font-size: 16px;
-				color: #1a1a1a;
+				color: var(--neutral-900);
 			}
 
 			span:first-child {
-				color: #6b7280;
+				color: var(--neutral-600);
 			}
 
 			span:last-child {
-				color: #1a1a1a;
+				color: var(--neutral-900);
 				font-weight: 500;
 			}
 		}
@@ -1260,12 +1437,12 @@ onMounted(async () => {
    */
 	.cancellation-policy {
 		padding: 16px 20px;
-		border-top: 1px solid #f3f4f6;
+		border-top: 1px solid var(--neutral-200);
 
 		h4 {
 			font-size: 14px;
 			font-weight: 600;
-			color: #1a1a1a;
+			color: var(--neutral-900);
 			margin-bottom: 12px;
 		}
 
@@ -1273,15 +1450,15 @@ onMounted(async () => {
 			display: flex;
 			align-items: flex-start;
 			gap: 8px;
-			background: #f0f9ff;
-			border: 1px solid #e0f2fe;
+			background: var(--primary-100);
+			border: 1px solid var(--primary-200);
 			border-radius: 8px;
 			padding: 12px;
 
 			.policy-icon {
 				width: 16px;
 				height: 16px;
-				color: #0284c7;
+				color: var(--primary-600);
 				margin-top: 2px;
 			}
 
@@ -1291,13 +1468,13 @@ onMounted(async () => {
 				strong {
 					display: block;
 					font-weight: 600;
-					color: #1a1a1a;
+					color: var(--neutral-900);
 					margin-bottom: 4px;
 				}
 
 				p {
 					font-size: 12px;
-					color: #6b7280;
+					color: var(--neutral-600);
 					line-height: 1.4;
 					margin: 0;
 				}
@@ -1345,8 +1522,8 @@ onMounted(async () => {
 .spinner {
 	width: 40px;
 	height: 40px;
-	border: 4px solid #e5e7eb;
-	border-top: 4px solid #6366f1;
+	border: 4px solid var(--neutral-200);
+	border-top: 4px solid var(--primary-500);
 	border-radius: 50%;
 	animation: spin 1s linear infinite;
 }
@@ -1371,7 +1548,7 @@ onMounted(async () => {
 
 	.success-content {
 		text-align: center;
-		background: white;
+		background: var(--white);
 		padding: 48px;
 		border-radius: 12px;
 		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -1379,25 +1556,25 @@ onMounted(async () => {
 		.success-icon {
 			width: 64px;
 			height: 64px;
-			color: #10b981;
+			color: var(--primary-500);
 			margin-bottom: 24px;
 		}
 
 		h2 {
 			font-size: 24px;
 			font-weight: 600;
-			color: #1a1a1a;
+			color: var(--neutral-900);
 			margin-bottom: 16px;
 		}
 
 		p {
-			color: #6b7280;
+			color: var(--neutral-600);
 			font-size: 16px;
 			margin-bottom: 24px;
 		}
 
 		.booking-details {
-			background: #f8fafc;
+			background: var(--neutral-100);
 			padding: 20px;
 			border-radius: 8px;
 			margin-bottom: 24px;
@@ -1428,29 +1605,351 @@ onMounted(async () => {
 	}
 }
 
-// =========================== RESPONSIVE DESIGN ===========================
+// =========================== MOBILE OVERLAY ===========================
 /**
- * Mobile responsive styles for screens 768px and below
+ * Fullscreen overlay for mobile booking summary
  */
-@media (max-width: 768px) {
-	// Reduce container padding on mobile
+.mobile-summary-overlay {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background: rgba(0, 0, 0, 0.5);
+	backdrop-filter: blur(8px);
+	z-index: 1000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--neutral-100);
+
+	@media (max-width: $br-tablet) {
+		padding: 0;
+		align-items: flex-start;
+	}
+
+	.overlay-container {
+		border-radius: 24px;
+		width: 100%;
+		height: 100vh;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+
+		@media (max-width: $br-tablet) {
+			border-radius: 0;
+			max-width: none;
+			height: 100dvh;
+		}
+
+		// Header
+		.header {
+			display: flex;
+			justify-content: flex-end;
+			align-items: center;
+			padding: 20px 24px;
+			flex-shrink: 0;
+			height: 60px;
+			transform: translateY(-100%);
+			opacity: 0;
+			animation: slideInFromTop 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+			animation-delay: 0.1s;
+
+			.close-button {
+				width: 32px;
+				height: 32px;
+				border-radius: 50%;
+				border: none;
+				background: var(--white);
+				border: 1px solid var(--neutral-200);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				cursor: pointer;
+				transition: background-color 0.2s ease;
+
+				&:hover {
+					background: var(--neutral-200);
+				}
+
+				:deep(svg) {
+					color: var(--neutral-600);
+				}
+			}
+		}
+
+		// Content
+		.content {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			gap: 12px;
+			min-height: 0;
+			margin: 12px;
+			overflow: hidden;
+			transform: translateY(-50px);
+			opacity: 0;
+			animation: slideInFromTop 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+			animation-delay: 0.2s;
+
+			.summary-row {
+				border: 1px solid var(--neutral-200);
+				border-radius: 16px;
+				display: flex;
+				flex-direction: column;
+				overflow: hidden;
+				background: var(--white);
+				transform: translateY(20px);
+				opacity: 0;
+				animation: slideInFromTop 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+				animation-delay: 0.25s;
+
+				.row-header {
+					display: flex;
+					align-items: center;
+					justify-content: space-between;
+					transition: background-color 0.2s ease;
+					height: 60px;
+					width: 100%;
+					padding: 20px;
+
+					.row-title {
+						font-size: 22px;
+						color: var(--neutral-900);
+						font-weight: 550;
+					}
+				}
+
+				.row-content {
+					flex: 1;
+					display: flex;
+					flex-direction: column;
+					min-height: 0;
+					overflow-y: auto;
+					width: 100%;
+					padding: 20px;
+
+					.summary-details {
+						// Reuse existing booking summary styles
+						.hotel-image {
+							width: 100%;
+							height: 200px;
+							overflow: hidden;
+							border-radius: 12px;
+							margin-bottom: 16px;
+
+							.hotel-cover {
+								width: 100%;
+								height: 100%;
+								object-fit: cover;
+							}
+						}
+
+						.hotel-details {
+							margin-bottom: 16px;
+
+							.hotel-rating {
+								margin-bottom: 8px;
+							}
+
+							.hotel-info {
+								h3 {
+									font-size: 18px;
+									font-weight: 600;
+									color: var(--neutral-900);
+									margin-bottom: 8px;
+									line-height: 1.3;
+								}
+
+								.hotel-address {
+									display: flex;
+									align-items: center;
+									gap: 6px;
+									color: var(--neutral-600);
+									font-size: 14px;
+
+									.address-icon {
+										width: 14px;
+										height: 14px;
+										color: var(--neutral-500);
+									}
+								}
+							}
+						}
+
+						.booking-dates {
+							margin-bottom: 16px;
+							padding: 16px;
+							background: var(--white);
+							border: 1px solid var(--neutral-200);
+							border-radius: 12px;
+
+							.dates-header {
+								display: flex;
+								align-items: center;
+								gap: 8px;
+								font-size: 14px;
+								font-weight: 600;
+								color: var(--neutral-900);
+								margin-bottom: 8px;
+
+								.calendar-icon {
+									width: 16px;
+									height: 16px;
+									color: var(--neutral-600);
+								}
+							}
+
+							.dates-info {
+								font-size: 14px;
+								color: var(--neutral-900);
+								font-weight: 500;
+							}
+						}
+
+						.room-details {
+							margin-bottom: 16px;
+							padding: 16px;
+							background: var(--white);
+							border: 1px solid var(--neutral-200);
+							border-radius: 12px;
+
+							.room-header {
+								font-size: 14px;
+								font-weight: 600;
+								color: var(--neutral-900);
+								margin-bottom: 8px;
+							}
+
+							.room-info {
+								h4 {
+									font-size: 16px;
+									font-weight: 600;
+									color: var(--neutral-900);
+									margin-bottom: 8px;
+								}
+
+								.room-occupancy {
+									display: flex;
+									align-items: center;
+									gap: 6px;
+									font-size: 14px;
+									color: var(--neutral-600);
+									margin-bottom: 8px;
+
+									.users-icon {
+										width: 14px;
+										height: 14px;
+									}
+								}
+
+								.room-rate {
+									font-size: 14px;
+									color: var(--neutral-600);
+								}
+							}
+						}
+
+						.price-breakdown {
+							padding: 16px;
+							background: var(--white);
+							border: 1px solid var(--neutral-200);
+							border-radius: 12px;
+
+							.price-row {
+								display: flex;
+								justify-content: space-between;
+								margin-bottom: 12px;
+								font-size: 14px;
+
+								&.total {
+									border-top: 1px solid var(--neutral-200);
+									padding-top: 12px;
+									margin-top: 12px;
+									font-weight: 600;
+									font-size: 16px;
+									color: var(--neutral-900);
+								}
+
+								span:first-child {
+									color: var(--neutral-600);
+								}
+
+								span:last-child {
+									color: var(--neutral-900);
+									font-weight: 500;
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+@keyframes slideInFromTop {
+	from {
+		transform: translateY(-100%);
+		opacity: 0;
+	}
+	to {
+		transform: translateY(0);
+		opacity: 1;
+	}
+}
+
+// =========================== RESPONSIVE DESIGN ===========================
+
+/**
+ * Responsive breakpoint for flexible layout - Use desktop breakpoint
+ */
+@media (max-width: $br-desktop) {
+	// Enable flex-wrap when container becomes too narrow
+	.checkout-grid {
+		flex-wrap: wrap;
+	}
+
+	// Adjust checkout-left when wrapping
+	.checkout-left {
+		min-width: 540px;
+		width: 100%;
+	}
+
+	// Right column takes full width when wrapped
+	.checkout-right {
+		width: 100%;
+		position: static;
+		margin-top: 0;
+		order: -1; // Move to top when wrapped
+	}
+
+	// Show mobile banner and hide desktop summary
+	.mobile-summary-banner {
+		display: block;
+	}
+
+	.booking-summary-card {
+		display: none;
+	}
+}
+
+/**
+ * Tablet responsive styles
+ */
+@media (max-width: $br-tablet) {
+	// Reduce container padding on tablet
 	.checkout-container {
 		padding: 16px;
 	}
 
-	// Stack columns vertically on mobile
-	.checkout-grid {
-		grid-template-columns: 1fr;
-		gap: 24px;
+	// Allow left column to be smaller than 540px on tablet
+	.checkout-left {
+		min-width: unset;
+		width: 100%;
 	}
 
-	// Move summary to top and remove sticky positioning
-	.checkout-right {
-		position: static;
-		order: -1; // Show summary before forms on mobile
-	}
-
-	// Single column form layout on mobile
+	// Single column form layout on tablet
 	.booking-form .form-grid {
 		grid-template-columns: 1fr;
 	}
@@ -1468,12 +1967,52 @@ onMounted(async () => {
 	.form-section {
 		padding: 20px;
 	}
+}
 
-	// Adjust summary card padding
-	.booking-summary-card {
-		.summary-header,
-		.summary-content {
-			padding: 20px;
+/**
+ * Small tablet responsive styles
+ */
+@media (max-width: $br-tablet-sm) {
+	// Further reduce container padding
+	.checkout-container {
+		padding: 12px;
+	}
+
+	// Reduce gap between elements
+	.checkout-grid {
+		gap: 16px;
+	}
+
+	// Adjust mobile banner padding
+	.mobile-summary-banner .banner-content {
+		padding: 12px 16px;
+	}
+}
+
+/**
+ * Mobile responsive styles
+ */
+@media (max-width: $br-mobile) {
+	// Minimal padding for mobile
+	.checkout-container {
+		padding: 8px;
+	}
+
+	// Tighter spacing
+	.checkout-grid {
+		gap: 12px;
+	}
+
+	// Compact mobile banner
+	.mobile-summary-banner .banner-content {
+		padding: 10px 14px;
+
+		.banner-left .banner-title {
+			font-size: 13px;
+		}
+
+		.banner-left .banner-total {
+			font-size: 16px;
 		}
 	}
 }
