@@ -123,6 +123,7 @@ defineEmits<{
 	'select-near-me': [];
 }>();
 
+
 // Popular destinations data
 const popularDestinations: Place[] = [
 	{

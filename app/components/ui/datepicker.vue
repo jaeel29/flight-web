@@ -1,9 +1,9 @@
 <template>
 	<transition name="fade">
-		<div class="multi-calendar" @keydown.enter="handleKeyPress" tabindex="0">
+		<div class="multi-calendar" @keydown.enter="handleKeyPress" tabindex="0" :class="{ 'vertical': layout === 'vertical' }">
 			<!-- Departure & Return Calendars -->
 			<div class="calendars">
-				<div v-for="(month, index) in months" :key="Math.random()" class="calendar">
+				<div v-for="(month, index) in displayMonths" :key="Math.random()" class="calendar">
 					<div class="header">
 						<span type="button" class="nav-arrow" @click="prevMonth">←</span>
 						<span>{{ currentMonth(index) }} {{ currentYear(index) }}</span>
@@ -51,6 +51,7 @@ import dayjs from 'dayjs';
 const props = defineProps<{
 	isVisible: boolean;
 	modelValue?: string;
+	layout?: 'horizontal' | 'vertical';
 }>();
 interface DateSelectEvent {
 	type: 'checkin' | 'checkout';
@@ -76,6 +77,20 @@ const months = ref([
 	{ currentDate: dayjs() }, // Departure Calendar
 	{ currentDate: dayjs().add(1, 'month') }, // Return Calendar starts next month
 ]);
+
+// Create 6 months for vertical layout
+const createVerticalMonths = () => {
+	const verticalMonths = [];
+	for (let i = 0; i < 6; i++) {
+		verticalMonths.push({ currentDate: dayjs().add(i, 'month') });
+	}
+	return verticalMonths;
+};
+
+// Use 6 months for vertical layout, 2 for horizontal
+const displayMonths = computed(() => {
+	return props.layout === 'vertical' ? createVerticalMonths() : months.value;
+});
 
 // ✅ Get today's date
 const today = dayjs().format('YYYY-MM-DD');
@@ -108,11 +123,11 @@ watch(
 
 // ✅ Compute Month & Year for each calendar
 const currentMonth = (index: number) => {
-	const month = months.value[index];
+	const month = displayMonths.value[index];
 	return month ? month.currentDate.format('MMMM') : '';
 };
 const currentYear = (index: number) => {
-	const month = months.value[index];
+	const month = displayMonths.value[index];
 	return month ? month.currentDate.format('YYYY') : '';
 };
 
@@ -152,7 +167,7 @@ const isHoveredRange = (date: string) => {
 
 // ✅ Ensure end date appears only in the correct month
 const isEndDate = (date: string, index: number) => {
-	const month = months.value[index];
+	const month = displayMonths.value[index];
 	return selectedRange.value.end === date && month && dayjs(date).month() === month.currentDate.month();
 };
 
@@ -165,7 +180,7 @@ interface CalendarDay {
 
 // ✅ Generate Days for Each Month
 const generateDays = (index: number): CalendarDay[] => {
-	const month = months.value[index];
+	const month = displayMonths.value[index];
 	if (!month) return [];
 	
 	const startOfMonth = month.currentDate.startOf('month');
@@ -193,22 +208,36 @@ const generateDays = (index: number): CalendarDay[] => {
 
 // ✅ Month Navigation
 const prevMonth = () => {
-	// ✅ Move both calendars backward together
-	const firstMonth = months.value[0];
-	const secondMonth = months.value[1];
-	if (firstMonth && secondMonth) {
-		firstMonth.currentDate = firstMonth.currentDate.subtract(1, 'month');
-		secondMonth.currentDate = firstMonth.currentDate.add(1, 'month'); // Keep right calendar one month ahead
+	if (props.layout === 'vertical') {
+		// For vertical layout, shift all months back by 1
+		displayMonths.value.forEach((month, index) => {
+			month.currentDate = month.currentDate.subtract(1, 'month');
+		});
+	} else {
+		// ✅ Move both calendars backward together
+		const firstMonth = months.value[0];
+		const secondMonth = months.value[1];
+		if (firstMonth && secondMonth) {
+			firstMonth.currentDate = firstMonth.currentDate.subtract(1, 'month');
+			secondMonth.currentDate = firstMonth.currentDate.add(1, 'month'); // Keep right calendar one month ahead
+		}
 	}
 };
 
 const nextMonth = () => {
-	// ✅ Move both calendars forward together
-	const firstMonth = months.value[0];
-	const secondMonth = months.value[1];
-	if (firstMonth && secondMonth) {
-		firstMonth.currentDate = firstMonth.currentDate.add(1, 'month');
-		secondMonth.currentDate = firstMonth.currentDate.add(1, 'month'); // Keep right calendar one month ahead
+	if (props.layout === 'vertical') {
+		// For vertical layout, shift all months forward by 1
+		displayMonths.value.forEach((month, index) => {
+			month.currentDate = month.currentDate.add(1, 'month');
+		});
+	} else {
+		// ✅ Move both calendars forward together
+		const firstMonth = months.value[0];
+		const secondMonth = months.value[1];
+		if (firstMonth && secondMonth) {
+			firstMonth.currentDate = firstMonth.currentDate.add(1, 'month');
+			secondMonth.currentDate = firstMonth.currentDate.add(1, 'month'); // Keep right calendar one month ahead
+		}
 	}
 };
 
@@ -276,7 +305,7 @@ const isSelected = (date: string, index: number) => {
 	const isEnd = date === selectedRange.value.end;
 
 	// ✅ Only allow selection styling in the active month
-	const month = months.value[index];
+	const month = displayMonths.value[index];
 	const isInCurrentMonth = month && dayjs(date).month() === month.currentDate.month();
 
 	return (isStart || isEnd) && isInCurrentMonth;
@@ -312,6 +341,40 @@ const handleKeyPress = (event: KeyboardEvent) => {
 
 .multi-calendar {
 	padding: 12px;
+	
+	&.vertical {
+		height: 100%;
+		overflow-y: auto;
+		padding: 0;
+		
+		// Hide scrollbar for cleaner appearance
+		&::-webkit-scrollbar {
+			display: none;
+		}
+		-ms-overflow-style: none;  /* IE and Edge */
+		scrollbar-width: none;  /* Firefox */
+		
+		.calendars {
+			height: 100%;
+			flex-direction: column;
+			gap: 24px;
+			
+			.calendar {
+				margin-bottom: 8px;
+				// min-height: 320px;
+				// border: 1px solid red;
+				border-radius: 0;
+				
+				&:last-child {
+					margin-bottom: 0;
+				}
+				
+				&:not(:last-child) {
+					padding-bottom: 24px;
+				}
+			}
+		}
+	}
 }
 
 .calendars {
@@ -325,6 +388,11 @@ const handleKeyPress = (event: KeyboardEvent) => {
 	padding: 16px 8px;
 	border-radius: 12px;
 	background: transparent;
+	
+	// Responsive padding for vertical layout
+	.vertical & {
+		padding: clamp(12px, 3vw, 16px) clamp(4px, 1vw, 8px);
+	}
 }
 .header {
 	display: flex;
@@ -333,7 +401,7 @@ const handleKeyPress = (event: KeyboardEvent) => {
 	font-weight: 600;
 	font-size: 16px;
 	color: var(--neutral-900);
-	padding: 8px 4px 16px;
+	padding: 8px 4px 20px;
 
 	.nav-arrow {
 		cursor: pointer;
@@ -352,11 +420,25 @@ const handleKeyPress = (event: KeyboardEvent) => {
 			color: var(--neutral-900);
 		}
 	}
+	
+	// Vertical layout adjustments
+	.vertical & {
+		justify-content: flex-start;
+		
+		.nav-arrow {
+			display: none;
+		}
+	}
 }
 .days-grid {
 	display: grid;
 	grid-template-columns: repeat(7, 1fr);
 	gap: 0;
+	
+	// Responsive gap for vertical layout
+	.vertical & {
+		gap: clamp(4px, 1.5vw, 8px);
+	}
 }
 .price {
 	position: absolute;
@@ -487,6 +569,19 @@ const handleKeyPress = (event: KeyboardEvent) => {
 		align-items: center;
 		justify-content: center;
 	}
+	
+	// Responsive sizing for vertical layout
+	.vertical & {
+		padding: 0 0 12px;
+		
+		span {
+			height: clamp(32px, 8vw, 60px);
+			font-size: clamp(12px, 3vw, 14px);
+			padding: 6px 3px;
+			width: clamp(40px, 10vw, 90px);
+			margin: 3px auto;
+		}
+	}
 }
 
 .day {
@@ -513,6 +608,14 @@ const handleKeyPress = (event: KeyboardEvent) => {
 	span {
 		position: relative;
 		z-index: 2;
+	}
+	
+	// Responsive sizing for vertical layout
+	.vertical & {
+		width: clamp(40px, 10vw, 90px);
+		height: clamp(40px, 10vw, 90px);
+		font-size: clamp(14px, 3.5vw, 18px);
+		margin: 3px auto;
 	}
 }
 

@@ -290,7 +290,7 @@ const dropdownPositions = reactive({
 });
 
 // Use places composable
-const { places, isLoading: placesLoading } = usePlaces(placesSearchQuery);
+const { places, isLoading: placesLoading } = usePlaces(placesSearchQuery, undefined, 'index-page');
 
 // Use window size for reactive resizing
 const { width: windowWidth, height: windowHeight } = useWindowSize();
@@ -1217,7 +1217,13 @@ const closeFullscreenSearch = () => {
 	showFullscreenSearch.value = false;
 };
 
-const handleFullscreenSearch = () => {
+const handleFullscreenSearch = (searchData: { cityName: string; placeId?: string }) => {
+	// Update the main search parameters with data from fullscreen overlay
+	searchParams.cityName = searchData.cityName;
+	if (searchData.placeId) {
+		selectedPlaceId.value = searchData.placeId;
+	}
+	
 	// Close the overlay and trigger the main search
 	showFullscreenSearch.value = false;
 	handleSearch();
@@ -1521,7 +1527,7 @@ onActivated(() => {
 		} */
 
 		@media (max-width: $br-mobile) {
-			padding: 0 16px;
+			// padding: 0 16px;
 		}
 	}
 

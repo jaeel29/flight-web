@@ -73,12 +73,12 @@ const emit = defineEmits<{
 	'select-place': [place: Place];
 	'select-near-me': [];
 	'update:passengers': [passengers: PassengersType];
-	'date-selected': [dateRange: { start: string; end: string }];
+	'date-selected': [dateRange: { start: string | null; end: string | null }];
 	'individual-date-select': [selection: { type: 'checkin' | 'checkout'; date: string; isComplete: boolean }];
 }>();
 
 // Handle date selection from datepicker
-const handleDateSelection = (dateRange: { start: string; end: string }) => {
+const handleDateSelection = (dateRange: { start: string | null; end: string | null }) => {
 	emit('date-selected', dateRange);
 };
 

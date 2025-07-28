@@ -5,16 +5,18 @@ import type { PlacesResponse, PlacesRequest } from '~/types/liteAPI/hotel-data/p
 
 export const usePlaces = (
   textQuery?: Ref<string> | string,
-  options?: Ref<Partial<Omit<PlacesRequest, 'textQuery'>>> | Partial<Omit<PlacesRequest, 'textQuery'>>
+  options?: Ref<Partial<Omit<PlacesRequest, 'textQuery'>>> | Partial<Omit<PlacesRequest, 'textQuery'>>,
+  instanceId?: string
 ) => {
   // Convert params to reactive refs
   const resolvedTextQuery = computed(() => typeof textQuery === 'string' ? textQuery : textQuery?.value || '');
   const resolvedOptions = computed(() => typeof options === 'object' && 'value' in options ? options.value : options || {});
 
-  // Create cache key based on params - use resolved values directly
+  // Create cache key based on params - include instanceId to prevent conflicts
   const cacheKey = computed(() => {
     const params = { textQuery: resolvedTextQuery.value, ...resolvedOptions.value };
-    return `places-${JSON.stringify(params)}`;
+    const instance = instanceId || 'default';
+    return `places-${instance}-${JSON.stringify(params)}`;
   });
 
   // Use useAsyncData with caching and SSR support
