@@ -96,10 +96,22 @@ const openImageCarousel = (index: number) => {
 .hotel-header {
 	display: flex;
 	flex-direction: column;
-	gap: 32px;
-	padding: 0;
+	gap: 16px;
+	padding: 0 16px;
 	max-width: 1000px;
-	margin: 0 auto 48px auto;
+	margin: 0 auto 24px auto;
+	
+	@media (min-width: $br-tablet-sm) {
+		gap: 24px;
+		padding: 0 24px;
+		margin-bottom: 32px;
+	}
+	
+	@media (min-width: $br-desktop) {
+		gap: 32px;
+		padding: 0;
+		margin-bottom: 48px;
+	}
 
 	.hotel-images {
 		display: grid;
@@ -277,15 +289,96 @@ const openImageCarousel = (index: number) => {
 }
 
 // Mobile styles
-@media (max-width: #{$br-tablet - 1px}) {
+@media (max-width: $br-mobile) {
 	.hotel-header {
-		gap: 20px;
-		margin-bottom: 24px;
-
 		.hotel-images {
 			grid-template-columns: 1fr 1fr;
-			grid-template-rows: 180px 120px;
-			width: 100%;
+			grid-template-rows: 200px 100px;
+			gap: 6px;
+
+			.main-image {
+				grid-row: 1;
+				grid-column: 1 / 3;
+				
+				.image-container {
+					border-radius: 8px;
+				}
+			}
+
+			.image-grid {
+				.grid-image {
+					&:first-child {
+						grid-row: 2;
+						grid-column: 1;
+					}
+
+					&:nth-child(2) {
+						grid-row: 2;
+						grid-column: 2;
+					}
+
+					&:nth-child(3),
+					&:nth-child(4) {
+						display: none;
+					}
+					
+					.image-container {
+						border-radius: 6px;
+					}
+				}
+			}
+		}
+
+		.hotel-info {
+			text-align: left;
+			gap: 16px;
+
+			.hotel-name-location {
+				gap: 4px;
+				
+				h1 {
+					font-size: 20px;
+					line-height: 1.2;
+				}
+				
+				.hotel-location {
+					font-size: 14px;
+				}
+			}
+
+			.reviews-section {
+				gap: 10px;
+				
+				.review-score-badge {
+					width: 28px;
+					height: 28px;
+
+					.score {
+						font-size: 10px;
+					}
+				}
+				
+				.review-text {
+					.rating-text {
+						font-size: 13px;
+					}
+					
+					.review-count {
+						font-size: 11px;
+					}
+				}
+			}
+		}
+	}
+}
+
+// Small tablet styles
+@media (min-width: $br-tablet-sm) and (max-width: $br-tablet) {
+	.hotel-header {
+		.hotel-images {
+			grid-template-columns: 1fr 1fr;
+			grid-template-rows: 220px 140px;
+			gap: 8px;
 
 			.main-image {
 				grid-row: 1;
@@ -313,22 +406,9 @@ const openImageCarousel = (index: number) => {
 		}
 
 		.hotel-info {
-			text-align: left;
-
 			.hotel-name-location {
 				h1 {
-					font-size: 22px;
-				}
-			}
-
-			.reviews-section {
-				.review-score-badge {
-					width: 32px;
-					height: 32px;
-
-					.score {
-						font-size: 11px;
-					}
+					font-size: 24px;
 				}
 			}
 		}
@@ -336,12 +416,12 @@ const openImageCarousel = (index: number) => {
 }
 
 // Tablet styles
-@media (min-width: $br-tablet) and (max-width: #{$br-desktop - 1px}) {
+@media (min-width: $br-tablet) and (max-width: $br-desktop) {
 	.hotel-header {
 		.hotel-images {
 			grid-template-columns: 2fr 1fr;
-			grid-template-rows: 220px 200px;
-			max-height: 420px;
+			grid-template-rows: 240px 220px;
+			max-height: 460px;
 
 			.main-image {
 				grid-row: 1 / 3;

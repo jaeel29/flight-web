@@ -131,6 +131,10 @@ const decrease = (type: string) => {
 		transition: all 0.3s ease-out;
 		padding: 16px 12px;
 
+		@media (max-width: $br-tablet) {
+			padding: 0;
+		}
+
 		.group {
 			display: flex;
 			align-items: center;
@@ -151,6 +155,10 @@ const decrease = (type: string) => {
 				width: 100%;
 				height: 48px;
 				padding: 8px;
+
+				@media (max-width: $br-tablet) {
+					padding: 8px 0;
+				}
 			}
 
 			.counter {

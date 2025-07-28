@@ -82,7 +82,7 @@
 
 					<div class="divider"></div>
 
-					<HotelPolicies />
+					<!-- <HotelPolicies /> -->
 				</div>
 			</div>
 		</div>
@@ -338,8 +338,8 @@ const tabs = [
 	{ id: 'amenities', label: 'Amenities' },
 	{ id: 'rooms', label: 'Rooms' },
 	{ id: 'reviews', label: 'Guest Reviews' },
-	{ id: 'location', label: 'Location' },
-	{ id: 'policies', label: 'Policies' },
+	// { id: 'policies', label: 'Policies' },
+	// { id: 'location', label: 'Location' },
 ];
 
 // Ensure first tab is selected by default
@@ -928,19 +928,30 @@ onUnmounted(() => {
 	// Wrapper to fix Vue transition error
 	width: 100%;
 	min-height: 100vh;
+	min-height: 100dvh; // Dynamic viewport height for mobile browsers
 }
 
 .hotel-details-page {
 	min-height: 100vh;
+	min-height: 100dvh; // Dynamic viewport height for mobile browsers
 	/* background-color: var(--neutral-100); */
 	padding: 0;
+	padding-bottom: env(safe-area-inset-bottom); // Safe area for mobile browsers
 }
 
 .container {
 	max-width: 1200px;
 	width: 100%;
 	margin: 0px auto;
-	/* border: 1px solid red; */
+	padding: 0 16px;
+	
+	@media (min-width: $br-tablet-sm) {
+		padding: 0 24px;
+	}
+	
+	@media (min-width: $br-desktop) {
+		padding: 0;
+	}
 }
 
 .loading-state {
@@ -990,12 +1001,16 @@ onUnmounted(() => {
 	background-color: var(--neutral-100);
 
 	.hotel-details-container {
-		padding: 32px 0;
-		/* padding: 24px; */
-		/* max-width: 1000px; */
-		/* margin: 32px auto; */
-		/* border-radius: 20px; */
+		padding: 16px 0;
 		background-color: var(--white);
+		
+		@media (min-width: $br-tablet-sm) {
+			padding: 24px 0;
+		}
+		
+		@media (min-width: $br-tablet) {
+			padding: 32px 0;
+		}
 	}
 }
 
@@ -1013,15 +1028,28 @@ onUnmounted(() => {
 	max-width: 1000px;
 	margin: 0 auto;
 	width: 100%;
+	padding: 0 16px;
+
+	@media (min-width: $br-tablet-sm) {
+		padding: 0 24px;
+	}
+	
+	@media (min-width: $br-desktop) {
+		padding: 0;
+	}
 
 	.back-nav {
 		border: 1px solid var(--neutral-300);
 		background-color: var(--white);
-		margin-bottom: 24px;
+		margin-bottom: 16px;
 		border-radius: 10px;
 		padding: 8px 12px 8px 8px;
 		display: inline-block;
 		cursor: pointer;
+		
+		@media (min-width: $br-tablet-sm) {
+			margin-bottom: 24px;
+		}
 
 		&:hover {
 			background-color: var(--neutral-200);
@@ -1036,6 +1064,10 @@ onUnmounted(() => {
 			color: var(--neutral-900);
 			font-size: 12px;
 			cursor: pointer;
+			
+			@media (min-width: $br-tablet-sm) {
+				font-size: 14px;
+			}
 		}
 	}
 }
@@ -1089,7 +1121,7 @@ onUnmounted(() => {
 .tab-nav {
 	display: flex;
 	align-items: center;
-	gap: 4px;
+	gap: 2px;
 	position: fixed;
 	top: 0;
 	left: 50%;
@@ -1098,15 +1130,29 @@ onUnmounted(() => {
 	backdrop-filter: blur(8px);
 	border-radius: 50px;
 	margin-bottom: 40px;
-	padding: 12px;
+	padding: 8px;
 	z-index: 100;
 	border: 1px solid var(--neutral-200);
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 	will-change: transform;
 	width: fit-content;
+	max-width: calc(100vw - 32px);
 	opacity: 0;
 	visibility: hidden;
 	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+	overflow-x: auto;
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+	
+	&::-webkit-scrollbar {
+		display: none;
+	}
+
+	@media (min-width: $br-tablet-sm) {
+		gap: 4px;
+		padding: 12px;
+		max-width: none;
+	}
 
 	&--visible {
 		transform: translateX(-50%) translateY(12px);
@@ -1116,29 +1162,40 @@ onUnmounted(() => {
 
 	.tab-indicator {
 		position: absolute;
-		top: 12px;
-		left: 12px;
+		top: 8px;
+		left: 8px;
 		background: var(--primary-500);
 		border-radius: 50px;
 		transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 		z-index: 1;
 		pointer-events: none;
 		will-change: transform;
+		
+		@media (min-width: $br-tablet-sm) {
+			top: 12px;
+			left: 12px;
+		}
 	}
 
 	.tab-button {
 		border: none;
 		background: none;
-		padding: 8px 16px;
+		padding: 6px 12px;
 		cursor: pointer;
 		color: var(--body-color);
-		font-size: 14px;
+		font-size: 12px;
 		font-weight: 500;
 		transition: all 0.3s ease;
 		border-radius: 50px;
 		position: relative;
 		z-index: 2;
 		white-space: nowrap;
+		flex-shrink: 0;
+
+		@media (min-width: $br-tablet-sm) {
+			padding: 8px 16px;
+			font-size: 14px;
+		}
 
 		&.active {
 			color: var(--white);
@@ -1396,97 +1453,26 @@ onUnmounted(() => {
 	height: 1px;
 	width: 100%;
 	background-color: var(--neutral-200);
-	margin: 40px 0;
+	margin: 24px auto;
 	max-width: 1000px;
-	margin: 0 auto;
+	
+	@media (min-width: $br-tablet-sm) {
+		margin: 32px auto;
+	}
+	
+	@media (min-width: $br-tablet) {
+		margin: 40px auto;
+	}
 }
 
 // Mobile styles
 @media (max-width: $br-mobile) {
-	.container {
-		padding: 16px;
+	.hotel-page-wrapper {
+		padding-bottom: env(safe-area-inset-bottom, 20px);
 	}
-
-	.hotel-header {
-		gap: 20px;
-		margin-bottom: 24px;
-
-		.hotel-images {
-			grid-template-columns: 1fr 1fr;
-			grid-template-rows: 180px 90px;
-			max-height: 270px;
-			width: 100%;
-
-			.main-image {
-				grid-row: 1;
-				grid-column: 1 / 3;
-			}
-
-			.image-grid {
-				.grid-image {
-					&:first-child {
-						grid-row: 2;
-						grid-column: 1;
-					}
-
-					&:nth-child(2) {
-						display: none;
-					}
-
-					&:nth-child(3) {
-						display: none;
-					}
-				}
-
-				.more-photos {
-					grid-row: 2;
-					grid-column: 2;
-					font-size: 11px;
-					padding: 8px;
-				}
-			}
-		}
-
-		.hotel-info {
-			text-align: left;
-
-			.hotel-name-location {
-				h1 {
-					font-size: 22px;
-				}
-			}
-
-			.reviews-section {
-				.review-score-badge {
-					width: 32px;
-					height: 32px;
-
-					.score {
-						font-size: 11px;
-					}
-				}
-			}
-		}
-
-		.hotel-pricing {
-			.price-cards {
-				.price-card {
-					.card-content {
-						flex-direction: column;
-						align-items: flex-start;
-						gap: 12px;
-
-						.provider {
-							justify-content: flex-start;
-						}
-
-						.price-details {
-							text-align: left;
-						}
-					}
-				}
-			}
-		}
+	
+	.hotel-details-container {
+		padding-bottom: calc(32px + env(safe-area-inset-bottom, 20px));
 	}
 
 	.amenities-section {
@@ -1501,77 +1487,86 @@ onUnmounted(() => {
 		gap: 16px;
 	}
 
-	.hotel-tabs {
-		margin-top: 24px;
+	.location-content {
+		grid-template-columns: 1fr;
+		gap: 20px;
+	}
 
-		.tab-nav {
-			.tab-button {
-				padding: 6px 12px;
-				font-size: 13px;
-			}
-		}
+	.policies-content {
+		grid-template-columns: 1fr;
+		gap: 16px;
+	}
+
+	.amenities-list {
+		grid-template-columns: 1fr;
+		gap: 16px;
 	}
 }
 
-// Tablet styles
-@media (min-width: #{$br-mobile + 1px}) and (max-width: $br-tablet) {
-	.container {
-		padding: 24px;
-	}
-
-	.hotel-header {
-		.hotel-images {
-			grid-template-columns: 2fr 1fr;
-			grid-template-rows: 220px 200px;
-			max-height: 420px;
-
-			.main-image {
-				grid-row: 1 / 3;
-				grid-column: 1 / 2;
-			}
-
-			.image-grid {
-				.grid-image {
-					&:first-child {
-						grid-row: 1;
-						grid-column: 2;
-					}
-
-					&:nth-child(2) {
-						grid-row: 2;
-						grid-column: 2;
-					}
-
-					&:nth-child(3) {
-						display: none;
-					}
-				}
-
-				.more-photos {
-					display: none;
-				}
-			}
-		}
-
-		.hotel-info {
-			.hotel-name-location {
-				h1 {
-					font-size: 26px;
-				}
-			}
-		}
-	}
-
+// Small tablet styles
+@media (min-width: $br-tablet-sm) and (max-width: $br-tablet) {
 	.amenities-section {
 		.amenities-grid {
 			grid-template-columns: repeat(2, 1fr);
-			gap: 18px 30px;
+			gap: 18px;
 		}
 	}
 
 	.overview-grid {
 		grid-template-columns: repeat(2, 1fr);
 		gap: 20px;
+	}
+
+	.location-content {
+		grid-template-columns: 1fr;
+		gap: 24px;
+	}
+
+	.policies-content {
+		grid-template-columns: repeat(2, 1fr);
+		gap: 20px;
+	}
+
+	.amenities-list {
+		grid-template-columns: repeat(2, 1fr);
+		gap: 18px;
+	}
+}
+
+// Tablet styles
+@media (min-width: $br-tablet) {
+	.amenities-section {
+		.amenities-grid {
+			grid-template-columns: repeat(3, 1fr);
+			gap: 20px;
+		}
+	}
+
+	.overview-grid {
+		grid-template-columns: repeat(2, 1fr);
+		gap: 24px;
+	}
+
+	.location-content {
+		grid-template-columns: 1fr 1fr;
+		gap: 32px;
+	}
+
+	.policies-content {
+		grid-template-columns: repeat(3, 1fr);
+		gap: 24px;
+	}
+
+	.amenities-list {
+		grid-template-columns: repeat(3, 1fr);
+		gap: 20px;
+	}
+}
+
+// Desktop styles
+@media (min-width: $br-desktop) {
+	.overview-grid {
+		grid-template-columns: repeat(3, 1fr);
 	}
 }
 

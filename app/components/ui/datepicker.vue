@@ -26,7 +26,8 @@
 								disabled: isDisabled(day.date),
 								placeholder: day.isPlaceholder,
 							}"
-							@click="!isDisabled(day.date) && selectDate(day.date)"
+							@click="!isDisabled(day.date) && !day.isPlaceholder && selectDate(day.date)"
+							@touchend.prevent="!isDisabled(day.date) && !day.isPlaceholder && selectDate(day.date)"
 							@mouseover="hoveredDate = day.date"
 							@mouseleave="hoveredDate = null"
 						>
@@ -600,14 +601,22 @@ const handleKeyPress = (event: KeyboardEvent) => {
 	color: var(--neutral-900);
 	transition: all 0.2s ease;
 	margin: 2px auto;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
 	
 	&:hover:not(.disabled):not(.selected):not(.range-end) {
 		background-color: var(--neutral-100);
 	}
 	
+	&:active:not(.disabled):not(.placeholder) {
+		transform: scale(0.95);
+		background-color: var(--neutral-200);
+	}
+	
 	span {
 		position: relative;
 		z-index: 2;
+		pointer-events: none;
 	}
 	
 	// Responsive sizing for vertical layout

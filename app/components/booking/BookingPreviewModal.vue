@@ -146,7 +146,13 @@ const handleProceedWithBooking = () => {
 // Booking Preview Modal Styles
 .booking-preview {
 	padding: 0;
-	width: 600px;
+	width: 100%;
+	max-width: 600px;
+	
+	@media (max-width: $br-mobile) {
+		width: 100vw;
+		max-width: none;
+	}
 
 	.hotel-summary {
 		display: flex;
@@ -253,11 +259,18 @@ const handleProceedWithBooking = () => {
 .booking-loading {
 	padding: 60px 40px;
 	text-align: center;
-	width: 500px;
+	width: 100%;
+	max-width: 500px;
 	min-height: 200px;
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	
+	@media (max-width: $br-mobile) {
+		width: 100vw;
+		max-width: none;
+		padding: 40px 20px;
+	}
 
 	.loading-content {
 		display: flex;
@@ -289,6 +302,83 @@ const handleProceedWithBooking = () => {
 			font-size: 16px;
 			color: var(--body-color);
 			opacity: 0.8;
+		}
+	}
+}
+
+// Mobile responsive styles
+@media (max-width: $br-mobile) {
+	.booking-preview {
+		.hotel-summary {
+			padding: 16px;
+			margin-bottom: 16px;
+			
+			.hotel-image {
+				width: 60px;
+				height: 60px;
+			}
+			
+			.hotel-info {
+				h3 {
+					font-size: 16px;
+					margin-bottom: 6px;
+				}
+				
+				.hotel-location {
+					font-size: 13px;
+				}
+			}
+		}
+		
+		.room-summary,
+		.booking-dates {
+			padding: 0 16px;
+			
+			h4 {
+				font-size: 15px;
+				margin-bottom: 10px;
+			}
+			
+			.room-details {
+				.room-price {
+					.price {
+						font-size: 18px;
+					}
+					
+					.price-label {
+						font-size: 13px;
+					}
+				}
+			}
+		}
+		
+		.booking-actions {
+			padding: 16px;
+			margin-top: 16px;
+			flex-direction: column-reverse;
+			
+			.btn {
+				width: 100%;
+				padding: 12px 16px;
+				font-size: 16px;
+			}
+		}
+	}
+}
+
+@media (min-width: $br-tablet-sm) and (max-width: $br-tablet) {
+	.booking-preview {
+		.hotel-summary {
+			padding: 20px;
+		}
+		
+		.room-summary,
+		.booking-dates {
+			padding: 0 20px;
+		}
+		
+		.booking-actions {
+			padding: 20px;
 		}
 	}
 }

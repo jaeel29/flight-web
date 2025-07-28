@@ -177,12 +177,31 @@ const filteredReviews = computed(() => {
 
 <style scoped lang="scss">
 .reviews-modal {
-	width: 1000px;
-	height: 800px;
+	width: 100%;
+	height: 100vh;
+	height: 100dvh; // Dynamic viewport height for mobile browsers
+	max-width: 1000px;
+	max-height: 800px;
 	background: var(--white);
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
+	
+	@media (max-width: $br-mobile) {
+		width: 100vw;
+		height: 100vh;
+		height: 100dvh;
+		max-width: none;
+		max-height: none;
+		border-radius: 0;
+	}
+	
+	@media (min-width: $br-tablet-sm) and (max-width: $br-tablet) {
+		width: 90vw;
+		height: 90vh;
+		max-width: 800px;
+		max-height: 700px;
+	}
 }
 
 .modal-header {
@@ -532,6 +551,122 @@ const filteredReviews = computed(() => {
 }
 
 // Animation keyframes
+// Mobile responsive styles
+@media (max-width: $br-mobile) {
+	.modal-header {
+		padding: 0 16px;
+		
+		.header-content {
+			.rating-display {
+				.review-count {
+					font-size: 18px;
+				}
+			}
+		}
+	}
+	
+	.search-section {
+		padding: 0 16px;
+	}
+	
+	.modal-body {
+		flex-direction: column;
+		
+		.sidebar {
+			width: 100%;
+			padding: 16px;
+			border-right: none;
+			border-bottom: 1px solid var(--neutral-200);
+			
+			.rating-breakdown {
+				margin-bottom: 24px;
+			}
+			
+			.category-ratings {
+				.category-item {
+					padding: 12px 0;
+				}
+			}
+		}
+		
+		.reviews-content {
+			.reviews-list {
+				padding: 16px;
+				
+				.review-item {
+					padding: 16px 0;
+					
+					.review-header {
+						flex-wrap: wrap;
+						gap: 8px;
+						
+						.reviewer-avatar {
+							width: 32px;
+							height: 32px;
+							
+							.initials {
+								font-size: 12px;
+							}
+						}
+						
+						.reviewer-info {
+							.reviewer-name {
+								font-size: 14px;
+							}
+							
+							.review-date {
+								font-size: 12px;
+							}
+						}
+						
+						.review-rating {
+							order: 3;
+							width: 100%;
+							justify-content: flex-start;
+							margin-top: 8px;
+						}
+					}
+					
+					.review-content {
+						margin-top: 12px;
+						
+						p {
+							font-size: 14px;
+							line-height: 1.4;
+						}
+					}
+				}
+			}
+		}
+	}
+	
+	.reviews-loading {
+		padding: 40px 16px;
+		min-height: 300px;
+	}
+}
+
+@media (min-width: $br-tablet-sm) and (max-width: $br-tablet) {
+	.modal-header {
+		padding: 0 20px;
+	}
+	
+	.search-section {
+		padding: 0 20px;
+	}
+	
+	.sidebar {
+		width: 250px;
+		padding: 24px 20px;
+	}
+	
+	.reviews-content {
+		.reviews-list {
+			padding: 24px 20px;
+		}
+	}
+}
+
 @keyframes spin {
 	0% { transform: rotate(0deg); }
 	100% { transform: rotate(360deg); }

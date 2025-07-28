@@ -1140,11 +1140,15 @@ const updatePassengers = (updatedPassengers: PassengersType) => {
 };
 
 // Handle date selection from UnifiedSearchDropdown
-const handleDateSelection = (selectedDates: { start: string; end: string }) => {
+const handleDateSelection = (selectedDates: { start: string | null; end: string | null }) => {
 	console.log('Date selection received:', selectedDates);
-	searchParams.checkin = selectedDates.start;
-	searchParams.checkout = selectedDates.end;
-	dateRange.value = `${selectedDates.start} → ${selectedDates.end}`;
+	
+	// Only update if both dates are provided
+	if (selectedDates.start && selectedDates.end) {
+		searchParams.checkin = selectedDates.start;
+		searchParams.checkout = selectedDates.end;
+		dateRange.value = `${selectedDates.start} → ${selectedDates.end}`;
+	}
 	
 	// Don't close the dropdown automatically - let user close it manually
 	// Keep the dropdown open for potential date changes

@@ -83,7 +83,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, watch, nextTick } from 'vue';
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue';
 import Button from '~/components/ui/button.vue';
 import DestinationDropdown from './search/DestinationDropdown.vue';
 import { usePlaces } from '~/composables/liteapi/data/places/usePlaces';
@@ -434,6 +434,9 @@ watch(() => props.show, (newShow) => {
 	console.log('🔄 FullscreenSearch Overlay show state changed:', newShow);
 	
 	if (newShow) {
+		// Prevent body scrolling
+		document.body.style.overflow = 'hidden';
+		
 		// Initialize with props data when overlay opens
 		initializeFromProps();
 		
@@ -462,6 +465,9 @@ watch(() => props.show, (newShow) => {
 			console.log('🔍 FullscreenSearch: No existing text to search');
 		}
 	} else {
+		// Restore body scrolling
+		document.body.style.overflow = '';
+		
 		console.log('🔍 FullscreenSearch: Overlay closed, clearing search');
 		// Clear search when overlay closes
 		placesSearchQuery.value = '';
@@ -474,6 +480,15 @@ watch(() => props.show, (newShow) => {
  */
 watch(expandedSection, (newSection) => {
 	console.log('🎯 expandedSection changed to:', newSection);
+});
+
+/**
+ * Cleanup on unmount - restore body scrolling if component is destroyed while overlay is open
+ */
+onUnmounted(() => {
+	if (props.show) {
+		document.body.style.overflow = '';
+	}
 });
 </script>
 
@@ -510,7 +525,7 @@ watch(expandedSection, (newSection) => {
 	@media (max-width: $br-tablet) {
 		border-radius: 0;
 		max-width: none;
-		height: 100vh;
+		height: 100dvh;
 	}
 }
 

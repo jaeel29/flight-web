@@ -79,28 +79,75 @@ const getAmenityIcon = (amenity: string): string => {
 <style scoped lang="scss">
 .hotel-section {
 	max-width: 1000px;
-	margin: 48px auto;
+	margin: 24px auto;
+	padding: 0 16px;
+
+	@media (min-width: $br-tablet-sm) {
+		margin: 32px auto;
+		padding: 0 24px;
+	}
+	
+	@media (min-width: $br-desktop) {
+		margin: 48px auto;
+		padding: 0;
+	}
 
 	h2 {
 		font-family: var(--font-libre);
-		font-size: 24px;
+		font-size: 20px;
 		color: var(--headline-color);
-		margin-bottom: 24px;
+		margin-bottom: 16px;
 		font-weight: 600;
+		
+		@media (min-width: $br-tablet-sm) {
+			font-size: 22px;
+			margin-bottom: 20px;
+		}
+		
+		@media (min-width: $br-desktop) {
+			font-size: 24px;
+			margin-bottom: 24px;
+		}
 	}
 }
 
 .amenities-list {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-	gap: 20px;
+	grid-template-columns: 1fr;
+	gap: 16px;
+	
+	@media (min-width: $br-tablet-sm) {
+		grid-template-columns: repeat(2, 1fr);
+		gap: 18px;
+	}
+	
+	@media (min-width: $br-tablet) {
+		grid-template-columns: repeat(3, 1fr);
+		gap: 20px;
+	}
+	
+	@media (min-width: $br-desktop-lg) {
+		grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	}
 
 	.amenity-item {
 		display: flex;
 		align-items: flex-start;
-		gap: 12px;
-		font-size: 16px;
+		gap: 10px;
+		font-size: 14px;
 		font-weight: 500;
+		padding: 8px 0;
+		
+		@media (min-width: $br-tablet-sm) {
+			gap: 12px;
+			font-size: 15px;
+			padding: 10px 0;
+		}
+		
+		@media (min-width: $br-desktop) {
+			font-size: 16px;
+			padding: 12px 0;
+		}
 
 		:deep(svg path),
 		:deep(svg rect),
@@ -110,54 +157,73 @@ const getAmenityIcon = (amenity: string): string => {
 		}
 
 		span {
-			font-size: 14px;
+			font-size: 13px;
 			font-weight: 400;
 			color: var(--headline-color);
 			flex: 1;
-			line-height: 22px;
+			line-height: 1.4;
+			
+			@media (min-width: $br-tablet-sm) {
+				font-size: 14px;
+				line-height: 1.5;
+			}
 		}
 	}
-
 }
 
-	.show-all-amenities {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		background: none;
-		border: none;
-		padding: 0;
+.show-all-amenities {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	background: none;
+	border: none;
+	padding: 0;
+	font-size: 13px;
+	font-weight: 450;
+	cursor: pointer;
+	transition: color 0.3s ease;
+	color: var(--primary-500);
+	margin-top: 20px;
+	
+	@media (min-width: $br-tablet-sm) {
 		font-size: 14px;
-		font-weight: 450;
-		cursor: pointer;
-		transition: color 0.3s ease;
-		color: var(--primary-500);
+		margin-top: 28px;
+	}
+	
+	@media (min-width: $br-desktop) {
 		margin-top: 32px;
-
-		:deep(svg path) {
-			stroke: var(--primary-500);
-			stroke-width: 2.5px;
-		}
-
-		&:hover {
-			text-decoration: underline;
-		}
 	}
 
+	:deep(svg path) {
+		stroke: var(--primary-500);
+		stroke-width: 2.5px;
+	}
 
-// Mobile styles
-@media (max-width: 768px) {
-	.amenities-list {
-		grid-template-columns: 1fr;
-		gap: 16px;
+	&:hover {
+		text-decoration: underline;
 	}
 }
 
-// Tablet styles
-@media (min-width: 769px) and (max-width: 1024px) {
+
+// Additional responsive adjustments
+@media (max-width: $br-mobile) {
+	.hotel-section {
+		margin: 16px auto;
+	}
+	
 	.amenities-list {
-		grid-template-columns: repeat(2, 1fr);
-		gap: 18px 30px;
+		.amenity-item {
+			padding: 6px 0;
+			
+			:deep(svg) {
+				width: 18px;
+				height: 18px;
+			}
+		}
+	}
+	
+	.show-all-amenities {
+		margin-top: 16px;
 	}
 }
 </style>

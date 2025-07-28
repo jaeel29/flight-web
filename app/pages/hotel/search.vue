@@ -610,12 +610,12 @@ onUnmounted(() => {
 <style scoped lang="scss">
 // Search page wrapper
 .search-page {
-	min-height: 100vh;
+	min-height: 100dvh;
 	width: 100%;
 }
 
 .loading-section {
-	height: calc(100vh - 80px);
+	height: calc(100dvh - 80px);
 	padding: 0;
 	margin: 0;
 	display: flex;
@@ -627,7 +627,7 @@ onUnmounted(() => {
 
 // Base section styling for all sections
 %section-base {
-	min-height: 100vh;
+	min-height: 100dvh;
 	padding: 40px 0;
 
 	@media (max-width: $br-desktop) {
@@ -758,6 +758,8 @@ onUnmounted(() => {
 .search-results-section {
 	@extend %section-base;
 	padding: 40px 0;
+	display: flex;
+	flex-direction: column;
 
 	@media (max-width: $br-desktop) {
 		padding: 36px 0;
@@ -777,9 +779,16 @@ onUnmounted(() => {
 
 	.search-results-container {
 		@extend %container-base;
+		flex: 1;
+		width: 100%;
+		display: flex;
 	}
 
 	.search-results-content {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+
 		.results-header-section {
 			margin-bottom: 32px;
 			display: flex;
@@ -815,7 +824,7 @@ onUnmounted(() => {
 				gap: 16px;
 
 				@media (max-width: $br-tablet) {
-					flex-direction: column;
+					// flex-direction: columx§n;
 					align-items: stretch;
 					gap: 12px;
 				}
@@ -832,7 +841,7 @@ onUnmounted(() => {
 				padding: 10px 16px;
 				border: 1px solid var(--neutral-200);
 				border-radius: 50px;
-				background: white;
+				background: var(--white);
 				color: var(--body-color);
 				font-size: 14px;
 				font-weight: 500;
@@ -1044,32 +1053,23 @@ onUnmounted(() => {
 		}
 
 		.hotels-map-container {
-			height: 800px;
-			margin-top: 24px;
-			border-radius: 16px;
+			min-height: 600px;
 			overflow: hidden;
+			height: 100%;
 
 			@media (max-width: $br-desktop) {
-				height: 700px;
-				margin-top: 22px;
 				border-radius: 14px;
 			}
 
 			@media (max-width: $br-tablet) {
-				height: 600px;
-				margin-top: 20px;
 				border-radius: 12px;
 			}
 
 			@media (max-width: $br-tablet-sm) {
-				height: 500px;
-				margin-top: 18px;
 				border-radius: 10px;
 			}
 
 			@media (max-width: $br-mobile) {
-				height: 400px;
-				margin-top: 16px;
 				border-radius: 8px;
 			}
 

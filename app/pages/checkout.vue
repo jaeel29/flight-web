@@ -12,7 +12,7 @@
 		</div>
 
 		<!-- Error State: Shows error message with retry option -->
-		<div v-if="(error || bookingError) && isClient" class="error-state">
+		<div v-if="(error || bookingError) && !isClient"  class="error-state">
 			<h3>Booking Error</h3>
 			<p>{{ error || bookingError }}</p>
 			<div class="error-actions">
@@ -815,8 +815,9 @@ onMounted(async () => {
  */
 .checkout-page {
 	min-height: 100vh;
-	background-color: #f8fafc;
+	background-color: var(--neutral-100);
 	padding: 0;
+	color: var(--neutral-900);
 }
 
 /**
@@ -1319,6 +1320,12 @@ onMounted(async () => {
 	text-align: center;
 	gap: 16px;
 	padding: 40px;
+	color: var(--neutral-900);
+
+	h3 {
+		font-size: 20px;
+		font-weight: 600;
+	}
 }
 
 /**

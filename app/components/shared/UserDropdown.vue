@@ -1,5 +1,5 @@
 <template>
-	<div class="user-dropdown-container" v-if="isOpen">
+	<div class="user-dropdown-container" v-if="isOpen" ref="dropdownRef">
 		<div class="dropdown-menu" :class="{ 'dropdown-open': isOpen }">
 			<div class="dropdown-header">
 				<div class="user-info">
@@ -42,6 +42,7 @@
 
 <script lang="ts" setup>
 import { useAuth } from '~/composables/useAuth';
+import { onClickOutside } from '@vueuse/core';
 
 interface Props {
 	isOpen: boolean;
@@ -55,6 +56,7 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
 const { user, signOut } = useAuth();
+const dropdownRef = ref<HTMLElement>();
 
 const closeDropdown = () => {
 	emit('close');
@@ -68,6 +70,19 @@ const handleLogout = async () => {
 		console.error('Logout error:', error);
 	}
 };
+
+// Close dropdown when clicking outside
+onClickOutside(dropdownRef, (event) => {
+	// Don't close if clicking on the user button
+	const target = event.target as HTMLElement;
+	if (target.closest('.user-button')) {
+		return;
+	}
+	
+	if (props.isOpen) {
+		closeDropdown();
+	}
+});
 </script>
 
 <style scoped lang="scss">

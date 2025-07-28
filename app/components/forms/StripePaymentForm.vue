@@ -3,7 +3,8 @@
     <div v-if="error" class="error-message">
       <Icon name="lucide:alert-circle" class="error-icon" />
       <div class="error-content">
-        <span class="error-text">{{ error }}</span>
+        <span v-if="error" class="error-text">{{ error }}</span>
+        <span v-else class="error-text">Payment failed</span>
         <button @click="retryPayment" class="retry-button" type="button">
           Try Again
         </button>
@@ -213,16 +214,18 @@ onUnmounted(() => {
   .error-content {
     flex: 1;
 
+
     .error-text {
       display: block;
       font-weight: 500;
       margin-bottom: 8px;
+      color: var(--black);
     }
 
     .retry-button {
       padding: 6px 12px;
       background: #ef4444;
-      color: white;
+      color: var(--black);
       border: none;
       border-radius: 6px;
       font-size: 12px;

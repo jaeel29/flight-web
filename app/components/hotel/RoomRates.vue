@@ -554,20 +554,47 @@ const handleBookRoom = (rate: Rate, roomType: RoomType) => {
 
 <style scoped lang="scss">
 .room-rates {
-	padding: 48px 0;
+	padding: 24px 0;
 	/* background-color: var(--bg-surface-secondary); */
+	
+	@media (min-width: $br-tablet-sm) {
+		padding: 32px 0;
+	}
+	
+	@media (min-width: $br-desktop) {
+		padding: 48px 0;
+	}
 
 	h2 {
 		font-family: var(--font-libre);
-		font-size: 24px;
+		font-size: 20px;
 		color: var(--headline-color);
-		margin-bottom: 24px;
+		margin-bottom: 16px;
 		font-weight: 600;
+		
+		@media (min-width: $br-tablet-sm) {
+			font-size: 22px;
+			margin-bottom: 20px;
+		}
+		
+		@media (min-width: $br-desktop) {
+			font-size: 24px;
+			margin-bottom: 24px;
+		}
 	}
 
 	.room-rates-container {
 		max-width: 1000px;
 		margin: 0 auto;
+		padding: 0 16px;
+		
+		@media (min-width: $br-tablet-sm) {
+			padding: 0 24px;
+		}
+		
+		@media (min-width: $br-desktop) {
+			padding: 0;
+		}
 	}
 
 	.room-rates-error {
@@ -602,12 +629,22 @@ const handleBookRoom = (rate: Rate, roomType: RoomType) => {
 
 		.room-type-header {
 			display: flex;
-			gap: 24px;
-			margin-bottom: 24px;
-			max-width: 300px;
-			display: flex;
+			gap: 16px;
+			margin-bottom: 16px;
+			max-width: 200px;
 			flex-direction: column;
-			max-width: 240px;
+			
+			@media (min-width: $br-tablet-sm) {
+				gap: 20px;
+				margin-bottom: 20px;
+				max-width: 220px;
+			}
+			
+			@media (min-width: $br-desktop) {
+				gap: 24px;
+				margin-bottom: 24px;
+				max-width: 240px;
+			}
 
 			.room-type-image {
 				flex-shrink: 0;
@@ -881,45 +918,75 @@ const handleBookRoom = (rate: Rate, roomType: RoomType) => {
 		gap: 12px;
 	}
 
-	// Responsive design
-	@media (max-width: 768px) {
+	// Mobile responsive design
+	@media (max-width: $br-mobile) {
+		.room-rates {
+			padding: 16px 0;
+		}
+		
 		.room-type-card {
 			flex-direction: column;
-			gap: 16px;
+			gap: 12px;
+			padding: 12px;
+			border-radius: 12px;
 
 			.room-type-header {
-				flex-direction: column;
-				gap: 16px;
-				margin-bottom: 20px;
+				flex-direction: row;
+				gap: 12px;
+				margin-bottom: 12px;
 				max-width: 100%;
 
 				.room-type-image {
-					width: 100%;
-					height: 200px;
+					width: 80px;
+					height: 80px;
+					border-radius: 8px;
 				}
 
 				.room-type-info {
+					flex: 1;
+					
 					.room-type-name {
-						font-size: 14px;
-						margin-bottom: 12px;
+						font-size: 15px;
+						margin-bottom: 8px;
+						line-height: 1.2;
 					}
 
 					.room-type-details {
-						gap: 12px;
+						gap: 8px;
+						flex-wrap: wrap;
+						
+						.room-detail-item {
+							font-size: 12px;
+							gap: 4px;
+							
+							.room-detail-icon {
+								width: 14px;
+								height: 14px;
+							}
+						}
 					}
 				}
 			}
 
 			.room-rates-pricing {
+				padding: 10px;
+				
 				.pricing-option {
+					border-radius: 12px;
+					
 					.pricing-option-content {
 						flex-direction: column;
 						align-items: stretch;
-						gap: 16px;
+						gap: 12px;
+						padding: 14px;
 
 						.pricing-left {
 							.board-name {
 								justify-content: center;
+								
+								.board-name-text {
+									font-size: 13px;
+								}
 							}
 						}
 
@@ -928,20 +995,69 @@ const handleBookRoom = (rate: Rate, roomType: RoomType) => {
 
 							.commission-tag {
 								align-self: center;
+								font-size: 11px;
+								padding: 3px 6px;
 							}
 
 							.price-section {
 								justify-content: space-between;
-								gap: 16px;
+								gap: 12px;
 
 								.price-details {
 									text-align: left;
+									
+									.initial-price {
+										font-size: 14px;
+									}
+									
+									.total-price {
+										font-size: 18px;
+										
+										.price-label {
+											font-size: 13px;
+										}
+									}
+									
+									.per-night-price {
+										font-size: 13px;
+									}
+									
+									.price-includes {
+										font-size: 11px;
+									}
 								}
 
 								.book-button {
 									flex-shrink: 0;
+									width: 90px;
+									font-size: 13px;
+									padding: 8px 12px;
 								}
 							}
+						}
+					}
+				}
+			}
+		}
+	}
+	
+	// Small tablet responsive design
+	@media (min-width: $br-tablet-sm) and (max-width: $br-tablet) {
+		.room-type-card {
+			gap: 18px;
+			
+			.room-type-header {
+				max-width: 260px;
+			}
+			
+			.room-rates-pricing {
+				.pricing-option-content {
+					flex-direction: column;
+					gap: 14px;
+					
+					.pricing-right {
+						.price-section {
+							justify-content: space-between;
 						}
 					}
 				}

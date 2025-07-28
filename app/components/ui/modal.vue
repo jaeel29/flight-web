@@ -78,7 +78,8 @@ onClickOutside(modalRef, () => {
 	top: 0;
 	left: 0;
 	width: 100%;
-	height: 100%;
+	height: 100vh;
+	height: 100dvh; /* Dynamic viewport height for mobile browsers */
 	background: rgba(0, 0, 0, 0.6);
 	display: flex;
 	align-items: flex-end;
@@ -86,10 +87,12 @@ onClickOutside(modalRef, () => {
 	z-index: 1000;
 	backdrop-filter: blur(2px);
 	padding: 0;
+	padding-bottom: env(safe-area-inset-bottom, 0); /* Safe area for mobile browsers */
 
 	@media (min-width: 768px) {
 		align-items: center;
 		padding: 20px;
+		padding-bottom: max(20px, env(safe-area-inset-bottom, 0));
 	}
 }
 
@@ -99,6 +102,10 @@ onClickOutside(modalRef, () => {
 	border-radius: 24px;
 	overflow: hidden;
 	position: relative;
+	max-height: calc(100vh - 40px);
+	max-height: calc(100dvh - 40px); /* Dynamic viewport height for mobile browsers */
+	width: 100%;
+	max-width: 100vw;
 	box-shadow:
 			0px 100px 110px 0px rgba(35, 36, 41, 0.04),
 			0px 41.778px 45.955px 0px rgba(35, 36, 41, 0.06),
@@ -115,6 +122,18 @@ onClickOutside(modalRef, () => {
 		display: none;
 	}
 
+	@media (max-width: 767px) {
+		border-radius: 24px 24px 0 0;
+		max-height: calc(100vh - env(safe-area-inset-bottom, 20px));
+		max-height: calc(100dvh - env(safe-area-inset-bottom, 20px));
+		margin-bottom: env(safe-area-inset-bottom, 0);
+	}
+
+	@media (min-width: 768px) {
+		max-width: 90vw;
+		max-height: calc(100vh - 40px);
+		max-height: calc(100dvh - 40px);
+	}
 }
 
 /* Close Button */

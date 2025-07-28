@@ -8,16 +8,17 @@
 
 				<div class="ctas">
 					<div :class="['theme', { 'theme-dark': theme === 'dark' }]" @click="toggleTheme">
-						<Icon v-if="theme === 'dark'" name="icons:light-mode" size="20" mode="svg" />
-						<Icon v-else name="icons:dark-mode" size="20" mode="svg" />
+						<Icon v-if="theme === 'dark'" name="lucide:sun" size="20" mode="svg" />
+						<Icon v-else name="lucide:moon" size="20" mode="svg" />
 					</div>
 
 					<!-- User is logged in -->
 					<div v-if="user" class="user-menu">
-						<button @click="toggleUserDropdown" class="user-button">
-							<Icon name="lucide:user" size="16" />
-							<span>{{ userDisplayName }}</span>
-							<Icon name="lucide:chevron-down" size="16" />
+						<button @click="toggleUserDropdown" class="user-button" :class="{ 'button-clicked': userDropdownOpen }">
+							<Icon name="lucide:user" size="18" mode="svg" />
+							<!-- <span>{{ userDisplayName }}</span> -->
+							 
+							<Icon name="lucide:chevron-down" size="16" mode="svg" class="chevron-icon" />
 						</button>
 						<UserDropdown 
 							:is-open="userDropdownOpen" 
@@ -138,18 +139,35 @@ nav {
 	align-items: center;
 	gap: 8px;
 	padding: 8px 12px;
-	background-color: var(--neutral-50);
-	border-radius: 8px;
-	border: 1px solid var(--neutral-200);
+	height: 40px;
+	border-radius: 200px;
+	background-color: var(--neutral-100);
+	border: 1px solid var(--neutral-300);
 	cursor: pointer;
 	transition: all 0.2s ease;
-	border: none;
-	background: var(--neutral-50);
-	border: 1px solid var(--neutral-200);
+
+	:deep(path), :deep(circle) {
+		stroke: var(--neutral-900);
+	}
+
+
+
+	.chevron-icon {
+		transition: transform 0.4s ease;
+
+		& :deep(path) {
+			stroke: var(--neutral-600);
+		}
+	}
+
 
 	&:hover {
 		background-color: var(--neutral-100);
 		border-color: var(--neutral-300);
+	}
+
+	&:active {
+		transform: scale(0.95);
 	}
 
 	span {
@@ -161,6 +179,14 @@ nav {
 	:deep(svg) {
 		color: var(--neutral-600);
 		transition: transform 0.2s ease;
+	}
+}
+
+.button-clicked {
+	transition: all 0.2s ease;
+
+	.chevron-icon {
+		transform: rotate(180deg);
 	}
 }
 
@@ -188,14 +214,6 @@ nav {
 	background-color: var(--neutral-200);
 }
 
-.theme-dark {
-	background-color: var(--neutral-900);
-	border-color: var(--neutral-700);
-}
-
-.theme-dark:hover {
-	background-color: var(--neutral-800);
-}
 
 @media (max-width: 480px) {
 	.header {
