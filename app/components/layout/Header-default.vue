@@ -8,8 +8,8 @@
 
 				<div class="ctas">
 					<div :class="['theme', { 'theme-dark': theme === 'dark' }]" @click="toggleTheme">
-						<Icon v-if="theme === 'dark'" name="lucide:sun" size="20" mode="svg" />
-						<Icon v-else name="lucide:moon" size="20" mode="svg" />
+						<Icon v-if="theme === 'dark'" name="lucide:sun" size="18" mode="svg" />
+						<Icon v-else name="lucide:moon" size="18" mode="svg" />
 					</div>
 
 					<!-- User is logged in -->
@@ -208,6 +208,10 @@ nav {
 	transition: all 0.2s ease;
 	width: 40px;
 	height: 40px;
+
+	:deep(path) {
+		stroke: var(--neutral-700);
+	}
 }
 
 .theme:hover {

@@ -71,7 +71,7 @@
 							@focus="isImageNavVisible = true"
 							@blur="isImageNavVisible = false"
 						>
-							<Icon name="lucide:chevron-left" size="20" />
+							<Icon name="lucide:chevron-left" size="20" mode="svg" />
 						</button>
 						<button 
 							class="nav-btn nav-next" 
@@ -82,7 +82,7 @@
 							@focus="isImageNavVisible = true"
 							@blur="isImageNavVisible = false"
 						>
-							<Icon name="lucide:chevron-right" size="20" />
+							<Icon name="lucide:chevron-right" size="20" mode="svg" />
 						</button>
 					</div>
 				</div>

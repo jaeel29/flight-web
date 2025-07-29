@@ -143,7 +143,7 @@ import { useManualHotelRates } from '~/composables/liteapi/rates/useHotelRates';
 import AnimatedLogo from '~/components/shared/AnimatedLogo.vue';
 
 definePageMeta({
-	layout: 'header-layout',
+	layout: 'search-layout',
 });
 
 // SEO and meta

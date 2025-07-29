@@ -36,6 +36,7 @@
 		"@typescript-eslint/parser": "^8.24.1",
 		"eslint": "^9.21.0",
 		"eslint-plugin-nuxt": "^4.0.0",
+		"playwright": "^1.54.1",
 		"prettier": "^3.5.2",
 		"sass": "^1.89.2",
 		"sass-embedded": "^1.85.1"

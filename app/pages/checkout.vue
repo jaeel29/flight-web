@@ -1006,6 +1006,10 @@ onMounted(async () => {
 	}
 }
 
+.back-nav {
+	margin-bottom: 24px;
+}
+
 /**
  * Compact back button for payment section header
  */
@@ -1205,7 +1209,7 @@ onMounted(async () => {
 .checkout-right {
 	position: sticky;
 	top: 24px;
-	margin-top: 56px;
+	// margin-top: 56px;
 	width: 400px;
 	flex-shrink: 0;
 }
@@ -1221,7 +1225,6 @@ onMounted(async () => {
 	margin-bottom: 16px;
 	cursor: pointer;
 	transition: box-shadow 0.2s ease;
-	margin-top: 24px;
 	background-color: var(--neutral-900);
 	border-radius: 12px;
 	color: var(--white);

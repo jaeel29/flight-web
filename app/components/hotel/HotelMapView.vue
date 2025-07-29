@@ -38,6 +38,7 @@
                     :class="['star', { filled: star <= selectedHotelForCard.stars }]">
                 ★
               </span>
+              <!-- <Rating :rating="selectedHotelForCard.stars" /> -->
             </div>
           </div>
           
@@ -72,6 +73,7 @@
 import type { HotelData } from '~/types/liteAPI/hotel-data/hotels/hotels-list'
 import { computed, ref, onUnmounted } from 'vue'
 import mapboxgl from 'mapbox-gl'
+import Rating from '~/components/shared/Rating.vue'
 
 interface Props {
   hotels: HotelData[]

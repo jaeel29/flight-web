@@ -18,10 +18,7 @@
 										<span class="user-name">{{ user.user_metadata?.firstName || user.email }}</span>
 										<Icon name="lucide:chevron-down" size="16" mode="svg" />
 									</button>
-									<UserDropdown 
-										:is-open="userDropdownOpen" 
-										@close="closeUserDropdown" 
-									/>
+									<UserDropdown :is-open="userDropdownOpen" @close="closeUserDropdown" />
 								</div>
 								<!-- Show login button when not authenticated -->
 								<button v-else @click="navigateTo('/login')" class="sign-in-btn">
@@ -84,11 +81,7 @@
 								autocomplete="off"
 							/>
 							<!-- Div for vertical layout (preview only) -->
-							<div
-								v-else
-								class="destination-display"
-								:class="{ placeholder: !searchParams.cityName }"
-							>
+							<div v-else class="destination-display" :class="{ placeholder: !searchParams.cityName }">
 								{{ searchParams.cityName || 'Where are you going?' }}
 							</div>
 						</div>
@@ -128,7 +121,7 @@
 
 						<div class="divider"></div>
 
-												<div class="input-wrapper guests-input" @click="handleGuestsFocus">
+						<div class="input-wrapper guests-input" @click="handleGuestsFocus">
 							<Icon name="lucide:users-round" size="24" mode="svg" />
 							<div
 								ref="guestsInput"
@@ -177,6 +170,9 @@
 							/>
 						</div>
 					</div>
+
+					<!-- AI Search Component -->
+					<!-- <AiSearchComponent @search="handleAiSearchRequest" /> -->
 				</div>
 			</div>
 
@@ -222,10 +218,10 @@
 				</div>
 			</div>
 		</div>
-		
+
 		<!-- Fullscreen Search Overlay for Vertical Layout -->
-		<FullscreenSearchOverlay 
-			:show="showFullscreenSearch && isVerticalLayout" 
+		<FullscreenSearchOverlay
+			:show="showFullscreenSearch && isVerticalLayout"
 			:initial-section="fullscreenInitialSection"
 			:initial-destination="searchParams.cityName"
 			:initial-place-id="selectedPlaceId"
@@ -241,7 +237,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, onMounted, onActivated, nextTick, onUnmounted, watch, computed } from 'vue';
+import { ref, reactive, onMounted, onActivated, nextTick, watch, computed } from 'vue';
 import { useHead, navigateTo } from 'nuxt/app';
 import { onClickOutside, useWindowSize, useDebounceFn } from '@vueuse/core';
 import type { PassengersType } from '~/types/search';
@@ -250,7 +246,12 @@ import PopularDestinationCard from '~/components/shared/PopularDestinationCard.v
 import UnifiedSearchDropdown from '~/components/search/UnifiedSearchDropdown.vue';
 import UserDropdown from '~/components/shared/UserDropdown.vue';
 import FullscreenSearchOverlay from '~/components/FullscreenSearchOverlay.vue';
+import AiSearchComponent from '~/components/search/AiSearchComponent.vue';
 import { usePlaces } from '~/composables/liteapi/data/places/usePlaces';
+
+// ===================================
+// TYPES & INTERFACES
+// ===================================
 
 // Define HotelSearchParams interface inline
 interface HotelSearchParams {
@@ -260,11 +261,18 @@ interface HotelSearchParams {
 	adults: number;
 }
 
-// SEO and meta
+// ===================================
+// SEO & META
+// ===================================
+
 useHead({
 	title: 'Search Hotels - Find Your Perfect Stay',
 	meta: [{ name: 'description', content: 'Search and discover hotels worldwide with liteAPI.' }],
 });
+
+// ===================================
+// COMPOSABLES & STATE
+// ===================================
 
 // Composables
 const { user } = useAuth();
@@ -277,6 +285,7 @@ const imageError = ref(false);
 
 // User dropdown state
 const userDropdownOpen = ref(false);
+
 
 // Places dropdown state
 const placesSearchQuery = ref('');
@@ -328,9 +337,9 @@ const formatDateForDisplay = (dateString: string) => {
 	if (!dateString) return '';
 	try {
 		const date = new Date(dateString);
-		return date.toLocaleDateString('en-US', { 
-			month: 'short', 
-			day: 'numeric'
+		return date.toLocaleDateString('en-US', {
+			month: 'short',
+			day: 'numeric',
 		});
 	} catch {
 		return dateString;
@@ -432,7 +441,7 @@ watch(isVerticalLayout, (newIsVertical, oldIsVertical) => {
 	if (showFullscreenSearch.value && newIsVertical !== oldIsVertical) {
 		showFullscreenSearch.value = false;
 	}
-	
+
 	// Close all unified dropdowns when switching to vertical layout
 	if (newIsVertical && newIsVertical !== oldIsVertical && unifiedDropdown.show) {
 		closeAllDropdowns();
@@ -787,13 +796,13 @@ const selectNearMe = () => {
 	// Automatically switch to datepicker after selecting "Near me"
 	setTimeout(() => {
 		focusedInput.value = 'checkin';
-		
+
 		// Use nextTick to ensure DOM updates before moving background
 		nextTick(() => {
 			if (!isVerticalLayout.value) {
 				updateMovingBackground();
 			}
-			
+
 			// Wait for moving background animation to complete before switching dropdown
 			setTimeout(() => {
 				unifiedDropdown.activeState = 'dates';
@@ -863,18 +872,6 @@ const handleKeydown = (event: KeyboardEvent) => {
 	}
 };
 
-// Show dropdown on focus
-const showDropdownOnFocus = () => {
-	isInputFocused.value = true;
-	// Set appropriate selection based on whether there's text in input
-	if (searchParams.cityName?.trim()) {
-		selectedPlaceIndex.value = -1; // No initial selection when there's text
-		// Trigger search for existing text
-		placesSearchQuery.value = searchParams.cityName;
-	} else {
-		selectedPlaceIndex.value = -1; // Select "Near me" if input is empty
-	}
-};
 
 // Add individual input focus handlers
 const handleDestinationFocus = () => {
@@ -883,7 +880,7 @@ const handleDestinationFocus = () => {
 		fullscreenInitialSection.value = 'destination';
 		return;
 	}
-	
+
 	focusedInput.value = 'destination';
 	if (!isVerticalLayout.value) {
 		updateMovingBackground();
@@ -891,7 +888,7 @@ const handleDestinationFocus = () => {
 	unifiedDropdown.activeState = 'destination';
 	unifiedDropdown.show = true;
 	calculateUnifiedDropdownPosition();
-	
+
 	// Trigger search if there's existing text in the input
 	if (searchParams.cityName?.trim()) {
 		placesSearchQuery.value = searchParams.cityName;
@@ -905,7 +902,7 @@ const handleCheckinFocus = () => {
 		fullscreenInitialSection.value = 'dates';
 		return;
 	}
-	
+
 	focusedInput.value = 'checkin';
 	if (!isVerticalLayout.value) {
 		updateMovingBackground();
@@ -922,7 +919,7 @@ const handleCheckoutFocus = () => {
 		fullscreenInitialSection.value = 'dates';
 		return;
 	}
-	
+
 	focusedInput.value = 'checkout';
 	if (!isVerticalLayout.value) {
 		updateMovingBackground();
@@ -939,7 +936,7 @@ const handleGuestsFocus = () => {
 		fullscreenInitialSection.value = 'guests';
 		return;
 	}
-	
+
 	focusedInput.value = 'guests';
 	if (!isVerticalLayout.value) {
 		updateMovingBackground();
@@ -955,9 +952,10 @@ const handleInputBlur = () => {
 		const activeElement = document.activeElement;
 		const isDateInput = activeElement?.closest('.checkin-input') || activeElement?.closest('.checkout-input');
 		const isWithinSearchForm = activeElement?.closest('.search-form');
-		const isWithinDropdown = activeElement?.closest('.unified-dropdown-absolute') ||
-							   activeElement?.closest('.datepicker-overlay') ||
-							   activeElement?.closest('.passengers-overlay');
+		const isWithinDropdown =
+			activeElement?.closest('.unified-dropdown-absolute') ||
+			activeElement?.closest('.datepicker-overlay') ||
+			activeElement?.closest('.passengers-overlay');
 
 		// Only clear moving background if focus has completely left the search form AND dropdowns
 		if (!isWithinSearchForm && !isWithinDropdown) {
@@ -1102,11 +1100,6 @@ const handlePopularDestinationClick = (destination: any) => {
 	selectedPlaceId.value = destination.id;
 };
 
-// Handle logout
-const handleLogout = async () => {
-	const { signOut } = useAuth();
-	await signOut();
-};
 
 // User dropdown functions
 const toggleUserDropdown = () => {
@@ -1117,21 +1110,8 @@ const closeUserDropdown = () => {
 	userDropdownOpen.value = false;
 };
 
-// Handle datepicker events
-const handleDatepickerSubmit = (selectedRange: { start: string; end: string }) => {
-	console.log('Datepicker submitted:', selectedRange);
-	searchParams.checkin = selectedRange.start;
-	searchParams.checkout = selectedRange.end;
-	dateRange.value = `${selectedRange.start} → ${selectedRange.end}`;
-	dropdowns.datepicker = false;
-};
 
-// Handle passengers events
-const handlePassengersUpdate = (updatedPassengers: PassengersType) => {
-	console.log('Passengers updated:', updatedPassengers);
-	passengers.value = updatedPassengers;
-	updateGuestsDisplay();
-};
+
 
 // Update passengers from UnifiedSearchDropdown
 const updatePassengers = (updatedPassengers: PassengersType) => {
@@ -1142,14 +1122,14 @@ const updatePassengers = (updatedPassengers: PassengersType) => {
 // Handle date selection from UnifiedSearchDropdown
 const handleDateSelection = (selectedDates: { start: string | null; end: string | null }) => {
 	console.log('Date selection received:', selectedDates);
-	
+
 	// Only update if both dates are provided
 	if (selectedDates.start && selectedDates.end) {
 		searchParams.checkin = selectedDates.start;
 		searchParams.checkout = selectedDates.end;
 		dateRange.value = `${selectedDates.start} → ${selectedDates.end}`;
 	}
-	
+
 	// Don't close the dropdown automatically - let user close it manually
 	// Keep the dropdown open for potential date changes
 };
@@ -1157,11 +1137,11 @@ const handleDateSelection = (selectedDates: { start: string | null; end: string 
 // Handle individual date selection for immediate feedback
 const handleIndividualDateSelect = (selection: { type: 'checkin' | 'checkout'; date: string; isComplete: boolean }) => {
 	console.log('Individual date selection:', selection);
-	
+
 	if (selection.type === 'checkin') {
 		// Update check-in date immediately
 		searchParams.checkin = selection.date;
-		
+
 		// If not complete (just first date selected), switch focus to checkout
 		if (!selection.isComplete) {
 			// Update focus to checkout with a small delay to ensure smooth transition
@@ -1175,12 +1155,12 @@ const handleIndividualDateSelect = (selection: { type: 'checkin' | 'checkout'; d
 	} else if (selection.type === 'checkout') {
 		// Update check-out date immediately
 		searchParams.checkout = selection.date;
-		
+
 		// Update dateRange for consistency
 		if (searchParams.checkin && searchParams.checkout) {
 			dateRange.value = `${searchParams.checkin} → ${searchParams.checkout}`;
 		}
-		
+
 		// Keep focus on checkout and keep dropdown open as requested
 		nextTick(() => {
 			focusedInput.value = 'checkout';
@@ -1268,7 +1248,7 @@ const handleFullscreenSearch = (searchData: { cityName: string; placeId?: string
 	if (searchData.placeId) {
 		selectedPlaceId.value = searchData.placeId;
 	}
-	
+
 	// Close the overlay and trigger the main search
 	showFullscreenSearch.value = false;
 	handleSearch();
@@ -1286,7 +1266,7 @@ const handleOverlayDestinationUpdate = (data: { cityName: string; placeId?: stri
 
 const handleOverlayDateRangeUpdate = (newDateRange: string) => {
 	dateRange.value = newDateRange;
-	
+
 	// Parse the date range to update individual date fields
 	if (newDateRange.includes(' → ')) {
 		const dates = newDateRange.split(' → ');
@@ -1301,11 +1281,31 @@ const handleOverlayPassengersUpdate = (newPassengers: PassengersType) => {
 	updateGuestsDisplay();
 };
 
+// Handle AI search request from AiSearchComponent
+const handleAiSearchRequest = async (searchData: { prompt: string }) => {
+	try {
+		// For now, just trigger the regular search with a basic fallback
+		// In a real implementation, you would parse the AI prompt and extract search parameters
+		console.log('AI Search prompt:', searchData.prompt);
+
+		// Basic example: set a default destination if none provided
+		if (!searchParams.cityName) {
+			searchParams.cityName = 'Popular destination';
+		}
+
+		// Trigger the regular search
+		await handleSearch();
+	} catch (error) {
+		console.error('AI search error:', error);
+	}
+};
+
 // Clear form when page is activated (user navigates back)
 onActivated(() => {
 	console.log('🔄 Index page activated - clearing form to prevent stale data');
 	clearForm();
 });
+
 </script>
 
 <style scoped lang="scss">
@@ -1750,10 +1750,11 @@ onActivated(() => {
 		height: calc(100% - 8px);
 		background: var(--white);
 		border-radius: 52px; /* Default fallback */
-		transition: left 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-					width 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-					border-radius 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-					opacity 0.2s ease;
+		transition:
+			left 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+			width 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+			border-radius 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+			opacity 0.2s ease;
 		opacity: 0;
 		pointer-events: none;
 		box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
@@ -1797,7 +1798,7 @@ onActivated(() => {
 	/* Dates row wrapper - only visible in vertical layout */
 	.dates-row {
 		display: contents; /* Default: acts as if the element doesn't exist */
-		
+
 		/* In vertical layout, this becomes a flex container */
 		@media (max-width: $br-tablet-lg) {
 			display: flex;
@@ -1978,7 +1979,6 @@ onActivated(() => {
 			display: none;
 		}
 
-
 		/* Input wrapper adjustments for vertical layout */
 		.input-wrapper {
 			width: 100% !important;
@@ -1998,7 +1998,10 @@ onActivated(() => {
 					0 2px 8px rgba(0, 0, 0, 0.06);
 			}
 
-			input, .guests-display, .date-display, .destination-display {
+			input,
+			.guests-display,
+			.date-display,
+			.destination-display {
 				height: 100% !important;
 				font-size: 14px !important;
 				cursor: pointer !important;
@@ -2043,7 +2046,10 @@ onActivated(() => {
 			height: 52px;
 			padding: 0 14px;
 
-			input, .guests-display, .date-display, .destination-display {
+			input,
+			.guests-display,
+			.date-display,
+			.destination-display {
 				font-size: 16px; /* Prevent zoom on iOS */
 			}
 		}
@@ -2265,4 +2271,5 @@ onActivated(() => {
 		left: 100%;
 	}
 }
+
 </style>

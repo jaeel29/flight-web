@@ -125,7 +125,7 @@
 
 <script lang="ts" setup>
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
-import { useHead, useRoute, useRouter, navigateTo, useFetch } from 'nuxt/app';
+import { useHead, useRoute, useRouter, navigateTo } from 'nuxt/app';
 import { useHotelDetails } from '~/composables/liteapi/data/hotels/useHotelDetails';
 import { useHotelRates } from '~/composables/liteapi/rates/useHotelRates';
 import { useHotelReviews } from '~/composables/liteapi/data/hotels/useHotelReviews';
@@ -139,7 +139,6 @@ import HotelDescription from '~/components/hotel/detail/HotelDescription.vue';
 import HotelAmenities from '~/components/hotel/detail/HotelAmenities.vue';
 import HotelReviews from '~/components/hotel/detail/HotelReviews.vue';
 // import HotelLocation from '~/components/hotel/detail/HotelLocation.vue';
-import HotelPolicies from '~/components/hotel/detail/HotelPolicies.vue';
 import ReviewsModal from '~/components/modals/ReviewsModal.vue';
 import BookingPreviewModal from '~/components/booking/BookingPreviewModal.vue';
 import Button from '~/components/ui/button.vue';
@@ -179,7 +178,6 @@ const roomRatesParams = ref({
 });
 
 const {
-	data: roomRatesResponse,
 	pending: roomRatesLoading,
 	error: roomRatesAsyncError,
 	refresh: refreshRoomRates,
@@ -194,7 +192,7 @@ const {
 const bookingStore = useBookingStore();
 
 // Prebook composable
-const { createPrebook, isLoading: isPrebookLoading, error: prebookError } = usePrebook();
+const { createPrebook } = usePrebook();
 
 // Hotel reviews composable
 const { fetchHotelReviews, transformReviewForDisplay, getAverageRating } = useHotelReviews(hotelId);
@@ -296,7 +294,6 @@ const allReviews = computed(() => {
 	return [];
 });
 
-const showModal = ref(false);
 
 // ============================================================================
 // SEARCH PARAMETERS STATE
@@ -648,26 +645,16 @@ const handleScroll = () => {
 
 /**
  * Handle book room event from RoomRates component
- * Shows booking preview with hotel and room details
+ * Directly navigates to checkout without showing modal
  */
 const handleBookRoom = async (bookingData: { rate: any; roomType: any }) => {
 	console.log('🏨 Hotel page received book room event:', bookingData);
 
-	// Show modal immediately with loading state
-	isBookingDataLoading.value = true;
-	showBookingPreview.value = true;
-
-	// Simulate data preparation time for better UX
-	await new Promise(resolve => setTimeout(resolve, 400));
-
 	// Store the selected room data
 	selectedRoomData.value = bookingData;
 
-	// Wait for next tick to ensure data is processed
-	await nextTick();
-
-	// Hide loading state
-	isBookingDataLoading.value = false;
+	// Directly proceed with booking without showing modal
+	await proceedWithBooking();
 };
 
 /**
