@@ -1,5 +1,4 @@
 <template>
-
 		<Teleport to="body">
 			<Transition name="modal-overlay" appear>
 				<div v-if="isOpen" class="modal-overlay" @click="closeModal">
@@ -7,8 +6,7 @@
 						<div
 							v-if="isOpen"
 							ref="modalRef"
-							class="modal-content"
-							@click.stop
+							:class="[ 'modal-content', contentClass ]"
 						>
 							<slot />
 						</div>
@@ -25,6 +23,7 @@ import { onClickOutside } from '@vueuse/core';
 // Define props with TypeScript
 interface Props {
 	modelValue: boolean; // Open/close modal state
+	contentClass?: string; // Optional custom class for modal content
 }
 
 // Define props with default values
@@ -98,14 +97,11 @@ onClickOutside(modalRef, () => {
 
 /* Modal Content */
 .modal-content {
-	background: white;
+	background: var(--white);
 	border-radius: 24px;
+	padding: 0;
 	overflow: hidden;
 	position: relative;
-	max-height: calc(100vh - 40px);
-	max-height: calc(100dvh - 40px); /* Dynamic viewport height for mobile browsers */
-	width: 100%;
-	max-width: 100vw;
 	box-shadow:
 			0px 100px 110px 0px rgba(35, 36, 41, 0.04),
 			0px 41.778px 45.955px 0px rgba(35, 36, 41, 0.06),
@@ -114,26 +110,19 @@ onClickOutside(modalRef, () => {
 			0px 6.65px 7.315px 0px rgba(35, 36, 41, 0.11),
 			0px 2.767px 3.044px 0px rgba(35, 36, 41, 0.15);
 
+			
+
 			/* Hide scrollbar */
 	scrollbar-width: none; /* Firefox */
 	-ms-overflow-style: none; /* Internet Explorer 10+ */
 
 	&::-webkit-scrollbar { /* WebKit */
 		display: none;
-	}
+	}	
 
-	@media (max-width: 767px) {
-		border-radius: 24px 24px 0 0;
-		max-height: calc(100vh - env(safe-area-inset-bottom, 20px));
-		max-height: calc(100dvh - env(safe-area-inset-bottom, 20px));
-		margin-bottom: env(safe-area-inset-bottom, 0);
-	}
+	
 
-	@media (min-width: 768px) {
-		max-width: 90vw;
-		max-height: calc(100vh - 40px);
-		max-height: calc(100dvh - 40px);
-	}
+	
 }
 
 /* Close Button */

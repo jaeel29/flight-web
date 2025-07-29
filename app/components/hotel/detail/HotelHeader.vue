@@ -57,7 +57,7 @@
 
 				<div class="review-text">
 					<span class="rating-text">Good</span>
-					<p class="review-count">{{ hotel.data?.reviewCount }} reviews</p>
+					<p class="review-count" @click="openReviewsModal">{{ hotel.data?.reviewCount }} reviews</p>
 				</div>
 			</div>
 		</div>
@@ -78,6 +78,7 @@ const props = defineProps<Props>();
 const emit = defineEmits<{
 	openImageCarousel: [index: number];
 	showAllPhotos: [];
+	openReviewsModal: [];
 }>();
 
 // Simple error handler for failed images
@@ -89,6 +90,10 @@ const handleImageError = (event: Event) => {
 
 const openImageCarousel = (index: number) => {
 	emit('openImageCarousel', index);
+};
+
+const openReviewsModal = () => {
+	emit('openReviewsModal');
 };
 </script>
 
@@ -207,11 +212,15 @@ const openImageCarousel = (index: number) => {
 			display: flex;
 			flex-direction: column;
 			gap: 6px;
+			
 
 			h1 {
-				font-family: var(--font-libre);
+				font-family: 'Onest', sans-serif;
 				font-size: 28px;
 				color: var(--headline-color);
+				font-weight: 600;
+				font-feature-settings: normal;
+
 			}
 
 			.hotel-location {

@@ -1,6 +1,5 @@
 <template>
-	<Modal v-model="isOpen" @update:model-value="$emit('update:modelValue', $event)">
-		<div class="reviews-modal">
+	<Modal v-model="isOpen" @update:model-value="$emit('update:modelValue', $event)" content-class="reviews-modal">
 			<!-- Header -->
 			<div class="modal-header">
 				<button class="close-btn" @click="closeModal">
@@ -16,7 +15,7 @@
 			</div>
 
 			<!-- Search Bar -->
-			<div class="search-section" v-if="!props.loading">
+			<div class="search-section" v-if="!props.loading && props.reviews && props.reviews.length > 0">
 				<div class="search-input-wrapper">
 					<Icon name="lucide:search" size="16" class="search-icon" />
 					<input
@@ -39,8 +38,19 @@
 				</div>
 			</div>
 
+			<!-- Empty State -->
+			<div v-if="!props.loading && (!props.reviews || props.reviews.length === 0)" class="empty-state">
+				<div class="empty-content">
+					<Icon name="lucide:message-circle" class="empty-icon" size="48" />
+					<div class="empty-text">
+						<h3>No reviews yet</h3>
+						<p>Be the first to share your experience at this hotel</p>
+					</div>
+				</div>
+			</div>
+
 			<!-- Main Content -->
-			<div class="modal-body" v-if="!props.loading">
+			<div class="modal-body" v-if="!props.loading && props.reviews && props.reviews.length > 0">
 				<!-- Left Sidebar -->
 				<div class="sidebar">
 					<div class="rating-breakdown">
@@ -64,13 +74,16 @@
 
 					<!-- Category Ratings -->
 					<div class="category-ratings">
+						
 						<div
 							class="category-item"
 							v-for="category in ratingCategories"
 							:key="category.name"
 						>
 							<div class="category-left">
-								<Icon :name="category.icon" size="16" />
+								<div class="category-icon">
+									<Icon :name="category.icon" size="20" mode="svg" />
+								</div>
 								<span class="category-name">{{ category.name }}</span>
 							</div>
 							<span class="category-score">{{ category.score }}</span>
@@ -109,7 +122,6 @@
 					</div>
 				</div>
 			</div>
-		</div>
 	</Modal>
 </template>
 
@@ -120,8 +132,8 @@ import Modal from '~/components/ui/modal.vue'
 interface Props {
 	modelValue: boolean
 	reviews: any[]
-	averageRating: number
-	totalReviewsCount: string | number
+	averageRating: number | null
+	totalReviewsCount: string | number | null
 	ratingCategories: Array<{
 		name: string
 		icon: string
@@ -131,6 +143,9 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+// Debug log to check the data
+// console.log('ReviewsModal ratingCategories:', props.ratingCategories)
 
 const emit = defineEmits<{
 	'update:modelValue': [value: boolean]
@@ -147,9 +162,6 @@ const closeModal = () => {
 	emit('update:modelValue', false)
 }
 
-const formatScore = (score: number): string => {
-	return score.toFixed(1)
-}
 
 // Rating distribution bars (mock data - you can make this dynamic)
 const ratingBars = ref([
@@ -175,17 +187,26 @@ const filteredReviews = computed(() => {
 })
 </script>
 
-<style scoped lang="scss">
+<style lang="scss">
+// Override and extend modal-content styles for reviews modal
 .reviews-modal {
+	// Override base modal padding
+	padding: 0;
+	
+	// Set specific dimensions for reviews modal
 	width: 100%;
 	height: 100vh;
 	height: 100dvh; // Dynamic viewport height for mobile browsers
-	max-width: 1000px;
-	max-height: 800px;
-	background: var(--white);
+	max-width: 900px;
+	max-height: 75vh;
+	
+	// Layout styles
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
+	
+	// Override border radius
+	border-radius: 20px;
 	
 	@media (max-width: $br-mobile) {
 		width: 100vw;
@@ -197,25 +218,43 @@ const filteredReviews = computed(() => {
 	}
 	
 	@media (min-width: $br-tablet-sm) and (max-width: $br-tablet) {
-		width: 90vw;
-		height: 90vh;
-		max-width: 800px;
+		width: 85vw;
+		height: 80vh;
+		max-width: 700px;
+		max-height: 650px;
+		border-radius: 16px;
+	}
+	
+	@media (min-width: $br-desktop) {
+		width: 80vw;
+		height: 75vh;
+		max-width: 900px;
 		max-height: 700px;
 	}
 }
 
 .modal-header {
-	padding: 0 24px;
+	padding: 0 20px;
 	border-bottom: 1px solid var(--neutral-200);
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	min-height: 80px;
+	min-height: 60px;
+	
+	@media (min-width: $br-desktop) {
+		padding: 0 24px;
+		min-height: 70px;
+	}
 
 	.close-btn {
 		position: absolute;
-		top: 20px;
-		right: 24px;
+		top: 16px;
+		right: 20px;
+		
+		@media (min-width: $br-desktop) {
+			top: 20px;
+			right: 24px;
+		}
 		background: none;
 		border: none;
 		cursor: pointer;
@@ -258,9 +297,13 @@ const filteredReviews = computed(() => {
 			}
 
 			.review-count {
-				font-size: 24px;
+				font-size: 18px;
 				font-weight: 600;
 				color: var(--neutral-900);
+				
+				@media (min-width: $br-desktop) {
+					font-size: 20px;
+				}
 			}
 		}
 
@@ -278,12 +321,17 @@ const filteredReviews = computed(() => {
 }
 
 .search-section {
-	padding:  0 24px;
+	padding: 0 20px;
 	border-bottom: 1px solid var(--neutral-200);
 	background: var(--white);
-	min-height: 80px;
+	min-height: 60px;
 	display: flex;
 	align-items: center;
+	
+	@media (min-width: $br-desktop) {
+		padding: 0 24px;
+		min-height: 70px;
+	}
 
 
 	.search-input-wrapper {
@@ -319,19 +367,45 @@ const filteredReviews = computed(() => {
 
 .modal-body {
 	display: flex;
-	overflow-y: auto;
 	flex: 1;
-
+	overflow: hidden;
+	
+	@media (max-width: $br-mobile) {
+		flex-direction: column;
+	}
 }
 
 .sidebar {
-	padding: 32px 24px;
+	padding: 20px;
 	border-right: 1px solid var(--neutral-200);
-	overflow: hidden;
-	width: 300px;
+	overflow-y: auto;
+	width: 280px;
+	flex-shrink: 0;
+	
+	@media (max-width: $br-mobile) {
+		width: 100%;
+		border-right: none;
+		border-bottom: 1px solid var(--neutral-200);
+		padding: 16px;
+		overflow-y: visible;
+	}
+	
+	@media (min-width: $br-tablet-sm) and (max-width: $br-tablet) {
+		width: 260px;
+		padding: 18px;
+	}
+	
+	@media (min-width: $br-desktop) {
+		width: 300px;
+		padding: 24px;
+	}
 
 	.rating-breakdown {
-		margin-bottom: 48px;
+		margin-bottom: 32px;
+		
+		@media (min-width: $br-desktop) {
+			margin-bottom: 40px;
+		}
 
 		h3 {
 			font-size: 16px;
@@ -391,8 +465,14 @@ const filteredReviews = computed(() => {
 				align-items: center;
 				gap: 12px;
 
-				:deep(svg) {
-					color: var(--neutral-600);
+				.category-icon {
+					width: 20px;
+					height: 20px;
+
+					& path, & circle, & rect {
+						stroke: var(--primary-500) !important;
+						fill: var(--primary-100);
+					}
 				}
 
 				.category-name {
@@ -413,12 +493,19 @@ const filteredReviews = computed(() => {
 .reviews-content {
 	flex: 1;
 	height: 100%;
-	overflow-y: scroll;
+	overflow-y: auto;
+	min-width: 0;
 
 	.reviews-list {
-		flex: 1;
-		overflow-y: auto;
-		padding: 32px 24px;
+		padding: 20px;
+		
+		@media (max-width: $br-mobile) {
+			padding: 16px;
+		}
+		
+		@media (min-width: $br-desktop) {
+			padding: 24px;
+		}
 
 		/* Hide scrollbar */
 		scrollbar-width: none; /* Firefox */
@@ -429,9 +516,14 @@ const filteredReviews = computed(() => {
 		}
 
 		.review-item {
-			padding-bottom: 32px;
-			margin-bottom: 32px;
+			padding-bottom: 24px;
+			margin-bottom: 24px;
 			border-bottom: 1px solid var(--neutral-200);
+			
+			@media (min-width: $br-desktop) {
+				padding-bottom: 28px;
+				margin-bottom: 28px;
+			}
 
 			&:last-child {
 				border-bottom: none;
@@ -550,8 +642,74 @@ const filteredReviews = computed(() => {
 	}
 }
 
+// Empty State Styles
+.empty-state {
+	padding: 60px 40px;
+	text-align: center;
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 400px;
+
+	.empty-content {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 20px;
+
+		.empty-icon {
+			color: var(--neutral-400);
+		}
+
+		.empty-text {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 8px;
+
+			h3 {
+				margin: 0;
+				font-size: 20px;
+				color: var(--neutral-900);
+				font-weight: 600;
+			}
+
+			p {
+				margin: 0;
+				font-size: 16px;
+				color: var(--neutral-600);
+				opacity: 0.8;
+			}
+		}
+	}
+
+	@media (max-width: $br-mobile) {
+		padding: 40px 16px;
+		min-height: 300px;
+		
+		.empty-content {
+			gap: 16px;
+			
+			.empty-icon {
+				font-size: 40px;
+			}
+			
+			.empty-text {
+				h3 {
+					font-size: 18px;
+				}
+				
+				p {
+					font-size: 15px;
+				}
+			}
+		}
+	}
+}
+
 // Animation keyframes
-// Mobile responsive styles
+// Additional mobile responsive adjustments
 @media (max-width: $br-mobile) {
 	.modal-header {
 		padding: 0 16px;
@@ -569,77 +727,6 @@ const filteredReviews = computed(() => {
 		padding: 0 16px;
 	}
 	
-	.modal-body {
-		flex-direction: column;
-		
-		.sidebar {
-			width: 100%;
-			padding: 16px;
-			border-right: none;
-			border-bottom: 1px solid var(--neutral-200);
-			
-			.rating-breakdown {
-				margin-bottom: 24px;
-			}
-			
-			.category-ratings {
-				.category-item {
-					padding: 12px 0;
-				}
-			}
-		}
-		
-		.reviews-content {
-			.reviews-list {
-				padding: 16px;
-				
-				.review-item {
-					padding: 16px 0;
-					
-					.review-header {
-						flex-wrap: wrap;
-						gap: 8px;
-						
-						.reviewer-avatar {
-							width: 32px;
-							height: 32px;
-							
-							.initials {
-								font-size: 12px;
-							}
-						}
-						
-						.reviewer-info {
-							.reviewer-name {
-								font-size: 14px;
-							}
-							
-							.review-date {
-								font-size: 12px;
-							}
-						}
-						
-						.review-rating {
-							order: 3;
-							width: 100%;
-							justify-content: flex-start;
-							margin-top: 8px;
-						}
-					}
-					
-					.review-content {
-						margin-top: 12px;
-						
-						p {
-							font-size: 14px;
-							line-height: 1.4;
-						}
-					}
-				}
-			}
-		}
-	}
-	
 	.reviews-loading {
 		padding: 40px 16px;
 		min-height: 300px;
@@ -653,17 +740,6 @@ const filteredReviews = computed(() => {
 	
 	.search-section {
 		padding: 0 20px;
-	}
-	
-	.sidebar {
-		width: 250px;
-		padding: 24px 20px;
-	}
-	
-	.reviews-content {
-		.reviews-list {
-			padding: 24px 20px;
-		}
 	}
 }
 

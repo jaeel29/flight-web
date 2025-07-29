@@ -17,8 +17,6 @@ const bookingStore = useBookingStore()
 const isDevelopment = process.env.NODE_ENV === 'development'
 
 const testConfirmation = () => {
-  console.log('🧪 Testing confirmation page with mock data...')
-
   // Mock booking data that matches the API structure
   const mockData = {
     bookingId: "BK123456789",
@@ -125,8 +123,6 @@ const testConfirmation = () => {
 
   // Store the mock data in Pinia store (which uses sessionStorage)
   bookingStore.setBookingConfirmation(mockData)
-
-  console.log('✅ Mock data stored in Pinia store, navigating to confirmation page...')
 
   // Navigate to confirmation page
   router.push('/confirmation')

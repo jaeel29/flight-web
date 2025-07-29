@@ -114,16 +114,15 @@ const getAmenityIcon = (amenity: string): string => {
 .amenities-list {
 	display: grid;
 	grid-template-columns: 1fr;
-	gap: 16px;
+	row-gap: 2px;
+	column-gap: 20px;
 	
 	@media (min-width: $br-tablet-sm) {
 		grid-template-columns: repeat(2, 1fr);
-		gap: 18px;
 	}
 	
 	@media (min-width: $br-tablet) {
 		grid-template-columns: repeat(3, 1fr);
-		gap: 20px;
 	}
 	
 	@media (min-width: $br-desktop-lg) {

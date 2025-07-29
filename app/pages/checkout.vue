@@ -522,7 +522,7 @@ const proceedToPayment = async () => {
 			throw new Error('No booking session found. Please go back and select a room again.');
 		}
 
-		console.log('✅ Guest information validated, proceeding to payment with prebookId:', currentPrebookId.value);
+		// Guest information validated, proceeding to payment
 	} catch (err: any) {
 		error.value = err.message || 'An error occurred during booking';
 	} finally {
@@ -552,11 +552,7 @@ const handlePaymentSuccess = async (result: { transactionId: string; paymentInte
 			confirmationNumber.value = finalConfirmationNumber.value;
 			bookingSuccess.value = true;
 
-			console.log('✅ Booking completed successfully:', {
-				bookingId: bookingId.value,
-				confirmationNumber: confirmationNumber.value,
-				transactionId: result.transactionId,
-			});
+			// Booking completed successfully
 
 			// Store booking details in Pinia store for confirmation page
 			bookingStore.setBookingConfirmation(bookingResult.data);
@@ -709,7 +705,7 @@ const initializeRoomData = async () => {
 
 		if (bookingData && bookingData.prebookId) {
 			// Use the booking data from store with prebook info
-			console.log('✅ Using booking data from store with prebook:', bookingData);
+			// Using booking data from store
 
 			selectedRoom.value = {
 				hotelName: bookingData.hotel.name,
@@ -768,7 +764,7 @@ const initializeRoomData = async () => {
 					guestCount.value = persistedData.searchParams.adults;
 					currentPrebookId.value = persistedData.prebookId || '';
 
-					console.log('✅ Loaded booking data from persistence');
+					// Loaded booking data from persistence
 				} else {
 					throw new Error('No booking data found. Please go back and select a room again.');
 				}
@@ -783,7 +779,7 @@ const initializeRoomData = async () => {
 		// Load saved guest information if available
 		await loadSavedGuestInfo();
 	} catch (e: any) {
-		console.error('❌ Error loading booking data:', e);
+		// Error loading booking data
 		error.value = e.message || 'Failed to load booking information. Please try selecting a room again.';
 		return;
 	} finally {
@@ -813,7 +809,7 @@ const loadSavedGuestInfo = async () => {
 				...guestInfo.value,
 				...parsed,
 			};
-			console.log('✅ Loaded saved guest information');
+			// Loaded saved guest information
 		} else {
 			// Provide sample data for development/testing
 			guestInfo.value = {
@@ -828,7 +824,7 @@ const loadSavedGuestInfo = async () => {
 		// Payment information is now handled by Stripe Elements
 		// No need to load or save sensitive payment data
 	} catch (e) {
-		console.warn('Failed to load saved guest information:', e);
+		// Failed to load saved guest information
 		// Use default empty values
 	}
 };
@@ -841,7 +837,7 @@ const saveGuestInfo = () => {
 		localStorage.setItem('guestInfo', JSON.stringify(guestInfo.value));
 		// Payment information is handled securely by Stripe - no need to save locally
 	} catch (e) {
-		console.warn('Failed to save guest information:', e);
+		// Failed to save guest information
 	}
 };
 

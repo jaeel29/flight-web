@@ -77,8 +77,6 @@ const paymentElement = ref<any>(null)
 
 onMounted(async () => {
   try {
-    console.log('🔄 Mounting StripePaymentForm...')
-
     // Initialize Stripe
     await initStripe()
 
@@ -104,7 +102,6 @@ onMounted(async () => {
 
     paymentElement.value.on('ready', () => {
       canSubmit.value = true
-      console.log('✅ Stripe Payment Element ready')
     })
 
     paymentElement.value.on('change', (event: any) => {
@@ -115,7 +112,6 @@ onMounted(async () => {
     })
 
   } catch (err: any) {
-    console.error('❌ Failed to initialize payment form:', err)
     emit('paymentError', err.message || 'Failed to initialize payment')
   }
 })
@@ -145,7 +141,6 @@ const handleSubmit = async () => {
       emit('paymentError', result.error || 'Payment failed')
     }
   } catch (err: any) {
-    console.error('❌ Payment submission failed:', err)
     emit('paymentError', err.message || 'Payment processing failed')
   } finally {
     emit('paymentProcessing', false)
@@ -219,13 +214,13 @@ onUnmounted(() => {
       display: block;
       font-weight: 500;
       margin-bottom: 8px;
-      color: var(--black);
+      color: var(--neutral-900);
     }
 
     .retry-button {
       padding: 6px 12px;
       background: #ef4444;
-      color: var(--black);
+      color: var(--white);
       border: none;
       border-radius: 6px;
       font-size: 12px;
@@ -249,19 +244,19 @@ onUnmounted(() => {
   /* padding: 20px; */
   /* border: 1px solid #d1d5db; */
   border-radius: 16px;
-  background: white;
+  background: var(--white);
   transition: border-color 0.2s ease;
   margin-bottom: 32px;
 
   &:focus-within {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    border-color: var(--primary-500);
+    box-shadow: 0 0 0 3px rgba(3, 143, 163, 0.1);
   }
 }
 
 .pay-button {
-  background: #6366f1;
-  color: white;
+  background: var(--primary-500);
+  color: var(--white);
   padding: 16px 24px;
   border: none;
   border-radius: 8px;
@@ -272,11 +267,11 @@ onUnmounted(() => {
   width: 100%;
 
   &:hover:not(:disabled) {
-    background: #4f46e5;
+    background: var(--primary-600);
   }
 
   &:disabled {
-    background: #9ca3af;
+    background: var(--neutral-400);
     cursor: not-allowed;
     opacity: 0.6;
   }

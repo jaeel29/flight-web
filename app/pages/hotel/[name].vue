@@ -30,7 +30,7 @@
 					</div>
 
 					<!-- Hotel Header -->
-					<HotelHeader :hotel="hotel" @open-image-carousel="openImageCarousel" @show-all-photos="showAllPhotos" />
+					<HotelHeader :hotel="hotel" @open-image-carousel="openImageCarousel" @show-all-photos="showAllPhotos" @open-reviews-modal="handleOpenReviewsModal" />
 
 					<!-- Hotel Information Tabs -->
 					<div ref="tabNavRef" class="tab-nav" :class="{ 'tab-nav--visible': showTabNav }">
@@ -74,7 +74,7 @@
 							count: hotel?.data?.reviewCount || 0,
 						}"
 						:display-reviews="displayReviews"
-						:average-rating="reviewsAverageRating || undefined"
+						:average-rating="reviewsAverageRating || null"
 						:total-reviews-count="reviewsTotalCount"
 						:rating-categories="ratingCategories"
 						@open-reviews-modal="handleOpenReviewsModal"
@@ -245,7 +245,7 @@ const isReviewsDataLoading = ref(false);
 // Reviews data state
 const apiReviews = ref<any[]>([]);
 const reviewsAverageRating = ref<number | null>(null);
-const reviewsTotalCount = ref('7,445');
+const reviewsTotalCount = ref<string | number | null>(null);
 
 // Rating categories with icons and scores
 const ratingCategories = [
@@ -270,7 +270,7 @@ const displayReviews = computed(() => {
 
 		return validReviews
 			.sort((a, b) => (b.averageScore || 0) - (a.averageScore || 0))
-			.slice(0, 6)
+			.slice(0, 4)
 			.map((review, index) => transformReviewForDisplay(review, index));
 	}
 	return [];

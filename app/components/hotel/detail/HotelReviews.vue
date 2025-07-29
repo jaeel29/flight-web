@@ -14,7 +14,12 @@
 				</div>
 			</div>
 			<div class="rating-subtitle">
-				<span>{{ totalReviewsCount }} reviews</span>
+				<span v-if="!totalReviewsCount">
+					Loading reviews...
+				</span>
+				<span v-else>
+					{{ totalReviewsCount }} reviews
+				</span>
 			</div>
 		</div>
 
@@ -23,7 +28,7 @@
 			<div class="categories-grid">
 				<div class="category-row" v-for="category in ratingCategories" :key="category.name">
 					<div class="category-info">
-						<Icon :name="category.icon" size="20" />
+						<Icon :name="category.icon" size="20" mode="svg" />
 						<span class="category-name">{{ category.name }}</span>
 					</div>
 					<div class="rating-bar-container">
@@ -87,8 +92,8 @@ interface Props {
 		count: string | number;
 	};
 	displayReviews?: any[];
-	averageRating?: number;
-	totalReviewsCount?: string | number;
+	averageRating?: number | null;
+	totalReviewsCount?: string | number | null;
 	ratingCategories?: Array<{
 		name: string;
 		icon: string;
@@ -105,8 +110,8 @@ const emit = defineEmits<{
 
 // Use props or fallback to defaults
 const displayReviews = computed(() => props.displayReviews || []);
-const averageRating = computed(() => props.averageRating || 4.8);
-const totalReviewsCount = computed(() => props.totalReviewsCount || '7,445');
+const averageRating = computed(() => props.averageRating || 0);
+const totalReviewsCount = computed(() => props.totalReviewsCount || '');
 const ratingCategories = computed(() => props.ratingCategories || []);
 
 // Format score to 1 decimal place
@@ -249,13 +254,13 @@ const openReviewsModal = () => {
 				.rating-bar {
 					width: 120px;
 					height: 6px;
-					background: var(--neutral-200);
+					background: var(--neutral-100);
 					border-radius: 3px;
 					overflow: hidden;
 
 					.rating-fill {
 						height: 100%;
-						background: var(--primary-500);
+						background: var(--neutral-900);
 						border-radius: 3px;
 						transition: width 0.3s ease;
 					}

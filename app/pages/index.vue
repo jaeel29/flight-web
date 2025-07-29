@@ -177,7 +177,7 @@
 			</div>
 
 			<!-- Recent Searches Section -->
-			<div key="recent-searches" class="recent-searches-section">
+			<div v-if="recentSearches.length > 0" key="recent-searches" class="recent-searches-section">
 				<div class="container">
 					<h2 class="section-title">Your recent searches</h2>
 					<div class="recent-searches-grid">
@@ -193,6 +193,7 @@
 							:checkout="search.checkout"
 							:adults="search.adults"
 							:children="search.children"
+							:place-id="search.placeId"
 							@click="handleRecentSearchClick"
 						/>
 					</div>
@@ -246,8 +247,8 @@ import PopularDestinationCard from '~/components/shared/PopularDestinationCard.v
 import UnifiedSearchDropdown from '~/components/search/UnifiedSearchDropdown.vue';
 import UserDropdown from '~/components/shared/UserDropdown.vue';
 import FullscreenSearchOverlay from '~/components/FullscreenSearchOverlay.vue';
-import AiSearchComponent from '~/components/search/AiSearchComponent.vue';
 import { usePlaces } from '~/composables/liteapi/data/places/usePlaces';
+import { useRecentSearchesStore } from '~/stores/recentSearches';
 
 // ===================================
 // TYPES & INTERFACES
@@ -276,6 +277,7 @@ useHead({
 
 // Composables
 const { user } = useAuth();
+const recentSearchesStore = useRecentSearchesStore();
 
 // Reactive state
 const isLoading = ref(false);
@@ -473,57 +475,8 @@ const passengers = ref<PassengersType>({
 	children: [],
 });
 
-// Recent searches static data
-const recentSearches = ref([
-	{
-		id: 1,
-		title: 'Stays in London',
-		dates: 'Wed, Jul 23 – Fri, Jul 25',
-		travelers: '2 travelers',
-		rooms: '1 room',
-		destination: 'London',
-		checkin: '2024-07-23',
-		checkout: '2024-07-25',
-		adults: 2,
-		children: 0,
-	},
-	{
-		id: 2,
-		title: 'Stays in Paris',
-		dates: 'Mon, Aug 5 – Wed, Aug 7',
-		travelers: '1 traveler',
-		rooms: '1 room',
-		destination: 'Paris',
-		checkin: '2024-08-05',
-		checkout: '2024-08-07',
-		adults: 1,
-		children: 0,
-	},
-	{
-		id: 3,
-		title: 'Stays in New York',
-		dates: 'Sat, Sep 14 – Sun, Sep 15',
-		travelers: '4 travelers',
-		rooms: '2 rooms',
-		destination: 'New York',
-		checkin: '2024-09-14',
-		checkout: '2024-09-15',
-		adults: 4,
-		children: 0,
-	},
-	{
-		id: 4,
-		title: 'Stays in Tokyo',
-		dates: 'Thu, Oct 10 – Mon, Oct 14',
-		travelers: '2 travelers',
-		rooms: '1 room',
-		destination: 'Tokyo',
-		checkin: '2024-10-10',
-		checkout: '2024-10-14',
-		adults: 2,
-		children: 0,
-	},
-]);
+// Get recent searches from store
+const recentSearches = computed(() => recentSearchesStore.getRecentSearches);
 
 // Popular destinations static data
 const popularDestinations = ref([
@@ -645,6 +598,17 @@ const handleSearch = async () => {
 	searchParams.adults = passengers.value.adults || 2;
 
 	console.log('✅ Frontend: Search data prepared with real form values');
+	
+	// Save search to recent searches store before redirecting
+	recentSearchesStore.addSearch({
+		destination: searchParams.cityName,
+		checkin: checkin,
+		checkout: checkout,
+		adults: passengers.value.adults || 2,
+		children: passengers.value.children?.length || 0,
+		placeId: selectedPlaceId.value
+	});
+	
 	isLoading.value = true;
 	error.value = '';
 
@@ -1081,16 +1045,24 @@ const focusDestinationInput = () => {
 
 // Handle recent search click
 const handleRecentSearchClick = (search: any) => {
-	searchParams.cityName = search.destination;
-	selectedPlaceId.value = '';
-	dateRange.value = `${search.checkin} → ${search.checkout}`;
-	passengers.value.adults = search.adults;
-	passengers.value.children = search.children
-		? Array(search.children)
+	// Get search with updated dates (today/tomorrow if dates are in the past)
+	const updatedSearch = recentSearchesStore.getSearchWithUpdatedDates(search);
+	
+	searchParams.cityName = updatedSearch.destination;
+	selectedPlaceId.value = updatedSearch.placeId || '';
+	searchParams.checkin = updatedSearch.checkin;
+	searchParams.checkout = updatedSearch.checkout;
+	dateRange.value = `${updatedSearch.checkin} → ${updatedSearch.checkout}`;
+	passengers.value.adults = updatedSearch.adults;
+	passengers.value.children = updatedSearch.children
+		? Array(updatedSearch.children)
 				.fill(0)
 				.map(() => ({ age: 2 }))
 		: [];
 	updateGuestsDisplay();
+	
+	// Trigger search automatically
+	handleSearch();
 };
 
 // Handle popular destination click
@@ -1281,24 +1253,6 @@ const handleOverlayPassengersUpdate = (newPassengers: PassengersType) => {
 	updateGuestsDisplay();
 };
 
-// Handle AI search request from AiSearchComponent
-const handleAiSearchRequest = async (searchData: { prompt: string }) => {
-	try {
-		// For now, just trigger the regular search with a basic fallback
-		// In a real implementation, you would parse the AI prompt and extract search parameters
-		console.log('AI Search prompt:', searchData.prompt);
-
-		// Basic example: set a default destination if none provided
-		if (!searchParams.cityName) {
-			searchParams.cityName = 'Popular destination';
-		}
-
-		// Trigger the regular search
-		await handleSearch();
-	} catch (error) {
-		console.error('AI search error:', error);
-	}
-};
 
 // Clear form when page is activated (user navigates back)
 onActivated(() => {
@@ -2075,7 +2029,7 @@ onActivated(() => {
 	.recent-searches-grid {
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
-		gap: 24px;
+		gap: 20px;
 		width: 100%;
 		max-width: 100%;
 		overflow: hidden;
@@ -2083,22 +2037,27 @@ onActivated(() => {
 		/* Responsive grid adjustments */
 		@media (max-width: $br-desktop-lg) {
 			grid-template-columns: repeat(4, 1fr);
-			gap: 20px;
+			gap: 18px;
 		}
 
 		@media (max-width: $br-desktop) {
 			grid-template-columns: repeat(3, 1fr);
-			gap: 20px;
+			gap: 16px;
 		}
 
-		@media (max-width: $br-tablet) {
+		@media (max-width: $br-tablet-lg) {
 			grid-template-columns: repeat(2, 1fr);
 			gap: 16px;
 		}
 
-		@media (max-width: $br-tablet-sm) {
+		@media (max-width: $br-tablet) {
 			grid-template-columns: repeat(2, 1fr);
 			gap: 14px;
+		}
+
+		@media (max-width: $br-tablet-sm) {
+			grid-template-columns: repeat(1, 1fr);
+			gap: 12px;
 		}
 
 		@media (max-width: $br-mobile) {
