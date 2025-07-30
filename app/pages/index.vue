@@ -2032,7 +2032,7 @@ onActivated(() => {
 		gap: 20px;
 		width: 100%;
 		max-width: 100%;
-		overflow: hidden;
+		// overflow: hidden;
 
 		/* Responsive grid adjustments */
 		@media (max-width: $br-desktop-lg) {
