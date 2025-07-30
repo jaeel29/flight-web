@@ -30,7 +30,14 @@
 					</div>
 
 					<!-- Hotel Header -->
-					<HotelHeader :hotel="hotel" @open-image-carousel="openImageCarousel" @show-all-photos="showAllPhotos" @open-reviews-modal="handleOpenReviewsModal" />
+					<HotelHeader 
+						:hotel="hotel" 
+						:retail-rate="retailRateFromSearch"
+						@open-image-carousel="openImageCarousel" 
+						@show-all-photos="showAllPhotos" 
+						@open-reviews-modal="handleOpenReviewsModal"
+						@scroll-to-rooms="scrollToRooms"
+					/>
 
 					<!-- Hotel Information Tabs -->
 					<div ref="tabNavRef" class="tab-nav" :class="{ 'tab-nav--visible': showTabNav }">
@@ -317,6 +324,12 @@ const searchParams = ref<{
 	city: '',
 });
 
+// Retail rate from search page
+const retailRateFromSearch = ref<{
+	amount: number;
+	currency: string;
+} | null>(null);
+
 // ============================================================================
 // IMAGE AND CAROUSEL STATE
 // ============================================================================
@@ -586,6 +599,13 @@ const goBackToSearch = () => {
 	}
 };
 
+/**
+ * Scroll to the room rates section
+ */
+const scrollToRooms = () => {
+	scrollToSection('rooms');
+};
+
 // ============================================================================
 // TAB NAVIGATION LOGIC
 // ============================================================================
@@ -773,6 +793,17 @@ const closeBookingPreview = () => {
 };
 
 /**
+ * Extract error message from error object
+ */
+const extractErrorMessage = (error: any, fallback: string = 'Unknown error'): string => {
+	if (typeof error === 'string') return error;
+	if (error?.message) return error.message;
+	if (error?.data?.message) return error.data.message;
+	if (error?.statusMessage) return error.statusMessage;
+	return fallback;
+};
+
+/**
  * Handle opening reviews modal
  * Opens modal immediately with smooth animation and shows loading state inside
  */
@@ -845,6 +876,15 @@ onMounted(async () => {
 			hasCountryCode: !!query.countryCode,
 			query,
 		});
+	}
+
+	// Extract retail rate from search page if available
+	if (query.retailRate && query.retailCurrency) {
+		retailRateFromSearch.value = {
+			amount: parseFloat(query.retailRate as string),
+			currency: query.retailCurrency as string,
+		};
+		console.log('✅ Hotel Detail: Retail rate from search:', retailRateFromSearch.value);
 	}
 
 	// Hotel details are loaded automatically by the useAsyncData composable

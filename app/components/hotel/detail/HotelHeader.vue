@@ -42,7 +42,20 @@
 			</div>
 
 			<div class="hotel-name-location">
-				<h1>{{ hotel.data?.name }}</h1>
+				<div class="name-and-rate">
+					<h1>{{ hotel.data?.name }}</h1>
+					<div v-if="retailRate" class="retail-rate-section">
+						<div class="rate-display">
+							<!-- <span class="rate-label">from</span> -->
+							<span class="rate-amount">${{ retailRate.amount }}</span>
+							<span class="rate-currency">{{ retailRate.currency }}</span>
+							<!-- <span class="rate-period">/ night</span> -->
+						</div>
+						<Button  @click="scrollToRooms" variant="primary">
+							Reserve
+						</Button>
+					</div>
+				</div>
 				<div class="hotel-location">
 					<Icon name="lucide:map-pin" />
 					<span>{{ hotel.data?.address }}, {{ hotel.data?.city }}</span>
@@ -65,11 +78,16 @@
 </template>
 
 <script lang="ts" setup>
+import Button from '~/components/ui/button.vue';
 import type { HotelDetailResponse } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
 
 // Props
 interface Props {
 	hotel: HotelDetailResponse;
+	retailRate?: {
+		amount: number;
+		currency: string;
+	} | null;
 }
 
 const props = defineProps<Props>();
@@ -79,6 +97,7 @@ const emit = defineEmits<{
 	openImageCarousel: [index: number];
 	showAllPhotos: [];
 	openReviewsModal: [];
+	scrollToRooms: [];
 }>();
 
 // Simple error handler for failed images
@@ -94,6 +113,10 @@ const openImageCarousel = (index: number) => {
 
 const openReviewsModal = () => {
 	emit('openReviewsModal');
+};
+
+const scrollToRooms = () => {
+	emit('scrollToRooms');
 };
 </script>
 
@@ -213,6 +236,19 @@ const openReviewsModal = () => {
 			flex-direction: column;
 			gap: 6px;
 			
+			.name-and-rate {
+				display: flex;
+				align-items: flex-start;
+				justify-content: space-between;
+				gap: 16px;
+				flex-wrap: wrap;
+				
+				@media (max-width: $br-tablet) {
+					flex-direction: column;
+					align-items: flex-start;
+					gap: 12px;
+				}
+			}
 
 			h1 {
 				font-family: 'Onest', sans-serif;
@@ -220,7 +256,52 @@ const openReviewsModal = () => {
 				color: var(--headline-color);
 				font-weight: 600;
 				font-feature-settings: normal;
+				flex: 1;
+				min-width: 0;
+			}
 
+			.retail-rate-section {
+				display: flex;
+				align-items: center;
+				gap: 16px;
+				
+				@media (max-width: $br-mobile) {
+					flex-direction: column;
+					align-items: flex-start;
+					gap: 8px;
+				}
+				
+				.rate-display {
+					display: flex;
+					align-items: baseline;
+					gap: 4px;
+					
+					.rate-label {
+						font-size: 14px;
+						color: var(--body-color);
+						font-weight: 400;
+					}
+					
+					.rate-amount {
+						font-size: 24px;
+						color: var(--headline-color);
+						font-weight: 700;
+					}
+					
+					.rate-currency {
+						font-size: 16px;
+						color: var(--headline-color);
+						font-weight: 600;
+					}
+					
+					.rate-period {
+						font-size: 14px;
+						color: var(--body-color);
+						font-weight: 400;
+					}
+				}
+				
+				
 			}
 
 			.hotel-location {
@@ -345,9 +426,18 @@ const openReviewsModal = () => {
 			.hotel-name-location {
 				gap: 4px;
 				
+				.name-and-rate {
+					flex-direction: column;
+					gap: 8px;
+				}
+				
 				h1 {
 					font-size: 20px;
 					line-height: 1.2;
+				}
+				
+				.retail-rate-section {
+					display: none;
 				}
 				
 				.hotel-location {
@@ -416,8 +506,18 @@ const openReviewsModal = () => {
 
 		.hotel-info {
 			.hotel-name-location {
+				.name-and-rate {
+					flex-direction: column;
+					align-items: flex-start;
+					gap: 10px;
+				}
+				
 				h1 {
 					font-size: 24px;
+				}
+				
+				.retail-rate-section {
+					display: none;
 				}
 			}
 		}
@@ -459,8 +559,18 @@ const openReviewsModal = () => {
 
 		.hotel-info {
 			.hotel-name-location {
+				.name-and-rate {
+					flex-direction: row;
+					align-items: flex-start;
+					gap: 16px;
+				}
+				
 				h1 {
 					font-size: 26px;
+				}
+				
+				.retail-rate-section {
+					display: none;
 				}
 			}
 		}

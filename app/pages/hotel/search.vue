@@ -368,6 +368,10 @@ const viewHotelDetails = (hotelId: string) => {
 				.replace(/[^a-z0-9-]/g, '')
 		: hotelId;
 
+	// Get retail rate for this hotel
+	const hotelRateData = getHotelRateData(hotelId);
+	const retailRate = hotelRateData ? hotelRatesComposable.getOfferRetailRate(hotelRateData) : null;
+	
 	// Pass search parameters to hotel details page for room rates
 	const queryParams = new URLSearchParams({
 		id: hotelId,
@@ -379,6 +383,12 @@ const viewHotelDetails = (hotelId: string) => {
 		countryCode: resolvedCountryCode.value || '',
 		city: searchParams.cityName || '',
 	});
+	
+	// Add retail rate if available
+	if (retailRate && retailRate.amount) {
+		queryParams.set('retailRate', retailRate.amount.toString());
+		queryParams.set('retailCurrency', retailRate.currency || 'USD');
+	}
 
 	// Construct the full URL
 	const hotelUrl = `/hotel/${hotelName}?${queryParams.toString()}`;

@@ -103,7 +103,16 @@ const toggleExpanded = () => {
 <style scoped lang="scss">
 .hotel-section {
 	max-width: 1000px;
-	margin: 48px auto;
+	margin: 0 auto;
+	padding: 0 16px;
+	
+	@media (min-width: $br-tablet-sm) {
+		padding: 0 24px;
+	}
+	
+	@media (min-width: $br-desktop) {
+		padding: 0;
+	}
 
 	h2 {
 		font-family: var(--font-libre);
@@ -111,6 +120,11 @@ const toggleExpanded = () => {
 		color: var(--headline-color);
 		margin-bottom: 24px;
 		font-weight: 600;
+		
+		@media (max-width: $br-mobile) {
+			font-size: 20px;
+			margin-bottom: 20px;
+		}
 	}
 }
 
@@ -207,17 +221,7 @@ const toggleExpanded = () => {
 }
 
 // Mobile Styles
-@media (max-width: 768px) {
-	.hotel-section {
-		margin-bottom: 32px;
-		padding: 0 16px;
-
-		h2 {
-			font-size: 20px;
-			margin-bottom: 20px;
-		}
-	}
-
+@media (max-width: $br-mobile) {
 	.description-content {
 		.description-text {
 			font-size: 15px;
@@ -243,6 +247,15 @@ const toggleExpanded = () => {
 
 		h3 {
 			font-size: 18px;
+		}
+	}
+}
+
+// Tablet styles for consistency
+@media (min-width: $br-tablet-sm) and (max-width: $br-tablet) {
+	.description-content {
+		.description-text {
+			font-size: 15px;
 		}
 	}
 }
