@@ -2,8 +2,8 @@
 	<div class="room-rates" id="rooms">
 		<div class="room-rates-container">
 			<h2>Rooms</h2>
-					<!-- Loading state for room rates -->
-		<RoomRatesSkeleton v-if="props.roomRatesLoading" />
+		<!-- Loading state for room rates or initial state (before data fetch starts) -->
+		<RoomRatesSkeleton v-if="props.roomRatesLoading || (!props.roomRatesError && !props.roomRatesData)" />
 
 		<!-- Room rates error -->
 		<div v-else-if="props.roomRatesError" class="room-rates-error">
@@ -115,7 +115,9 @@
 										<Button
 											class="book-button"
 											variant="primary"
-											label="Book"
+											:label="isRateBooking(rateData.rate, rateData.roomType) ? 'Booking...' : 'Book'"
+											:loading="isRateBooking(rateData.rate, rateData.roomType)"
+											:disabled="isAnyRateBooking()"
 											@click="handleBookRoom(rateData.rate, rateData.roomType)"
 										/>
 									</div>
@@ -182,7 +184,9 @@
 												<Button
 													class="book-button"
 													variant="primary"
-													label="Book"
+													:label="isRateBooking(rateData.rate, rateData.roomType) ? 'Booking...' : 'Book'"
+													:loading="isRateBooking(rateData.rate, rateData.roomType)"
+													:disabled="isAnyRateBooking()"
 													@click="handleBookRoom(rateData.rate, rateData.roomType)"
 												/>
 											</div>
@@ -263,6 +267,9 @@ const emit = defineEmits<{
 
 // Show more deals state - tracks which rooms have their deals expanded
 const expandedRooms = ref<{ [key: string]: boolean }>({});
+
+// Booking loading state - tracks which room rates are being booked
+const bookingLoading = ref<{ [key: string]: boolean }>({});
 
 // ============================================================================
 // UTILITY FUNCTIONS
@@ -539,12 +546,58 @@ const handleBookRoom = (rate: Rate, roomType: RoomType) => {
 		return;
 	}
 
+	// Set loading state for this specific rate
+	const rateKey = `${rate.rateId}_${roomType.offerId}`;
+	bookingLoading.value[rateKey] = true;
+
 	// Emit the book room event to parent with the necessary data
 	emit('book-room', {
 		rate,
 		roomType
 	});
 };
+
+/**
+ * Check if a specific rate is currently being booked
+ * @param rate - Room rate to check
+ * @param roomType - Room type to check
+ * @returns Boolean indicating if this rate is being booked
+ */
+const isRateBooking = (rate: Rate, roomType: RoomType) => {
+	const rateKey = `${rate.rateId}_${roomType.offerId}`;
+	return bookingLoading.value[rateKey] || false;
+};
+
+/**
+ * Check if any room rate is currently being booked (to disable all buttons)
+ * @returns Boolean indicating if any rate is being booked
+ */
+const isAnyRateBooking = () => {
+	return Object.values(bookingLoading.value).some(loading => loading);
+};
+
+/**
+ * Reset loading state for a specific rate (exposed to parent)
+ * @param rate - Room rate to reset loading for
+ * @param roomType - Room type to reset loading for
+ */
+const resetBookingLoading = (rate: Rate, roomType: RoomType) => {
+	const rateKey = `${rate.rateId}_${roomType.offerId}`;
+	bookingLoading.value[rateKey] = false;
+};
+
+/**
+ * Reset all booking loading states (exposed to parent)
+ */
+const resetAllBookingLoading = () => {
+	bookingLoading.value = {};
+};
+
+// Expose methods to parent component
+defineExpose({
+	resetBookingLoading,
+	resetAllBookingLoading
+});
 
 // ============================================================================
 // COMPONENT SETUP COMPLETE

@@ -1,3 +1,4 @@
+import { BookRequest, BookResponse } from './../../../../app/types/liteAPI/booking/book';
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
   const config = useRuntimeConfig()
@@ -54,7 +55,7 @@ export default defineEventHandler(async (event) => {
     }
 
     // Prepare request body for LiteAPI according to documentation
-    const requestBody: any = {
+    const requestBody: BookRequest = {
       prebookId: body.prebookId,
       holder: {
         firstName: body.holder.firstName,
@@ -62,33 +63,27 @@ export default defineEventHandler(async (event) => {
         email: body.holder.email,
         phone: body.holder.phone || ''
       },
-      guests: body.guests.map((guest: any) => ({
+      guestPayment: body.guests.map((guest: any) => ({
         firstName: guest.firstName,
         lastName: guest.lastName,
         email: guest.email || body.holder.email, // Use holder email as fallback
         phone: guest.phone || body.holder.phone || '',
         occupancyNumber: guest.occupancyNumber || 1,
         remarks: guest.remarks || ''
-      }))
+      })),
+      payment: {
+        method: body.paymentMethod
+      }
     }
 
     // Add payment method if provided
     if (body.paymentMethod) {
-      requestBody.paymentMethod = body.paymentMethod
+      requestBody.payment.method = body.paymentMethod
     }
 
     // Add transaction ID if using TRANSACTION payment method
     if (body.paymentMethod === 'TRANSACTION' && body.transactionId) {
-      requestBody.transactionId = body.transactionId
-    }
-
-    // Add any additional optional fields
-    if (body.clientReference) {
-      requestBody.clientReference = body.clientReference
-    }
-
-    if (body.remarks) {
-      requestBody.remarks = body.remarks
+      requestBody.guestPayment.last_4_digits = body.transactionId
     }
 
     console.log('🔄 Confirming booking with LiteAPI:', {
@@ -100,7 +95,7 @@ export default defineEventHandler(async (event) => {
     })
 
     // Make request to LiteAPI book endpoint
-    const response: any = await $fetch('https://book.liteapi.travel/v3.0/rates/book', {
+    const response: BookResponse = await $fetch('https://book.liteapi.travel/v3.0/rates/book', {
       method: 'POST',
       headers: {
         'X-API-Key': config.liteApiKey,

@@ -11,26 +11,13 @@
       </div>
     </div>
 
-    <form @submit.prevent="handleSubmit" class="payment-form">
+    <div class="payment-form">
       <div ref="cardElement" class="card-element"></div>
-
-      <Button
-        variant="primary"
-        size="large"
-        type="submit"
-        :disabled="!canSubmit || isLoading"
-      >
-        <span v-if="isLoading">Processing...</span>
-        <span v-else>Pay ${{ amount.toFixed(2) }}</span>
-      </Button>
-      <TestConfirmationButton />
-    </form>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import Button from '~/components/ui/button.vue'
-import TestConfirmationButton from '~/components/booking/TestConfirmationButton.vue'
 
 interface Props {
   amount: number
@@ -59,6 +46,8 @@ const emit = defineEmits<{
   paymentSuccess: [result: { paymentIntent: any; transactionId: string }]
   paymentError: [error: string]
   paymentProcessing: [isProcessing: boolean]
+  paymentReady: [canSubmit: boolean]
+  submitPayment: []
 }>()
 
 const {
@@ -101,11 +90,14 @@ onMounted(async () => {
     paymentElement.value.mount(cardElement.value!)
 
     paymentElement.value.on('ready', () => {
-      canSubmit.value = true
+      // Payment element is ready to accept input, but form is not yet valid
+      canSubmit.value = false
+      emit('paymentReady', false)
     })
 
     paymentElement.value.on('change', (event: any) => {
       canSubmit.value = event.complete
+      emit('paymentReady', event.complete)
       if (event.error) {
         emit('paymentError', event.error.message)
       }
@@ -147,6 +139,11 @@ const handleSubmit = async () => {
   }
 }
 
+// Expose the submit function to parent
+defineExpose({
+  handleSubmit
+})
+
 const retryPayment = async () => {
   // Reset and reinitialize
   canSubmit.value = false
@@ -169,7 +166,17 @@ const retryPayment = async () => {
     paymentElement.value.mount(cardElement.value!)
 
     paymentElement.value.on('ready', () => {
-      canSubmit.value = true
+      // Payment element is ready to accept input, but form is not yet valid
+      canSubmit.value = false
+      emit('paymentReady', false)
+    })
+
+    paymentElement.value.on('change', (event: any) => {
+      canSubmit.value = event.complete
+      emit('paymentReady', event.complete)
+      if (event.error) {
+        emit('paymentError', event.error.message)
+      }
     })
   } catch (err: any) {
     emit('paymentError', err.message || 'Failed to retry payment initialization')
@@ -254,38 +261,11 @@ onUnmounted(() => {
   }
 }
 
-.pay-button {
-  background: var(--primary-500);
-  color: var(--white);
-  padding: 16px 24px;
-  border: none;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s;
-  width: 100%;
-
-  &:hover:not(:disabled) {
-    background: var(--primary-600);
-  }
-
-  &:disabled {
-    background: var(--neutral-400);
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
-}
 
 // Responsive design
 @media (max-width: 768px) {
   .card-element {
     padding: 12px;
-  }
-
-  .pay-button {
-    padding: 14px 20px;
-    font-size: 15px;
   }
 }
 </style>

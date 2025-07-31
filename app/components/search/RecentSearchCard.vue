@@ -6,7 +6,7 @@
 		<div class="card-content">
 			<h3 class="search-title">{{ title }}</h3>
 			<p class="search-dates">{{ dates }}</p>
-			<p class="search-details">{{ travelers }} • {{ rooms }}</p>
+			<!-- <p class="search-details">{{ travelers }} • {{ rooms }}</p> -->
 		</div>
 	</div>
 </template>
@@ -48,13 +48,14 @@ const handleClick = () => {
 	cursor: pointer;
 	transition: all 0.2s ease;
 	width: 100%;
-	min-height: 100px;
+	// min-height: 100px;
 	box-sizing: border-box;
 
 	&:hover {
-		background: #e8ebef;
+		background: var(--neutral-200);
+		border: 1px solid var(--neutral-300);
 		transform: translateY(-2px);
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+		// box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 	}
 
 	@media (max-width: $br-tablet-lg) {

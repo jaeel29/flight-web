@@ -1,6 +1,8 @@
 <template>
-	<button :class="['cta', sizeClass, variantClass]" :disabled="disabled">
-		<slot>{{ label }}</slot>
+	<button :class="['cta', sizeClass, variantClass, { 'cta-loading': loading }]" :disabled="disabled || loading">
+		<div v-if="loading" class="loading-spinner"></div>
+		<span v-if="loading">{{ label }}</span>
+		<slot v-else>{{ label }}</slot>
 	</button>
 </template>
 
@@ -12,6 +14,7 @@ const props = defineProps<{
 	variant?: 'primary' | 'outline' | 'danger' | 'success';
 	size?: 'small' | 'medium' | 'large';
 	disabled?: boolean;
+	loading?: boolean;
 }>();
 
 // ✅ Default to "primary" variant
@@ -43,6 +46,37 @@ const sizeClass = computed(() => `cta-${props.size || 'medium'}`);
 		color: var(--neutral-600);
 		cursor: not-allowed;
 	}
+
+	/* ✅ Loading state */
+	&.cta-loading {
+		cursor: not-allowed;
+		
+		&:not(.cta-primary) {
+			opacity: 0.8;
+		}
+	}
+}
+
+/* ✅ Loading spinner */
+.loading-spinner {
+	width: 16px;
+	height: 16px;
+	border: 2px solid rgba(255, 255, 255, 0.3);
+	border-top: 2px solid currentColor;
+	border-radius: 50%;
+	animation: spin 0.8s linear infinite;
+	flex-shrink: 0;
+}
+
+/* Different spinner colors for different button variants */
+.cta-outline .loading-spinner {
+	border: 2px solid rgba(0, 0, 0, 0.1);
+	border-top: 2px solid currentColor;
+}
+
+@keyframes spin {
+	0% { transform: rotate(0deg); }
+	100% { transform: rotate(360deg); }
 }
 
 /* ✅ Variants */

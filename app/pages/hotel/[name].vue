@@ -65,6 +65,7 @@
 					/>
 
 					<RoomRates
+						ref="roomRatesRef"
 						:room-rates-data="roomRatesData"
 						:room-rates-loading="roomRatesLoading"
 						:room-rates-error="roomRatesError"
@@ -127,6 +128,14 @@
 			@close="closeBookingPreview"
 			@proceed-with-booking="proceedWithBooking"
 		/>
+
+		<!-- Booking Error Modal -->
+		<BookingErrorModal 
+			v-model="showBookingErrorModal"
+			:error-message="bookingErrorMessage"
+			@refresh="handleRefreshPage"
+			@update:model-value="(value) => { if (!value) bookingErrorMessage = ''; }"
+		/>
 	</div>
 </template>
 
@@ -148,6 +157,7 @@ import HotelReviews from '~/components/hotel/detail/HotelReviews.vue';
 // import HotelLocation from '~/components/hotel/detail/HotelLocation.vue';
 import ReviewsModal from '~/components/modals/ReviewsModal.vue';
 import BookingPreviewModal from '~/components/booking/BookingPreviewModal.vue';
+import BookingErrorModal from '~/components/modals/BookingErrorModal.vue';
 import Button from '~/components/ui/button.vue';
 import { useBookingStore } from '~/stores/booking';
 import { usePrebook } from '~/composables/liteapi/booking/usePrebook';
@@ -204,6 +214,9 @@ const { createPrebook } = usePrebook();
 // Hotel reviews composable
 const { fetchHotelReviews, transformReviewForDisplay, getAverageRating } = useHotelReviews(hotelId);
 
+// Template refs
+const roomRatesRef = ref<InstanceType<typeof RoomRates> | null>(null);
+
 // ============================================================================
 // REACTIVE STATE
 // ============================================================================
@@ -253,6 +266,10 @@ const isReviewsDataLoading = ref(false);
 const apiReviews = ref<any[]>([]);
 const reviewsAverageRating = ref<number | null>(null);
 const reviewsTotalCount = ref<string | number | null>(null);
+
+// Booking error modal state
+const showBookingErrorModal = ref(false);
+const bookingErrorMessage = ref('');
 
 // Rating categories with icons and scores
 const ratingCategories = [
@@ -770,14 +787,25 @@ const proceedWithBooking = async () => {
 			path: '/checkout',
 			query: checkoutParams,
 		});
+
+		// Reset loading state after successful navigation
+		if (roomRatesRef.value && selectedRoomData.value) {
+			roomRatesRef.value.resetBookingLoading(selectedRoomData.value.rate, selectedRoomData.value.roomType);
+		}
 		} catch (error: any) {
 		console.error('❌ Failed to create prebook:', error);
+
+		// Reset loading state after error
+		if (roomRatesRef.value && selectedRoomData.value) {
+			roomRatesRef.value.resetBookingLoading(selectedRoomData.value.rate, selectedRoomData.value.roomType);
+		}
 
 		// Safely extract error message using utility function
 		const errorMessage = extractErrorMessage(error, 'Unknown error');
 
-		// Show error message to user
-		alert(`Failed to create booking: ${errorMessage}`);
+		// Show error message to user using modal
+		bookingErrorMessage.value = errorMessage;
+		showBookingErrorModal.value = true;
 	} finally {
 		isCreatingPrebook.value = false;
 	}
@@ -835,6 +863,14 @@ const handleOpenReviewsModal = async () => {
 const closeReviewsModal = () => {
 	showReviewsModal.value = false;
 	isReviewsDataLoading.value = false; // Reset loading state
+};
+
+
+/**
+ * Handle refresh page action from booking error modal
+ */
+const handleRefreshPage = () => {
+	window.location.reload();
 };
 
 // ============================================================================
@@ -1596,6 +1632,7 @@ onUnmounted(() => {
 		grid-template-columns: repeat(3, 1fr);
 	}
 }
+
 
 
 </style>

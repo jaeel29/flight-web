@@ -87,7 +87,7 @@
 								<div class="form-group">
 									<Input
 										v-model="guestInfo.phone"
-										label="Phone Number *"
+										label="Phone Number"
 										type="text"
 										placeholder="Enter phone number"
 									/>
@@ -114,13 +114,31 @@
 
 							<!-- Stripe Payment Form -->
 							<StripePaymentForm
+								ref="stripePaymentForm"
 								:amount="totalAmount"
 								:guest-info="guestInfo"
-								:disabled="!isFormValid"
 								@payment-success="handlePaymentSuccess"
 								@payment-error="handlePaymentError"
 								@payment-processing="handlePaymentProcessing"
+								@payment-ready="handlePaymentReady"
 							/>
+
+							<div class="cta-container">
+							<!-- Pay Button -->
+							<Button
+								variant="primary"
+								size="large"
+								:disabled="!isPaymentEnabled"
+								@click="handlePayButtonClick"
+								class="pay-button"
+							>
+								<span v-if="isPaymentProcessing || bookingLoading">Processing...</span>
+								<span v-else>Pay ${{ totalAmount.toFixed(2) }}</span>
+							</Button>
+
+								<!-- Test Confirmation Button -->
+								<TestConfirmationButton />
+							</div>
 						</div>
 					</div>
 				</div>
@@ -360,6 +378,7 @@ import { useRoute, useRouter } from 'nuxt/app';
 import Button from '~/components/ui/button.vue';
 import Input from '~/components/ui/input.vue';
 import StripePaymentForm from '~/components/forms/StripePaymentForm.vue';
+import TestConfirmationButton from '~/components/booking/TestConfirmationButton.vue';
 import { usePrebook } from '~/composables/liteapi/booking/usePrebook';
 import { useBooking } from '~/composables/liteapi/booking/useBooking';
 import { useBookingStore } from '~/stores/booking';
@@ -434,6 +453,10 @@ const additionalGuests = ref([
 	},
 ]);
 
+// Payment form states
+const isPaymentReady = ref(false);
+const stripePaymentForm = ref(null);
+
 // Legacy payment info - keeping minimal structure for backward compatibility
 const paymentInfo = ref({
 	cardNumber: '',
@@ -468,7 +491,15 @@ const totalAmount = computed(() => {
  * Validate guest information form completeness
  */
 const isFormValid = computed(() => {
-	return guestInfo.value.firstName && guestInfo.value.lastName && guestInfo.value.email && guestInfo.value.phone;
+	return guestInfo.value.firstName && guestInfo.value.lastName && guestInfo.value.email;
+});
+
+/**
+ * Validate if payment button should be enabled
+ * Checks guest info completion and Stripe payment readiness
+ */
+const isPaymentEnabled = computed(() => {
+	return isFormValid.value && isPaymentReady.value && !isPaymentProcessing.value && !bookingLoading.value;
 });
 
 /**
@@ -578,6 +609,25 @@ const handlePaymentError = (errorMessage: string) => {
  */
 const handlePaymentProcessing = (processing: boolean) => {
 	isPaymentProcessing.value = processing;
+};
+
+/**
+ * Handle Stripe payment readiness state
+ */
+const handlePaymentReady = (ready: boolean) => {
+	isPaymentReady.value = ready;
+};
+
+/**
+ * Handle pay button click - triggers Stripe payment
+ */
+const handlePayButtonClick = async () => {
+	if (!isPaymentEnabled.value) return;
+	
+	// Trigger the Stripe payment form submission
+	if (stripePaymentForm.value && 'handleSubmit' in stripePaymentForm.value) {
+		await (stripePaymentForm.value as any).handleSubmit();
+	}
 };
 
 /**
@@ -730,44 +780,33 @@ const initializeRoomData = async () => {
 			// Store prebook ID for later use (create a local ref since prebookId is read-only from composable)
 			currentPrebookId.value = bookingData.prebookId || '';
 		} else {
-			// Fallback: try sessionStorage for backward compatibility (old approach)
-			const storedBookingData = sessionStorage.getItem('bookingData');
-			if (storedBookingData) {
-				const bookingData = JSON.parse(storedBookingData);
-				selectedRoom.value = bookingData.room;
-				checkInDate.value = bookingData.checkin || '';
-				checkOutDate.value = bookingData.checkout || '';
-				guestCount.value = parseInt(bookingData.guests) || 2;
-				sessionStorage.removeItem('bookingData');
+			// Try to load persisted data from pinia-persist
+			const persistedData = bookingStore.getBookingData();
+			if (persistedData && persistedData.prebookId) {
+				selectedRoom.value = {
+					hotelName: persistedData.hotel.name,
+					name: persistedData.room.name,
+					price: {
+						amount: persistedData.room.price.amount,
+						currency: persistedData.room.price.currency,
+					},
+					offerId: persistedData.room.offerId,
+					taxesAndFees: 0,
+					starRating: persistedData.hotel.starRating || 4,
+					imageUrl: persistedData.hotel.imageUrl || '/images/hotels.png',
+					address: persistedData.hotel.address || 'Hotel Address',
+					city: persistedData.searchParams.city,
+					country: 'Country',
+				};
+
+				checkInDate.value = persistedData.searchParams.checkin;
+				checkOutDate.value = persistedData.searchParams.checkout;
+				guestCount.value = persistedData.searchParams.adults;
+				currentPrebookId.value = persistedData.prebookId || '';
+
+				// Loaded booking data from persistence
 			} else {
-				// Try to load persisted data from pinia-persist
-				const persistedData = bookingStore.getBookingData();
-				if (persistedData && persistedData.prebookId) {
-					selectedRoom.value = {
-						hotelName: persistedData.hotel.name,
-						name: persistedData.room.name,
-						price: {
-							amount: persistedData.room.price.amount,
-							currency: persistedData.room.price.currency,
-						},
-						offerId: persistedData.room.offerId,
-						taxesAndFees: 0,
-						starRating: persistedData.hotel.starRating || 4,
-						imageUrl: persistedData.hotel.imageUrl || '/images/hotels.png',
-						address: persistedData.hotel.address || 'Hotel Address',
-						city: persistedData.searchParams.city,
-						country: 'Country',
-					};
-
-					checkInDate.value = persistedData.searchParams.checkin;
-					checkOutDate.value = persistedData.searchParams.checkout;
-					guestCount.value = persistedData.searchParams.adults;
-					currentPrebookId.value = persistedData.prebookId || '';
-
-					// Loaded booking data from persistence
-				} else {
-					throw new Error('No booking data found. Please go back and select a room again.');
-				}
+				throw new Error('No booking data found. Please go back and select a room again.');
 			}
 		}
 
@@ -776,7 +815,7 @@ const initializeRoomData = async () => {
 		if (query.checkout) checkOutDate.value = query.checkout as string;
 		if (query.adults) guestCount.value = parseInt(query.adults as string) || 2;
 
-		// Load saved guest information if available
+		// Initialize guest information with default values
 		await loadSavedGuestInfo();
 	} catch (e: any) {
 		// Error loading booking data
@@ -795,50 +834,29 @@ const initializeRoomData = async () => {
 };
 
 /**
- * Load saved guest information from localStorage or provide default values
+ * Initialize guest information with default values
  */
 const loadSavedGuestInfo = async () => {
-	try {
-		// Try to load saved guest information from localStorage
-		const savedGuestInfo = localStorage.getItem('guestInfo');
-		const savedPaymentInfo = localStorage.getItem('paymentInfo');
+	// Initialize with empty values - no localStorage usage
+	guestInfo.value = {
+		firstName: '',
+		lastName: '',
+		email: '',
+		phone: '',
+		specialRequests: '',
+	};
 
-		if (savedGuestInfo) {
-			const parsed = JSON.parse(savedGuestInfo);
-			guestInfo.value = {
-				...guestInfo.value,
-				...parsed,
-			};
-			// Loaded saved guest information
-		} else {
-			// Provide sample data for development/testing
-			guestInfo.value = {
-				firstName: 'John',
-				lastName: 'Doe',
-				email: 'john.doe@example.com',
-				phone: '+1234567890',
-				specialRequests: '',
-			};
-		}
-
-		// Payment information is now handled by Stripe Elements
-		// No need to load or save sensitive payment data
-	} catch (e) {
-		// Failed to load saved guest information
-		// Use default empty values
-	}
+	// Payment information is handled by Stripe Elements
+	// No need to load or save sensitive payment data
 };
 
 /**
- * Save guest information to localStorage for future use
+ * Guest information is no longer saved to localStorage
+ * This function is kept for compatibility but does nothing
  */
 const saveGuestInfo = () => {
-	try {
-		localStorage.setItem('guestInfo', JSON.stringify(guestInfo.value));
-		// Payment information is handled securely by Stripe - no need to save locally
-	} catch (e) {
-		// Failed to save guest information
-	}
+	// No longer saving guest information to localStorage
+	// Guest data is only kept in memory during the session
 };
 
 // =========================== LIFECYCLE HOOKS ===========================
@@ -901,17 +919,8 @@ watch(bookingLoading, (newLoading) => {
 });
 
 /**
- * Watch guest information changes to auto-save
+ * Guest information watcher removed - no longer auto-saving to localStorage
  */
-watch(
-	guestInfo,
-	() => {
-		if (isClient.value) {
-			saveGuestInfo();
-		}
-	},
-	{ deep: true }
-);
 
 /**
  * Initialize room data when component mounts
@@ -1069,6 +1078,12 @@ onMounted(async () => {
 			margin: 0;
 		}
 	}
+
+	.cta-container {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
 }
 
 /**
@@ -1141,8 +1156,10 @@ onMounted(async () => {
    * Full-width buttons for form submission
    */
 	.continue-btn,
-	.payment-btn {
+	.payment-btn,
+	.pay-button {
 		width: 100%;
+		margin-top: 16px;
 	}
 }
 

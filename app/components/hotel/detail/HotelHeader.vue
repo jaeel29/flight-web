@@ -43,7 +43,7 @@
 
 			<div class="hotel-name-location">
 				<div class="name-and-rate">
-					<h1>{{ hotel.data?.name }}</h1>
+					<h1>{{ hotel.data?.name }} Lorem, ipsum dolor sit amet consectetur adipisicing elit. Cumque, vero!</h1>
 					<div v-if="retailRate" class="retail-rate-section">
 						<div class="rate-display">
 							<!-- <span class="rate-label">from</span> -->
@@ -51,9 +51,9 @@
 							<span class="rate-currency">{{ retailRate.currency }}</span>
 							<!-- <span class="rate-period">/ night</span> -->
 						</div>
-						<Button  @click="scrollToRooms" variant="primary">
+						<!-- <Button  @click="scrollToRooms" variant="primary">
 							Reserve
-						</Button>
+						</Button> -->
 					</div>
 				</div>
 				<div class="hotel-location">
@@ -234,13 +234,13 @@ const scrollToRooms = () => {
 		.hotel-name-location {
 			display: flex;
 			flex-direction: column;
-			gap: 6px;
+			gap: 12px;
 			
 			.name-and-rate {
 				display: flex;
 				align-items: flex-start;
 				justify-content: space-between;
-				gap: 16px;
+				gap: 64px;
 				flex-wrap: wrap;
 				
 				@media (max-width: $br-tablet) {
@@ -252,9 +252,10 @@ const scrollToRooms = () => {
 
 			h1 {
 				font-family: 'Onest', sans-serif;
-				font-size: 28px;
+				font-size: 24px;
 				color: var(--headline-color);
-				font-weight: 600;
+				font-weight: 550;
+				line-height: 1.3;
 				font-feature-settings: normal;
 				flex: 1;
 				min-width: 0;
@@ -278,25 +279,25 @@ const scrollToRooms = () => {
 					
 					.rate-label {
 						font-size: 14px;
-						color: var(--body-color);
+						color: var(--primary-500);
 						font-weight: 400;
 					}
 					
 					.rate-amount {
 						font-size: 24px;
-						color: var(--headline-color);
-						font-weight: 700;
+						color: var(--primary-500);
+						font-weight: 600;
 					}
 					
 					.rate-currency {
-						font-size: 16px;
-						color: var(--headline-color);
-						font-weight: 600;
+						font-size: 24px;
+						color: var(--primary-500);
+						font-weight: 400;
 					}
 					
 					.rate-period {
 						font-size: 14px;
-						color: var(--body-color);
+						color: var(--primary-500);
 						font-weight: 400;
 					}
 				}
