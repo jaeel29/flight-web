@@ -1,4 +1,5 @@
 import { BookRequest, BookResponse } from './../../../../app/types/liteAPI/booking/book';
+
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
   const config = useRuntimeConfig()
@@ -22,6 +23,7 @@ export default defineEventHandler(async (event) => {
       })
     }
 
+    // Validate holder information (required by liteAPI)
     if (!body.holder || !body.holder.firstName || !body.holder.lastName || !body.holder.email) {
       throw createError({
         statusCode: 400,
@@ -29,32 +31,15 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    if (!body.guests || !Array.isArray(body.guests) || body.guests.length === 0) {
+    // Validate transaction ID for Stripe payments (not required for ACC_CREDIT_CARD)
+    if (!body.transactionId && body.paymentMethod !== 'ACC_CREDIT_CARD') {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Missing required guests information (at least one guest required)'
+        statusMessage: 'transactionId is required for TRANSACTION payment method'
       })
     }
 
-    // Validate each guest has required information
-    for (const guest of body.guests) {
-      if (!guest.firstName || !guest.lastName) {
-        throw createError({
-          statusCode: 400,
-          statusMessage: 'Each guest must have firstName and lastName'
-        })
-      }
-    }
-
-    // Validate payment information if provided
-    if (body.paymentMethod === 'TRANSACTION' && !body.transactionId) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: 'transactionId is required when paymentMethod is TRANSACTION'
-      })
-    }
-
-    // Prepare request body for LiteAPI according to documentation
+    // Prepare request body for LiteAPI according to official documentation
     const requestBody: BookRequest = {
       prebookId: body.prebookId,
       holder: {
@@ -63,35 +48,22 @@ export default defineEventHandler(async (event) => {
         email: body.holder.email,
         phone: body.holder.phone || ''
       },
-      guestPayment: body.guests.map((guest: any) => ({
-        firstName: guest.firstName,
-        lastName: guest.lastName,
-        email: guest.email || body.holder.email, // Use holder email as fallback
-        phone: guest.phone || body.holder.phone || '',
-        occupancyNumber: guest.occupancyNumber || 1,
-        remarks: guest.remarks || ''
-      })),
       payment: {
-        method: body.paymentMethod
+        method: body.paymentMethod || 'TRANSACTION' // Default to TRANSACTION for Stripe payments
       }
     }
 
-    // Add payment method if provided
-    if (body.paymentMethod) {
-      requestBody.payment.method = body.paymentMethod
-    }
-
-    // Add transaction ID if using TRANSACTION payment method
-    if (body.paymentMethod === 'TRANSACTION' && body.transactionId) {
-      requestBody.guestPayment.last_4_digits = body.transactionId
+    // Add transactionId only for TRANSACTION payment method (Stripe)
+    if (body.paymentMethod !== 'ACC_CREDIT_CARD' && body.transactionId) {
+      requestBody.transactionId = body.transactionId
     }
 
     console.log('🔄 Confirming booking with LiteAPI:', {
       prebookId: body.prebookId,
       holder: `${body.holder.firstName} ${body.holder.lastName}`,
-      guestsCount: body.guests.length,
-      paymentMethod: body.paymentMethod,
-      hasTransactionId: !!body.transactionId
+      paymentMethod: body.paymentMethod || 'TRANSACTION',
+      hasTransactionId: !!body.transactionId,
+      isDirectPayment: body.paymentMethod === 'ACC_CREDIT_CARD'
     })
 
     // Make request to LiteAPI book endpoint
@@ -111,10 +83,10 @@ export default defineEventHandler(async (event) => {
       supplierBookingId: response.data?.supplierBookingId
     })
 
-    // Generate a confirmation number if not provided by API
-    const confirmationNumber = response.data?.hotelConfirmationCode ||
-                               response.data?.clientReference ||
-                               `CONF-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`
+    // Note: confirmationNumber generation logic available if needed for future use
+    // const confirmationNumber = response.data?.hotelConfirmationCode ||
+    //                            response.data?.clientReference ||
+    //                            `CONF-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`
 
     // Return in the official LiteAPI BookResponse format
     return {

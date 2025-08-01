@@ -6,22 +6,16 @@
 // ====================================
 
 export interface BookRequest {
+  transactionId?: string;
   prebookId: string;
   holder: {
     firstName: string;
     lastName: string;
     email: string;
-    phone: string;
-  };
-  guestPayment: {
-    phone: string;
-    method: string;
-    payee_last_name: string;
-    payee_first_name: string;
-    last_4_digits: string;
+    phone?: string;
   };
   payment: {
-    method: string;
+    method: "ACC_CREDIT_CARD" | "WALLET" | "CREDIT" | string;
   };
 
 }
@@ -167,12 +161,12 @@ export interface ContactInfo {
   firstName: string;
   lastName: string;
   email: string;
-  phone: string;
+  phone?: string;
 }
 
 export interface Guest extends ContactInfo {
   occupancyNumber: number;
-  remarks: string;
+  remarks?: string;
 }
 
 export interface Addon {

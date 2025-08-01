@@ -21,7 +21,7 @@ export default defineNuxtConfig({
 		redirectOptions: {
 			login: '/login',
 			callback: '/dashboard',
-			exclude: ['/', '/login', '/signup', '/forgot-password', '/reset-password', '/stays', '/stays/**', '/flights', '/cars', '/experiences', '/hotel/**', '/checkout', '/confirmation', '/date', '/logo-demo', '/[...slug]'],
+			exclude: ['/', '/login', '/signup', '/forgot-password', '/reset-password', '/stays', '/stays/**', '/flights', '/cars', '/experiences', '/hotel/**', '/checkout', '/confirmation', '/confirmation/**', '/confirming', '/date', '/logo-demo', '/[...slug]'],
 		},
 	},
 	// Mapbox configuration

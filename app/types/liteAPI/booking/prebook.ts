@@ -24,6 +24,12 @@ export interface PrebookResponse {
 // ======================================
 
 export interface PrebookData {
+  // Supplier and transaction details (lower importance)
+  supplier: string;
+  supplierId: number;
+  transactionId: string;
+  secretKey: string;
+
   // Core booking identifiers (most important)
   prebookId: string;
   offerId: string;
@@ -54,11 +60,7 @@ export interface PrebookData {
   cancellationChanged: boolean;
   boardChanged: boolean;
 
-  // Supplier and transaction details (lower importance)
-  supplier: string;
-  supplierId: number;
-  transactionId: string;
-  secretKey: string;
+
 }
 
 export interface RoomType {

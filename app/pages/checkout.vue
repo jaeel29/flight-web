@@ -21,21 +21,6 @@
 			</div>
 		</div>
 
-		<!-- =========================== SUCCESS STATE =========================== -->
-		<!-- Booking Confirmation: Shows after successful payment -->
-		<div v-if="bookingSuccess && isClient" class="success-state">
-			<div class="success-content">
-				<Icon name="lucide:check-circle" class="success-icon" />
-				<h2>Booking Confirmed!</h2>
-				<p>Your booking has been successfully confirmed.</p>
-				<div class="booking-details">
-					<p><strong>Prebook ID:</strong> {{ currentPrebookId }}</p>
-					<p><strong>Booking ID:</strong> {{ bookingId }}</p>
-					<p><strong>Confirmation Number:</strong> {{ confirmationNumber }}</p>
-				</div>
-				<Button @click="goToBookings" label="View My Bookings" variant="success" size="large" />
-			</div>
-		</div>
 
 		<!-- =========================== MAIN CHECKOUT CONTENT =========================== -->
 		<div
@@ -113,7 +98,7 @@
 							</div>
 
 							<!-- Stripe Payment Form -->
-							<StripePaymentForm
+							<!-- <StripePaymentForm
 								ref="stripePaymentForm"
 								:amount="totalAmount"
 								:guest-info="guestInfo"
@@ -121,7 +106,7 @@
 								@payment-error="handlePaymentError"
 								@payment-processing="handlePaymentProcessing"
 								@payment-ready="handlePaymentReady"
-							/>
+							/> -->
 
 							<div class="cta-container">
 							<!-- Pay Button -->
@@ -134,6 +119,17 @@
 							>
 								<span v-if="isPaymentProcessing || bookingLoading">Processing...</span>
 								<span v-else>Pay ${{ totalAmount.toFixed(2) }}</span>
+							</Button>
+
+							<!-- Direct Booking Button (ACC_CREDIT_CARD) -->
+							<Button
+								variant="primary"
+								size="large"
+								:disabled="!isFormValid || bookingLoading"
+								@click="handleDirectBookingClick"
+							>
+								<span v-if="bookingLoading">Processing Direct Booking...</span>
+								<span v-else>Book Directly</span>
 							</Button>
 
 								<!-- Test Confirmation Button -->
@@ -397,7 +393,9 @@ const { setHeaderHidden } = useHideHeader();
 const { createPrebook, isLoading: prebookLoading, error: prebookError } = usePrebook();
 const {
 	completeBooking,
-	confirmBooking: confirmBookingAPI,
+	completeBookingDirect,
+	confirmBooking,
+	confirmBookingDirect,
 	isLoading: bookingLoading,
 	error: bookingError,
 	bookingId: finalBookingId,
@@ -419,7 +417,6 @@ const isGuestInfoLoading = ref(false);
 const error = ref('');
 
 // Booking flow states
-const bookingSuccess = ref(false);
 const bookingId = ref('');
 const confirmationNumber = ref('');
 const currentPrebookId = ref('');
@@ -434,10 +431,10 @@ const showMobileSummary = ref(false);
 // =========================== FORM DATA ===========================
 // Guest information form data (holder information)
 const guestInfo = ref({
-	firstName: '',
-	lastName: '',
-	email: '',
-	phone: '',
+	firstName: 'John',
+	lastName: 'Doe',
+	email: 'john.doe@example.com',
+	phone: '+1234567890',
 	specialRequests: '',
 });
 
@@ -581,15 +578,15 @@ const handlePaymentSuccess = async (result: { transactionId: string; paymentInte
 			// Update local state with booking details
 			bookingId.value = finalBookingId.value;
 			confirmationNumber.value = finalConfirmationNumber.value;
-			bookingSuccess.value = true;
-
-			// Booking completed successfully
 
 			// Store booking details in Pinia store for confirmation page
 			bookingStore.setBookingConfirmation(bookingResult.data);
 
-			// Navigate to confirmation page
-			router.push('/stays/confirmation');
+			// Small delay to ensure store persistence before navigation
+			await nextTick();
+			
+			// Navigate to confirmation page with booking ID
+			router.push(`/confirmation?bookingId=${finalBookingId.value}`);
 		}
 	} catch (err: any) {
 		error.value = err.message || 'An error occurred during booking confirmation';
@@ -631,6 +628,43 @@ const handlePayButtonClick = async () => {
 };
 
 /**
+ * Handle direct booking click - redirects to confirming page for processing
+ */
+const handleDirectBookingClick = async () => {
+	if (!isFormValid.value || bookingLoading.value) return;
+	
+	try {
+		if (!currentPrebookId.value) {
+			throw new Error('No prebook ID available. Please try again.');
+		}
+
+		// Store guest info in booking store for the confirming page
+		const bookingData = bookingStore.getBookingData();
+		if (bookingData) {
+			bookingStore.setBookingData({
+				...bookingData,
+				guestInfo: guestInfo.value
+			});
+		}
+
+		// Redirect to confirming page with all necessary parameters
+		router.push({
+			path: '/confirming',
+			query: {
+				prebookId: currentPrebookId.value,
+				hotelId: selectedRoom.value?.hotelId || '',
+				checkin: checkInDate.value,
+				checkout: checkOutDate.value,
+				adults: guestCount.value.toString(),
+				children: '0' // You can extend this if you track children
+			}
+		});
+	} catch (err: any) {
+		error.value = err.message || 'An error occurred preparing the booking';
+	}
+};
+
+/**
  * Process payment and confirm final booking using the useBooking composable
  * @deprecated - This function is replaced by handlePaymentSuccess for Stripe integration
  */
@@ -646,7 +680,6 @@ const processPayment = async () => {
  */
 const retryBooking = async () => {
 	error.value = '';
-	bookingSuccess.value = false;
 	resetBookingState(); // Reset booking composable state
 	await initializeRoomData();
 };
@@ -745,7 +778,6 @@ const initializeRoomData = async () => {
 	// Reset previous state to ensure clean initialization
 	selectedRoom.value = null;
 	error.value = '';
-	bookingSuccess.value = false;
 	isLoading.value = true;
 	isGuestInfoLoading.value = true;
 
@@ -758,6 +790,7 @@ const initializeRoomData = async () => {
 			// Using booking data from store
 
 			selectedRoom.value = {
+				hotelId: bookingData.hotel.id,
 				hotelName: bookingData.hotel.name,
 				name: bookingData.room.name,
 				price: {
@@ -784,6 +817,7 @@ const initializeRoomData = async () => {
 			const persistedData = bookingStore.getBookingData();
 			if (persistedData && persistedData.prebookId) {
 				selectedRoom.value = {
+					hotelId: persistedData.hotel.id,
 					hotelName: persistedData.hotel.name,
 					name: persistedData.room.name,
 					price: {
@@ -815,8 +849,7 @@ const initializeRoomData = async () => {
 		if (query.checkout) checkOutDate.value = query.checkout as string;
 		if (query.adults) guestCount.value = parseInt(query.adults as string) || 2;
 
-		// Initialize guest information with default values
-		await loadSavedGuestInfo();
+		// Keep the default values for guest information
 	} catch (e: any) {
 		// Error loading booking data
 		error.value = e.message || 'Failed to load booking information. Please try selecting a room again.';
@@ -1083,6 +1116,23 @@ onMounted(async () => {
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
+	}
+
+	.direct-booking-button {
+		background: var(--orange-500) !important;
+		border-color: var(--orange-500) !important;
+		color: var(--white) !important;
+		
+		&:hover {
+			background: var(--orange-600) !important;
+			border-color: var(--orange-600) !important;
+		}
+		
+		&:disabled {
+			background: var(--neutral-300) !important;
+			border-color: var(--neutral-300) !important;
+			color: var(--neutral-500) !important;
+		}
 	}
 }
 
@@ -1553,60 +1603,6 @@ onMounted(async () => {
 	}
 }
 
-/**
- * Success state after successful booking confirmation
- */
-.success-state {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	min-height: 400px;
-
-	.success-content {
-		text-align: center;
-		background: var(--white);
-		padding: 48px;
-		border-radius: 12px;
-		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-
-		.success-icon {
-			width: 64px;
-			height: 64px;
-			color: var(--primary-500);
-			margin-bottom: 24px;
-		}
-
-		h2 {
-			font-size: 24px;
-			font-weight: 600;
-			color: var(--neutral-900);
-			margin-bottom: 16px;
-		}
-
-		p {
-			color: var(--neutral-600);
-			font-size: 16px;
-			margin-bottom: 24px;
-		}
-
-		.booking-details {
-			background: var(--neutral-100);
-			padding: 20px;
-			border-radius: 8px;
-			margin-bottom: 24px;
-
-			p {
-				margin-bottom: 8px;
-				font-size: 14px;
-				text-align: left;
-
-				&:last-child {
-					margin-bottom: 0;
-				}
-			}
-		}
-	}
-}
 
 // =========================== MODAL COMPONENTS ===========================
 /**

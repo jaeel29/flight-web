@@ -47,16 +47,16 @@
 					</div>
 
 					<button class="favorite-btn" @click.stop="toggleFavorite" aria-label="Add to favorites">
-						<Icon name="lucide:heart" :class="{ 'filled': isFavorite }" size="20" />
+						<Icon name="lucide:heart" :class="{ 'filled': isFavorite }" size="20" mode="svg" />
 					</button>
 
 					<div class="image-dots" v-if="shouldShowDots">
 						<span v-for="(dotIndex, position) in visibleDots" :key="dotIndex"
 							  :class="['dot', {
-							  	active: dotIndex === currentImageIndex,
-							  	'first-dot': position === 0 && visibleDots.length > 2,
-							  	'last-dot': position === visibleDots.length - 1 && visibleDots.length > 2
-							  }]"
+								  'first-dot': position === 0 && visibleDots.length > 2,
+							  	'last-dot': position === visibleDots.length - 1 && visibleDots.length > 2,
+								'active': dotIndex === currentImageIndex,
+							}]"
 							  @click.stop="goToImage(dotIndex)"></span>
 					</div>
 
@@ -569,12 +569,21 @@ watch(() => hotelImages.value, (newImages) => {
 			z-index: 2;
 
 			&:hover {
+				transition: all 0.2s ease;
 				background: var(--white);
-				transform: scale(1.1);
 			}
 
-			.filled {
-				color: #ff4757;
+			.filled  {
+				transition: all 0.2s ease;
+				transform: scale(1.2);
+				
+				
+				:deep(path) {
+					transition: all 0.2s ease;
+					fill: #ff4757;
+					stroke: #ff4757;
+					stroke-width: 2px;
+				}
 			}
 		}
 
@@ -584,15 +593,18 @@ watch(() => hotelImages.value, (newImages) => {
 			left: 50%;
 			transform: translateX(-50%);
 			display: flex;
-			gap: 6px;
+			gap: 5px;
 			z-index: 2;
 			justify-content: center;
 			align-items: center;
 			transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+			background-color: rgba(0, 0, 0, 0.4);
+			padding: 5px;
+			border-radius: 10px;
 
 			.dot {
-				width: 8px;
-				height: 8px;
+				width: 5px;
+				height: 5px;
 				border-radius: 50%;
 				background: rgba(255, 255, 255, 0.5);
 				transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -605,20 +617,21 @@ watch(() => hotelImages.value, (newImages) => {
 				}
 
 				&.active {
-					background: var(--white);
-					width: 10px;
-					height: 10px;
+					background: var(--white) !important;
+					width: 14px !important;
+					height: 6px !important;
+					border-radius: 20px !important;
 				}
 
 				&.first-dot,
 				&.last-dot {
-					width: 6px;
-					height: 6px;
-					opacity: 0.7;
+					width: 4px;
+					height: 4px;
+					// opacity: 0.7;
 
 					&.active {
-						width: 8px;
-						height: 8px;
+						width: 4px;
+						height: 4px;
 					}
 				}
 			}

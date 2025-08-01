@@ -1,5 +1,13 @@
 <template>
 	<div class="hotel-search-page">
+		<!-- First Land Modal -->
+		<FirstLandModal
+			:model-value="firstVisitModal.showModal.value"
+			@update:model-value="(value) => firstVisitModal.showModal.value = value"
+			@start-now="handleStartNow"
+			@close="handleModalClose"
+		/>
+		
 		<div class="container-wrapper">
 			<!-- Search Header -->
 			<div key="search-header" class="search-header">
@@ -249,6 +257,11 @@ import UserDropdown from '~/components/shared/UserDropdown.vue';
 import FullscreenSearchOverlay from '~/components/FullscreenSearchOverlay.vue';
 import { usePlaces } from '~/composables/liteapi/data/places/usePlaces';
 import { useRecentSearchesStore } from '~/stores/recentSearches';
+import FirstLandModal from '~/components/FirstLandModal.vue';
+import { useFirstVisit } from '~/composables/useFirstVisit';
+import { useAuth } from '~/composables/useAuth';
+
+
 
 // ===================================
 // TYPES & INTERFACES
@@ -278,6 +291,18 @@ useHead({
 // Composables
 const { user } = useAuth();
 const recentSearchesStore = useRecentSearchesStore();
+const firstVisitModal = useFirstVisit();
+
+const handleStartNow = () => {
+	// Mark user as visited and close modal
+	firstVisitModal.markAsVisited();
+	firstVisitModal.showModal.value = false;
+};
+
+const handleModalClose = () => {
+	firstVisitModal.markAsVisited();
+	firstVisitModal.showModal.value = false;
+};
 
 // Reactive state
 const isLoading = ref(false);
@@ -1199,6 +1224,9 @@ onMounted(() => {
 
 	// Start loading timeout immediately
 	startLoadingTimeout();
+
+	// Check for first visit and show modal if needed
+	firstVisitModal.checkFirstVisit();
 
 	// Check if image is already loaded (cached)
 	nextTick(() => {

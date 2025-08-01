@@ -1,18 +1,21 @@
 <template>
 	<div class="confirmation-page">
 		<!-- =========================== LOADING STATE =========================== -->
-		<div v-if="isLoading" class="loading-state">
+		<!-- Loading State: Displays spinner while loading booking confirmation -->
+		<div v-if="isLoading || apiIsLoading" class="loading-state">
 			<div class="spinner"></div>
-			<p>Loading booking details...</p>
+			<p v-if="apiIsLoading">Fetching booking details...</p>
+			<p v-else>Loading booking details...</p>
 		</div>
 
 		<!-- =========================== ERROR STATE =========================== -->
-		<div v-else-if="error" class="error-state">
+		<div v-else-if="error || apiError" class="error-state">
 			<Icon name="lucide:x-circle" class="error-icon" />
 			<h3>Unable to Load Booking</h3>
-			<p>{{ error }}</p>
+			<p>{{ error || apiError || 'An unexpected error occurred' }}</p>
 			<div class="error-actions">
 				<Button @click="goBackToSearch" label="Back to Search" variant="primary" />
+				<Button v-if="route.query.bookingId" @click="retryFetch" label="Retry" variant="primary" />
 			</div>
 		</div>
 
@@ -31,6 +34,14 @@
 						Your reservation has been successfully confirmed. We've sent a confirmation email to
 						{{ bookingDetails.holder?.email }}.
 					</p>
+				</div>
+				
+				<!-- Print Button -->
+				<div class="print-section">
+					<Button @click="printConfirmation" variant="outline" class="print-btn">
+						<Icon name="lucide:printer" class="print-icon" />
+						Print Confirmation
+					</Button>
 				</div>
 			</div>
 
@@ -61,7 +72,7 @@
 							<div class="hotel-rating" v-if="bookingDetails.hotel?.starRating">
 								<Rating :modelValue="5" :size="24" />
 							</div>
-							<h2 class="hotel-name">{{ bookingDetails.hotel?.name || 'Club Quarter hotel' }}</h2>
+							<h2 class="hotel-name">{{ bookingDetails.hotel?.name || bookingDetails.hotelName || 'Hotel Name Not Available' }}</h2>
 
 							<!-- Hotel Address -->
 							<div class="hotel-address">
@@ -75,12 +86,12 @@
 					<div class="booking-references">
 						<div class="reference-item">
 							<span class="label">Booking ID:</span>
-							<span class="value">{{ bookingDetails.bookingId || 'BK12345678' }}</span>
+							<span class="value">{{ bookingDetails.bookingId || 'Not Available' }}</span>
 						</div>
 						<div class="reference-item">
 							<span class="label">Confirmation Code:</span>
 							<span class="value">{{
-								bookingDetails.hotelConfirmationCode || bookingDetails.clientReference || 'HTL-CONF-2025'
+								bookingDetails.hotelConfirmationCode || bookingDetails.clientReference || 'Not Available'
 							}}</span>
 						</div>
 					</div>
@@ -112,14 +123,59 @@
 						<div class="room-details">
 							<p class="room-name">
 								{{
-									bookingDetails.bookedRooms[0]?.roomName || bookingDetails.bookedRooms[0]?.name || 'Deluxe King Room'
+									bookingDetails.bookedRooms[0]?.roomName || bookingDetails.bookedRooms[0]?.name || 'Room'
 								}}
 							</p>
-							<div class="room-features">
-								<span class="feature breakfast">
-									<Icon name="lucide:coffee" class="feature-icon" />
-									Breakfast included
+							
+							<!-- Guest Occupancy -->
+							<div class="room-occupancy" v-if="bookingDetails.bookedRooms[0]?.occupancy">
+								<Icon name="lucide:users" class="users-icon" />
+								<span>
+									{{ bookingDetails.bookedRooms[0].occupancy.adults }} Adults
+									<span v-if="bookingDetails.bookedRooms[0].occupancy.children > 0">
+										, {{ bookingDetails.bookedRooms[0].occupancy.children }} Children
+									</span>
 								</span>
+							</div>
+
+							<!-- Nightly Rate -->
+							<div class="room-rate" v-if="bookingDetails.price !== undefined || bookingDetails.sellingPrice !== undefined">
+								<span>
+									{{ formatCurrency(getNightlyRate(), bookingDetails.currency) }} average per night
+								</span>
+							</div>
+
+							<!-- Room features would be displayed here if available from API -->
+							<div class="room-features" v-if="bookingDetails.roomFeatures && bookingDetails.roomFeatures.length > 0">
+								<span v-for="feature in bookingDetails.roomFeatures" :key="feature" class="feature">
+									<Icon name="lucide:check" class="feature-icon" />
+									{{ feature }}
+								</span>
+							</div>
+						</div>
+					</div>
+
+					<!-- Price Breakdown -->
+					<div class="price-breakdown-section" v-if="bookingDetails.price !== undefined || bookingDetails.sellingPrice !== undefined">
+						<div class="price-breakdown">
+							<!-- Base Rate Calculation -->
+							<div class="price-row">
+								<span>
+									{{ bookingDetails.bookedRooms?.[0]?.quantity || 1 }} room × {{ calculateNights() }} night{{ calculateNights() > 1 ? 's' : '' }}
+								</span>
+								<span>{{ formatCurrency(bookingDetails.price || bookingDetails.sellingPrice, bookingDetails.currency) }}</span>
+							</div>
+							
+							<!-- Addons and Fees (if applicable) -->
+							<div class="price-row" v-if="bookingDetails.addonsTotalAmount && bookingDetails.addonsTotalAmount > 0">
+								<span>Additional services</span>
+								<span>{{ formatCurrency(bookingDetails.addonsTotalAmount, bookingDetails.currency) }}</span>
+							</div>
+							
+							<!-- Total Amount -->
+							<div class="price-row total">
+								<span>Total</span>
+								<span>{{ formatCurrency(getTotalAmount(), bookingDetails.currency) }}</span>
 							</div>
 						</div>
 					</div>
@@ -130,18 +186,26 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, onMounted, nextTick, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'nuxt/app';
 import Button from '~/components/ui/button.vue';
-import { useBookingStore } from '~/stores/booking';
 import Rating from '~/components/shared/Rating.vue';
+import { useRetrieveBooking } from '~/composables/liteapi/booking/useRetrieveBooking';
+
+definePageMeta({
+	layout: 'confirmation-layout',
+});
 
 // =========================== ROUTER SETUP ===========================
 const route = useRoute();
 const router = useRouter();
 
-// =========================== STORES ===========================
-const bookingStore = useBookingStore();
+// =========================== COMPOSABLES ===========================
+const { 
+	retrieveBooking, 
+	isLoading: apiIsLoading, 
+	error: apiError
+} = useRetrieveBooking();
 
 // =========================== REACTIVE STATE ===========================
 const isLoading = ref(true);
@@ -159,16 +223,6 @@ const calculateNights = () => {
 };
 
 // =========================== UTILITY FUNCTIONS ===========================
-const formatDate = (dateString: string) => {
-	if (!dateString) return 'N/A';
-	return new Date(dateString).toLocaleDateString('en-US', {
-		weekday: 'long',
-		year: 'numeric',
-		month: 'long',
-		day: 'numeric',
-	});
-};
-
 const formatDateShort = (dateString: string) => {
 	if (!dateString) return 'N/A';
 	return new Date(dateString).toLocaleDateString('en-US', {
@@ -179,150 +233,107 @@ const formatDateShort = (dateString: string) => {
 	});
 };
 
-const copyToClipboard = async (text: string) => {
-	if (!text) return;
-	try {
-		await navigator.clipboard.writeText(text);
-		// You could add a toast notification here if desired
-		console.log('Copied to clipboard:', text);
-	} catch (err) {
-		console.error('Failed to copy text: ', err);
-	}
-};
-
-const formatCurrency = (amount: number, currency: string = 'USD') => {
+const formatCurrency = (amount: number, currency: string) => {
+	if (amount === undefined || amount === null || !currency) return 'N/A';
+	// Handle zero amounts
+	if (amount === 0) return new Intl.NumberFormat('en-US', {
+		style: 'currency',
+		currency: currency,
+	}).format(0);
+	
 	return new Intl.NumberFormat('en-US', {
 		style: 'currency',
 		currency: currency,
 	}).format(amount);
 };
 
-const formatStatus = (status: string) => {
-	if (!status) return 'Unknown';
-	return status.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
-};
-
-const getStatusClass = (status: string) => {
-	if (!status) return '';
-	const lowerStatus = status.toLowerCase();
-	if (lowerStatus.includes('confirmed') || lowerStatus.includes('booked')) return 'success';
-	if (lowerStatus.includes('pending')) return 'warning';
-	if (lowerStatus.includes('cancelled') || lowerStatus.includes('failed')) return 'error';
-	return '';
-};
-
 const formatAddress = (hotel: any) => {
 	const parts = [];
-	if (hotel.address) parts.push(hotel.address);
-	if (hotel.city) parts.push(hotel.city);
-	if (hotel.country) parts.push(hotel.country);
-	return parts.join(', ') || 'Address not available';
+	if (hotel?.address) parts.push(hotel.address);
+	if (hotel?.city) parts.push(hotel.city);
+	if (hotel?.country) parts.push(hotel.country);
+	return parts.join(', ') || '';
+};
+
+const getNightlyRate = () => {
+	if (!bookingDetails.value) return 0;
+	const totalPrice = bookingDetails.value.price || bookingDetails.value.sellingPrice || 0;
+	const nights = calculateNights();
+	return nights > 0 ? totalPrice / nights : totalPrice;
+};
+
+const getTotalAmount = () => {
+	if (!bookingDetails.value) return 0;
+	const basePrice = bookingDetails.value.price || bookingDetails.value.sellingPrice || 0;
+	const addons = bookingDetails.value.addonsTotalAmount || 0;
+	return basePrice + addons;
 };
 
 // =========================== NAVIGATION FUNCTIONS ===========================
-const goToBookings = () => {
-	router.push('/bookings');
-};
-
 const goBackToSearch = () => {
 	router.push('/stays');
 };
+
+
 
 const printConfirmation = () => {
 	window.print();
 };
 
-// =========================== MOCK DATA FOR TESTING ===========================
-const getMockBookingData = () => ({
-	bookingId: 'BK123456789',
-	clientReference: 'CONF-2024-001',
-	supplierBookingId: 'SUP789456',
-	hotelConfirmationCode: 'HTL-CONF-2024',
-	status: 'CONFIRMED',
-	checkin: '2024-12-15',
-	checkout: '2024-12-18',
-	hotel: {
-		name: 'Grand Plaza Hotel',
-		address: '123 Main Street',
-		city: 'New York',
-		country: 'United States',
-		starRating: 4,
-		imageUrl: '/images/hotels.png',
-	},
-	bookedRooms: [
-		{
-			roomName: 'Deluxe King Room',
-			name: 'Deluxe King Room',
-			quantity: 1,
-			occupancy: {
-				adults: 2,
-				children: 0,
-			},
-		},
-	],
-	holder: {
-		firstName: 'John',
-		lastName: 'Doe',
-		email: 'john.doe@example.com',
-		phone: '+1234567890',
-	},
-	price: 299.99,
-	sellingPrice: 299.99,
-	currency: 'USD',
-	addonsTotalAmount: 0,
-	cancellationPolicies: [
-		{
-			cancelTime: '2024-12-14',
-			penalty: {
-				amount: 50,
-				currency: 'USD',
-			},
-		},
-	],
-	lastFreeCancellationDate: '2024-12-13',
-	remarks: 'Special request: Ocean view room',
-	createdAt: '2024-12-10T10:30:00Z',
-});
+const retryFetch = async () => {
+	if (route.query.bookingId) {
+		error.value = '';
+		isLoading.value = true;
+		await loadBookingDetails();
+	}
+};
+
+
 
 // =========================== INITIALIZATION ===========================
-const loadBookingDetails = () => {
+const loadBookingDetails = async () => {
 	try {
-		// FOR TESTING: Use mock data if in development and no real booking data
-		if (process.env.NODE_ENV === 'development' && route.query.mock === 'true') {
-			bookingDetails.value = getMockBookingData();
-			isLoading.value = false;
-			console.log('✅ Using mock booking data for testing');
-			return;
+		// Fetch booking details from API if bookingId is provided
+		if (route.query.bookingId) {
+			console.log('✅ Found bookingId in URL query:', route.query.bookingId);
+			console.log('🔄 Fetching booking details from API...');
+			
+			const apiBookingData = await retrieveBooking({ 
+				bookingId: route.query.bookingId as string 
+			});
+			
+			if (apiBookingData?.data) {
+				// Transform API response to match existing interface
+				bookingDetails.value = {
+					...apiBookingData.data,
+					hotel: apiBookingData.data.hotel || {
+						name: apiBookingData.data.hotelName || 'Hotel',
+						hotelId: apiBookingData.data.hotelId
+					},
+					// Ensure hotel name is not empty
+					hotelName: apiBookingData.data.hotel?.name || apiBookingData.data.hotelName || 'Hotel',
+					// Convert string price to number if needed
+					price: typeof apiBookingData.data.price === 'string' ? 
+						parseFloat(apiBookingData.data.price) : apiBookingData.data.price,
+					sellingPrice: typeof apiBookingData.data.sellingPrice === 'string' ? 
+						parseFloat(apiBookingData.data.sellingPrice) : apiBookingData.data.sellingPrice,
+					bookedRooms: [{
+						roomName: 'Room', // API doesn't provide specific room details
+						quantity: 1,
+						occupancy: {
+							adults: apiBookingData.data.adults || 1,
+							children: apiBookingData.data.childrenCount || 0
+						}
+					}]
+				};
+				isLoading.value = false;
+				console.log('✅ Successfully fetched booking details from API:', bookingDetails.value);
+				return;
+			}
 		}
 
-		// Try to get booking details from Pinia store first
-		const completedBooking = bookingStore.getCompletedBookingData();
-		if (completedBooking) {
-			bookingDetails.value = completedBooking;
-			isLoading.value = false;
-			console.log('✅ Loaded booking details from Pinia store:', completedBooking);
-			return;
-		}
-
-		// Try to get booking details from route query as fallback
-		if (route.query.bookingData) {
-			const bookingData = JSON.parse(decodeURIComponent(route.query.bookingData as string));
-			bookingDetails.value = bookingData;
-			isLoading.value = false;
-			return;
-		}
-
-		// Try to get from sessionStorage as last resort (for backward compatibility)
-		const storedBookingData = sessionStorage.getItem('completedBooking');
-		if (storedBookingData) {
-			bookingDetails.value = JSON.parse(storedBookingData);
-			sessionStorage.removeItem('completedBooking'); // Clean up after use
-			isLoading.value = false;
-			return;
-		}
-
-		// If no booking data found, show error
-		throw new Error('No booking details found. Please try booking again.');
+		// If no bookingId provided, show error
+		throw new Error('Booking ID is required. Please check your URL or try again.');
 	} catch (err: any) {
 		console.error('Error loading booking details:', err);
 		error.value = err.message || 'Unable to load booking details';
@@ -330,9 +341,45 @@ const loadBookingDetails = () => {
 	}
 };
 
+// =========================== BROWSER BACK PREVENTION ===========================
+const preventBack = () => {
+	// Only run on client-side
+	if (process.client && typeof window !== 'undefined') {
+		// Add a state to browser history to prevent back navigation
+		window.history.pushState(null, '', window.location.href);
+	}
+};
+
+const handlePopState = (event: PopStateEvent) => {
+	// Only run on client-side
+	if (process.client && typeof window !== 'undefined') {
+		// Prevent going back by pushing the current state again
+		window.history.pushState(null, '', window.location.href);
+		event.preventDefault();
+	}
+};
+
 // =========================== LIFECYCLE HOOKS ===========================
-onMounted(() => {
-	loadBookingDetails();
+onMounted(async () => {
+	// Wait for component to be fully mounted and hydrated
+	await nextTick();
+	
+	// Only set up back prevention on client-side
+	if (process.client && typeof window !== 'undefined') {
+		// Prevent browser back navigation
+		preventBack();
+		window.addEventListener('popstate', handlePopState);
+	}
+	
+	// Load booking details from API
+	await loadBookingDetails();
+});
+
+onBeforeUnmount(() => {
+	// Clean up event listener when component is destroyed (client-side only)
+	if (process.client && typeof window !== 'undefined') {
+		window.removeEventListener('popstate', handlePopState);
+	}
 });
 
 // =========================== SEO META ===========================
@@ -345,12 +392,18 @@ useSeoMeta({
 <style scoped lang="scss">
 // =========================== BASE LAYOUT ===========================
 .confirmation-page {
-	min-height: 100vh;
+	min-height: 100dvh;
 	background-color: var(--neutral-50);
 	padding: 40px 20px;
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	justify-content: center;
+	padding-top: 60px;
+	
+	// Fallback for browsers that don't support dvh
+	@supports not (height: 100dvh) {
+		min-height: 100vh;
+	}
 }
 
 .confirmation-container {
@@ -360,6 +413,7 @@ useSeoMeta({
 	flex-direction: column;
 	align-items: center;
 	gap: 32px;
+	width: 100%;
 }
 
 // =========================== HEADER SECTION ===========================
@@ -427,6 +481,27 @@ useSeoMeta({
 	background: var(--neutral-100);
 	border-radius: 28px;
 	border: 1px solid var(--neutral-200);
+}
+
+// =========================== PRINT SECTION ===========================
+.print-section {
+	display: flex;
+	justify-content: center;
+	margin-top: 24px;
+
+	.print-btn {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 12px 24px;
+		font-size: 14px;
+		font-weight: 500;
+
+		.print-icon {
+			width: 18px;
+			height: 18px;
+		}
+	}
 }
 
 // =========================== MAIN CONFIRMATION CARD ===========================
@@ -623,43 +698,101 @@ useSeoMeta({
 		}
 	}
 
-	.room-details {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
+			.room-details {
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
 
-		.room-name {
-			font-size: 15px;
-			font-family: 'Onest';
-			font-weight: 500;
-			color: var(--neutral-900);
-		}
+			.room-name {
+				font-size: 15px;
+				font-family: 'Onest';
+				font-weight: 500;
+				color: var(--neutral-900);
+				margin-bottom: 8px;
+			}
 
-		.room-features {
-			.feature {
-				display: inline-flex;
+			.room-occupancy {
+				display: flex;
 				align-items: center;
 				gap: 6px;
-				padding: 6px 12px;
-				border-radius: 16px;
 				font-size: 14px;
+				color: var(--neutral-600);
+				margin-bottom: 8px;
+
+				.users-icon {
+					width: 14px;
+					height: 14px;
+				}
+			}
+
+			.room-rate {
+				font-size: 14px;
+				color: var(--neutral-600);
+				margin-bottom: 12px;
+			}
+
+			.room-features {
+				.feature {
+					display: inline-flex;
+					align-items: center;
+					gap: 6px;
+					padding: 6px 12px;
+					border-radius: 16px;
+					font-size: 14px;
+					font-weight: 500;
+
+					&.breakfast {
+						background: #dcfce7;
+						color: #166534;
+					}
+
+					.feature-icon {
+						width: 16px;
+						height: 16px;
+					}
+				}
+					}
+	}
+}
+
+// =========================== PRICE BREAKDOWN SECTION ===========================
+.price-breakdown-section {
+	padding: 24px 32px;
+	border-top: 1px solid var(--neutral-200);
+
+	.price-breakdown {
+		.price-row {
+			display: flex;
+			justify-content: space-between;
+			margin-bottom: 12px;
+			font-size: 14px;
+
+			// Total row with emphasis styling
+			&.total {
+				border-top: 1px solid var(--neutral-200);
+				padding-top: 12px;
+				margin-top: 12px;
+				font-weight: 600;
+				font-size: 16px;
+				color: var(--neutral-900);
+			}
+
+			span:first-child {
+				color: var(--neutral-600);
+			}
+
+			span:last-child {
+				color: var(--neutral-900);
 				font-weight: 500;
-
-				&.breakfast {
-					background: #dcfce7;
-					color: #166534;
-				}
-
-				.feature-icon {
-					width: 16px;
-					height: 16px;
-				}
 			}
 		}
 	}
 }
 
 // =========================== STATE COMPONENTS ===========================
+/**
+ * Loading and error states with centered content
+ */
 .loading-state,
 .error-state {
 	display: flex;
@@ -670,6 +803,7 @@ useSeoMeta({
 	text-align: center;
 	gap: 16px;
 	padding: 40px;
+	color: var(--neutral-900);
 
 	.error-icon {
 		width: 64px;
@@ -678,28 +812,35 @@ useSeoMeta({
 	}
 
 	h3 {
-		font-size: 24px;
+		font-size: 20px;
 		font-weight: 600;
-		color: #1a1a1a;
 	}
 
 	p {
-		color: #6b7280;
+		color: var(--neutral-600);
 		font-size: 16px;
 	}
 }
 
+/**
+ * Error state action buttons
+ */
 .error-actions {
 	display: flex;
 	gap: 12px;
+	align-items: center;
+	flex-wrap: wrap;
 	justify-content: center;
 }
 
+/**
+ * Animated loading spinner
+ */
 .spinner {
 	width: 40px;
 	height: 40px;
-	border: 4px solid #e5e7eb;
-	border-top: 4px solid #6366f1;
+	border: 4px solid var(--neutral-200);
+	border-top: 4px solid var(--primary-500);
 	border-radius: 50%;
 	animation: spin 1s linear infinite;
 }
@@ -717,14 +858,40 @@ useSeoMeta({
 @media (max-width: $br-mobile) {
 	.confirmation-page {
 		padding: 16px 12px;
+		align-items: flex-start;
+		min-height: 100dvh;
+		padding-top: 40px;
+		
+		// Fallback for browsers that don't support dvh
+		@supports not (height: 100dvh) {
+			min-height: 100vh;
+		}
 	}
 
 	.confirmation-container {
-		gap: 24px;
+		gap: 20px;
+		width: 100%;
+		max-width: 100%;
 	}
 
 	.confirmation-header {
+		gap: 12px;
+		
+		.success-badge {
+			.badge-icon {
+				width: 60px;
+				height: 60px;
+			}
+			
+			.success-icon {
+				width: 20px;
+				height: 20px;
+			}
+		}
+
 		.confirmation-header-content {
+			gap: 12px;
+			
 			h1 {
 				font-size: 24px;
 			}
@@ -732,13 +899,29 @@ useSeoMeta({
 			p {
 				font-size: 14px;
 				width: 100%;
+				text-align: center;
+				line-height: 1.5;
 			}
+		}
+	}
+	
+	.print-section {
+		margin-top: 16px;
+		width: 100%;
+		
+		.print-btn {
+			width: 100%;
+			justify-content: center;
+			padding: 14px 20px;
+			font-size: 16px;
 		}
 	}
 
 	.confirmation-card-wrapper {
 		max-width: 100%;
+		width: 100%;
 		padding: 4px;
+		margin: 0;
 	}
 
 	.hotel-main-info {
@@ -801,11 +984,21 @@ useSeoMeta({
 	.room-section {
 		padding: 16px;
 	}
+
+	.price-breakdown-section {
+		padding: 16px;
+	}
 }
 
 @media (min-width: $br-mobile) and (max-width: $br-tablet-sm) {
 	.confirmation-page {
 		padding: 20px 16px;
+		align-items: flex-start;
+	}
+	
+	.confirmation-container {
+		width: 100%;
+		max-width: 100%;
 	}
 
 	.confirmation-header {
@@ -813,6 +1006,15 @@ useSeoMeta({
 			p {
 				width: 90%;
 			}
+		}
+	}
+	
+	.print-section {
+		width: 100%;
+		
+		.print-btn {
+			width: 100%;
+			justify-content: center;
 		}
 	}
 
@@ -848,6 +1050,10 @@ useSeoMeta({
 	.room-section {
 		padding: 20px;
 	}
+
+	.price-breakdown-section {
+		padding: 20px;
+	}
 }
 
 @media (min-width: $br-tablet-sm) and (max-width: $br-tablet) {
@@ -881,7 +1087,8 @@ useSeoMeta({
 
 	.booking-references,
 	.date-section,
-	.room-section {
+	.room-section,
+	.price-breakdown-section {
 		padding: 24px;
 	}
 
@@ -920,8 +1127,30 @@ useSeoMeta({
 		border: 1px solid #e5e7eb;
 	}
 
-	.booking-references .copy-btn {
+	.print-section {
 		display: none;
+	}
+}
+
+// Desktop devices (1024px and above)
+@media (min-width: $br-desktop) {
+	.confirmation-page {
+		padding: 40px 32px;
+		align-items: center;
+	}
+	
+	.confirmation-container {
+		max-width: 900px;
+		gap: 32px;
+	}
+	
+	.print-section {
+		margin-top: 24px;
+		
+		.print-btn {
+			width: auto;
+			min-width: 220px;
+		}
 	}
 }
 </style>

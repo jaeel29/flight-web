@@ -52,23 +52,139 @@ export const useBooking = () => {
 
   // =========================== MAIN BOOKING FUNCTIONS ===========================
   /**
-   * Confirm booking with LiteAPI using the official BookRequest format
+   * Confirm booking directly with liteAPI using ACC_CREDIT_CARD (no Stripe processing)
    */
-  const confirmBooking = async (bookingRequest: BookRequest) => {
+  const confirmBookingDirect = async (
+    prebookId: string,
+    holder: {
+      firstName: string
+      lastName: string
+      email: string
+      phone?: string
+    }
+  ) => {
     isLoading.value = true
     error.value = null
 
     try {
-      console.log('🔄 Confirming booking with LiteAPI request:', bookingRequest)
+      const bookingRequest = {
+        prebookId,
+        holder,
+        paymentMethod: 'ACC_CREDIT_CARD'
+      }
 
-      // Call the booking API endpoint using useFetch
+      console.log('🔄 Confirming booking directly with liteAPI (ACC_CREDIT_CARD):', bookingRequest)
+
+      // Call the booking API endpoint with direct payment method
       const { data: bookingResponse, error: bookingApiError } = await useFetch<BookResponse>(
-        '/api/liteapi/booking/book',
+        `/api/liteapi/booking/book`,
         {
           method: 'POST',
           body: bookingRequest,
           server: false, // Client-side only for user actions
-          key: `booking-${bookingRequest.prebookId}-${Date.now()}`, // Unique key to prevent caching
+          key: `booking-direct-${prebookId}-${Date.now()}`, // Unique key to prevent caching
+        }
+      )
+
+      if (bookingApiError.value) {
+        // Safely extract error message from Nuxt error object
+        let errorMessage = 'Failed to confirm booking';
+
+        if (typeof bookingApiError.value === 'string') {
+          errorMessage = bookingApiError.value;
+        } else if (bookingApiError.value.data?.message && typeof bookingApiError.value.data.message === 'string') {
+          errorMessage = bookingApiError.value.data.message;
+        } else if (bookingApiError.value.data?.statusMessage && typeof bookingApiError.value.data.statusMessage === 'string') {
+          errorMessage = bookingApiError.value.data.statusMessage;
+        } else if (bookingApiError.value.statusMessage && typeof bookingApiError.value.statusMessage === 'string') {
+          errorMessage = bookingApiError.value.statusMessage;
+        } else if (bookingApiError.value.message && typeof bookingApiError.value.message === 'string') {
+          errorMessage = bookingApiError.value.message;
+        }
+
+        throw new Error(errorMessage)
+      }
+
+      if (!bookingResponse.value) {
+        throw new Error('No response from booking API')
+      }
+
+      // Update state with booking response
+      data.value = bookingResponse.value
+      bookingId.value = bookingResponse.value.data.bookingId || ''
+      confirmationNumber.value = bookingResponse.value.data.hotelConfirmationCode || bookingResponse.value.data.clientReference || ''
+
+      console.log('✅ Booking confirmed successfully with direct payment:', {
+        bookingId: bookingId.value,
+        confirmationNumber: confirmationNumber.value
+      })
+
+      return bookingResponse.value
+
+    } catch (err: any) {
+      // Safely extract error message from different error formats
+      let errorMessage = 'An error occurred during direct booking confirmation';
+
+      if (typeof err === 'string') {
+        errorMessage = err;
+      } else if (err?.message && typeof err.message === 'string') {
+        errorMessage = err.message;
+      } else if (err?.data?.message && typeof err.data.message === 'string') {
+        errorMessage = err.data.message;
+      } else if (err?.statusMessage && typeof err.statusMessage === 'string') {
+        errorMessage = err.statusMessage;
+      } else if (err?.data?.statusMessage && typeof err.data.statusMessage === 'string') {
+        errorMessage = err.data.statusMessage;
+      }
+
+      error.value = errorMessage
+      console.error('❌ Direct booking confirmation failed:', err)
+
+      throw new Error(errorMessage)
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  /**
+   * Confirm booking with LiteAPI using the official BookRequest format (with Stripe)
+   */
+  const confirmBooking = async (
+    prebookId: string,
+    holder: {
+      firstName: string
+      lastName: string
+      email: string
+      phone?: string
+    },
+    transactionId: string,
+    paymentMethod: string = 'TRANSACTION'
+  ) => {
+    isLoading.value = true
+    error.value = null
+
+    try {
+      const bookingRequest = {
+        prebookId,
+        holder,
+        transactionId,
+        paymentMethod
+      }
+
+      console.log('🔄 Confirming booking with LiteAPI request:', bookingRequest)
+
+      // Call the booking API endpoint using useFetch with prebookId in URL
+      const { data: bookingResponse, error: bookingApiError } = await useFetch<BookResponse>(
+        `/api/liteapi/booking/${prebookId}/book`,
+        {
+          method: 'POST',
+          body: {
+            holder,
+            transactionId,
+            paymentMethod
+          },
+          server: false, // Client-side only for user actions
+          key: `booking-${prebookId}-${Date.now()}`, // Unique key to prevent caching
         }
       )
 
@@ -132,49 +248,66 @@ export const useBooking = () => {
     }
   }
 
+
   /**
-   * Create a proper LiteAPI BookRequest from simplified parameters
+   * Complete booking process with direct liteAPI payment (no Stripe)
    */
-  const createBookRequest = (
+  const completeBookingDirect = async (
     prebookId: string,
-    holder: {
+    guestInfo: {
       firstName: string
       lastName: string
       email: string
       phone: string
-    },
-    paymentInfo: {
-      cardNumber: string
-      cardholderName: string
-      cvv: string
-      expiryMonth: string
-      expiryYear: string
-    },
-    paymentMethod: string = 'CREDIT_CARD'
-  ): BookRequest => {
-    // Extract first and last name from cardholder name
-    const nameParts = paymentInfo.cardholderName.trim().split(' ')
-    const firstName = nameParts[0] || ''
-    const lastName = nameParts.slice(1).join(' ') || nameParts[0] || ''
+      specialRequests?: string
+    }
+  ) => {
+    isLoading.value = true
+    error.value = null
 
-    return {
-      prebookId,
-      holder,
-      guestPayment: {
-        phone: holder.phone,
-        method: paymentMethod,
-        payee_last_name: lastName,
-        payee_first_name: firstName,
-        last_4_digits: paymentInfo.cardNumber.replace(/\s/g, '').slice(-4)
-      },
-      payment: {
-        method: paymentMethod
+    try {
+      if (!prebookId) {
+        throw new Error('No prebook ID available. Please try again.')
       }
+
+      // Confirm booking directly with liteAPI using ACC_CREDIT_CARD
+      const result = await confirmBookingDirect(
+        prebookId,
+        {
+          firstName: guestInfo.firstName,
+          lastName: guestInfo.lastName,
+          email: guestInfo.email,
+          phone: guestInfo.phone
+        }
+      )
+
+      return result
+
+    } catch (err: any) {
+      // Safely extract error message from different error formats
+      let errorMessage = 'An error occurred during direct booking process';
+
+      if (typeof err === 'string') {
+        errorMessage = err;
+      } else if (err?.message && typeof err.message === 'string') {
+        errorMessage = err.message;
+      } else if (err?.data?.message && typeof err.data.message === 'string') {
+        errorMessage = err.data.message;
+      } else if (err?.statusMessage && typeof err.statusMessage === 'string') {
+        errorMessage = err.statusMessage;
+      } else if (err?.data?.statusMessage && typeof err.data.statusMessage === 'string') {
+        errorMessage = err.data.statusMessage;
+      }
+
+      error.value = errorMessage
+      throw new Error(errorMessage)
+    } finally {
+      isLoading.value = false
     }
   }
 
   /**
-   * Complete booking process including payment and confirmation
+   * Complete booking process including payment and confirmation (with Stripe)
    */
   const completeBooking = async (
     prebookId: string,
@@ -185,7 +318,7 @@ export const useBooking = () => {
       phone: string
       specialRequests?: string
     },
-    amount: number,
+    _amount: number, // Amount is handled by Stripe, kept for backward compatibility
     metadata: Record<string, string> = {}
   ) => {
     isLoading.value = true
@@ -204,8 +337,8 @@ export const useBooking = () => {
         throw new Error(paymentResult.error || 'Payment validation failed')
       }
 
-      // Step 2: Create LiteAPI BookRequest
-      const bookingRequest = createBookRequest(
+      // Step 2: Confirm booking with LiteAPI using new API
+      const result = await confirmBooking(
         prebookId,
         {
           firstName: guestInfo.firstName,
@@ -213,18 +346,9 @@ export const useBooking = () => {
           email: guestInfo.email,
           phone: guestInfo.phone
         },
-        {
-          cardNumber: 'xxxx-xxxx-xxxx-****', // Masked since payment is already processed
-          cardholderName: `${guestInfo.firstName} ${guestInfo.lastName}`,
-          cvv: '***',
-          expiryMonth: '**',
-          expiryYear: '****'
-        },
-        'CREDIT_CARD'
+        transactionId,
+        'TRANSACTION'
       )
-
-      // Step 3: Confirm booking with LiteAPI
-      const result = await confirmBooking(bookingRequest)
 
       return result
 
@@ -290,8 +414,9 @@ export const useBooking = () => {
 
     // Methods
     confirmBooking,
-    createBookRequest,
+    confirmBookingDirect,
     completeBooking,
+    completeBookingDirect,
     getBookingDetails,
     resetState
   }

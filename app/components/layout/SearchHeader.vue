@@ -10,16 +10,16 @@
 			<!-- Burger Menu Button -->
 			<div class="burger-menu-container">
 				<button @click="toggleMobileMenu" class="burger-menu-button" :class="{ 'menu-open': mobileMenuOpen }">
-					<Icon v-if="!mobileMenuOpen" name="lucide:menu" size="20" />
-					<Icon v-else name="lucide:x" size="20" />
+					<Icon v-if="!mobileMenuOpen" name="lucide:menu" size="20" mode="svg" />
+					<Icon v-else name="lucide:x" size="20" mode="svg" />
 				</button>
 				
 				<!-- Mobile Menu -->
 				<div v-if="mobileMenuOpen" class="mobile-menu" @click.stop>
 					<!-- Theme Toggle -->
 					<div class="dropdown-item" @click="toggleTheme">
-						<Icon v-if="theme === 'dark'" name="lucide:sun" size="20" />
-						<Icon v-else name="lucide:moon" size="20" />
+						<Icon v-if="theme === 'dark'" name="lucide:sun" size="20" mode="svg" />
+						<Icon v-else name="lucide:moon" size="20" mode="svg" />
 						<span>{{ theme === 'dark' ? 'Light Mode' : 'Dark Mode' }}</span>
 					</div>
 
@@ -28,24 +28,24 @@
 						<div class="dropdown-divider"></div>
 						
 						<NuxtLink to="/me/profile" class="dropdown-item" @click="closeMobileMenu">
-							<Icon name="lucide:user-round" size="20" />
+							<Icon name="lucide:user-round" size="20" mode="svg" />
 							<span>Profile</span>
 						</NuxtLink>
 						
 						<NuxtLink to="/me/bookings" class="dropdown-item" @click="closeMobileMenu">
-							<Icon name="lucide:calendar-check-2" size="20" />
+							<Icon name="lucide:calendar-check-2" size="20" mode="svg" />
 							<span>My Bookings</span>
 						</NuxtLink>
 						
 						<NuxtLink to="/me/wishlist" class="dropdown-item" @click="closeMobileMenu">
-							<Icon name="lucide:file-heart" size="20" />
+							<Icon name="lucide:file-heart" size="20" mode="svg" />
 							<span>Wishlist</span>
 						</NuxtLink>
 						
 						<div class="dropdown-divider"></div>
 						
 						<button class="dropdown-item logout-item" @click="handleSignOut">
-							<Icon name="lucide:log-out" size="18" />
+							<Icon name="lucide:log-out" size="18" mode="svg" />
 							<span>Sign Out</span>
 						</button>
 					</template>
@@ -54,7 +54,7 @@
 						<div class="dropdown-divider"></div>
 						
 						<div class="dropdown-item" @click="navigateTo('/login')">
-							<Icon name="lucide:user" size="20" />
+							<Icon name="lucide:user" size="20" mode="svg" />
 							<span>Sign In</span>
 						</div>
 					</template>
@@ -79,7 +79,7 @@
 		</div>
 
 		<!-- Backdrop -->
-		<div v-if="isExpanded" class="search-backdrop" @click="collapseSearch"></div>
+		<div v-show="isExpanded" class="search-backdrop" @click="collapseSearch"></div>
 	</header>
 </template>
 
@@ -166,6 +166,12 @@ const collapseSearch = () => {
 // Logo link - restore pointer events
 .logo-link {
 	pointer-events: auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	
+	
+
 }
 
 // Search container
@@ -509,6 +515,7 @@ const collapseSearch = () => {
 	// backdrop-filter: blur(2px);
 	animation: backdropFadeIn 0.3s ease-out;
 	cursor: pointer;
+
 }
 
 @keyframes backdropFadeIn {
@@ -572,7 +579,7 @@ const collapseSearch = () => {
 	min-width: 240px;
 	max-height: 80vh;
 	overflow: hidden;
-	padding: 8px;
+	// padding: 8px;
 	transform: translateY(-8px);
 	opacity: 0;
 	animation: slideIn 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
@@ -599,7 +606,7 @@ const collapseSearch = () => {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	padding: 12px 16px;
+	padding:16px;
 	border-radius: 12px;
 	text-decoration: none;
 	color: var(--neutral-700);
@@ -650,6 +657,6 @@ const collapseSearch = () => {
 .dropdown-divider {
 	height: 1px;
 	background: var(--neutral-200);
-	margin: 8px 0;
+	// margin: 8px 0;
 }
 </style>
