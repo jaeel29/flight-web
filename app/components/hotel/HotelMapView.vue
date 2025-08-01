@@ -26,7 +26,7 @@
             <img 
               :src="selectedHotelForCard.main_photo || '/images/hotels.png'" 
               :alt="selectedHotelForCard.name"
-              @error="(event) => { event.target.src = '/images/hotels.png' }"
+              @error="(event: any) => { event.target.src = '/images/hotels.png' }"
             />
           </div>
         </div>
