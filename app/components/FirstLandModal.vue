@@ -24,7 +24,7 @@
               loading="eager"
             />
           </div>
-          
+
           <!-- 3D Pin icon -->
           <!-- <div class="pin-container" :class="{ animated: hasStarted }">
             <div class="pin-icon">
@@ -41,7 +41,7 @@
           Real-time availability and instant booking<br />
           on verified stays.
         </p>
-        
+
 		<div class="button-container">
 			<Button variant="primary" size="large" style="width: 50%;" @click="startNow">
 				Start now
@@ -117,20 +117,20 @@ const startNow = () => {
 .first-land-modal {
 	// Override base modal padding
 	padding: 0;
-	
+
 	// Set specific dimensions for first land modal
 	width: 100%;
 	max-width: 660px;
   	height: fit-content;
-	
+
 	// Layout styles
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
-	
+
 	// Override border radius
 	border-radius: 32px !important;
-	
+
 }
 
 .modal-content-wrapper {
@@ -147,12 +147,12 @@ const startNow = () => {
 	top: 20px;
 	right: 20px;
 	z-index: 100;
-	
+
 	@media (max-width: $br-mobile) {
 		top: 16px;
 		right: 16px;
 	}
-	
+
 	background: var(--neutral-200);
 	border: none;
 	border-radius: 50%;
@@ -174,7 +174,7 @@ const startNow = () => {
 		stroke: var(--neutral-400);
 		stroke-width: 2.5px;
 	}
-	
+
 }
 
 .images-container {
@@ -185,11 +185,11 @@ const startNow = () => {
 	align-items: center;
 	justify-content: center;
 	flex-shrink: 0;
-	
+
 	@media (max-width: $br-tablet) {
 		height: 350px;
 	}
-	
+
 	@media (max-width: $br-mobile) {
 		height: 300px;
 	}
@@ -212,14 +212,14 @@ const startNow = () => {
 	transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 	transform: translate(0, 0) rotate(0deg) scale(0.7);
 	opacity: 0;
-	
+
 	@media (max-width: $br-tablet) {
 		width: 140px;
 		height: 105px;
 		border-radius: 16px;
 		// border: 2px solid var(--white);
 	}
-	
+
 	@media (max-width: $br-mobile) {
 		width: 120px;
 		height: 90px;
@@ -242,15 +242,15 @@ const startNow = () => {
 		&.image-1 {
 			animation: moveToPosition1 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 		}
-		
+
 		&.image-2 {
 			animation: moveToPosition2 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 		}
-		
+
 		&.image-3 {
 			animation: moveToPosition3 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 		}
-		
+
 		&.image-4 {
 			animation: moveToPosition4 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 		}
@@ -267,11 +267,11 @@ const startNow = () => {
 	flex-direction: column;
 	background: var(--white);
 	border-top: 1px solid var(--neutral-200);
-	
+
 	@media (max-width: $br-tablet) {
 		padding: 32px 32px 40px;
 	}
-	
+
 	@media (max-width: $br-mobile) {
 		padding: 24px 24px 32px;
 	}
@@ -283,11 +283,11 @@ const startNow = () => {
 		margin-bottom: 16px;
 		line-height: 1.2;
 		font-family: 'Onest', sans-serif;
-		
+
 		@media (max-width: $br-tablet) {
 			font-size: 32px;
 		}
-		
+
 		@media (max-width: $br-mobile) {
 			font-size: 28px;
 		}
@@ -301,12 +301,12 @@ const startNow = () => {
 		max-width: 35ch;
 		margin-left: auto;
 		margin-right: auto;
-		
+
 		@media (max-width: $br-tablet) {
 			font-size: 16px;
 			margin-bottom: 32px;
 		}
-		
+
 		@media (max-width: $br-mobile) {
 			font-size: 15px;
 			margin-bottom: 28px;
@@ -322,7 +322,7 @@ const startNow = () => {
 		margin-top: 24px;
 	}
 
-	
+
 }
 
 // Animations
@@ -338,11 +338,11 @@ const startNow = () => {
 	100% {
 		opacity: 1;
 		transform: translate(-160px, 0) rotate(13deg) scale(1);
-		
+
 		@media (max-width: $br-tablet) {
 			transform: translate(-150px, 0) rotate(13deg) scale(1);
 		}
-		
+
 		@media (max-width: $br-mobile) {
 			transform: translate(-120px, 0) rotate(13deg) scale(1);
 		}
@@ -361,11 +361,11 @@ const startNow = () => {
 	100% {
 		opacity: 1;
 		transform: translate(-40px, 0) rotate(-8deg) scale(1);
-		
+
 		@media (max-width: $br-tablet) {
 			transform: translate(-50px, 0) rotate(-8deg) scale(1);
 		}
-		
+
 		@media (max-width: $br-mobile) {
 			transform: translate(-40px, 0) rotate(-8deg) scale(1);
 		}
@@ -385,11 +385,11 @@ const startNow = () => {
 		opacity: 1;
 		transform: translate(60px, 0) rotate(15deg) scale(1.1);
 		z-index: 100;
-		
+
 		@media (max-width: $br-tablet) {
 			transform: translate(65px, 0) rotate(15deg) scale(1);
 		}
-		
+
 		@media (max-width: $br-mobile) {
 			transform: translate(50px, 0) rotate(15deg) scale(1);
 		}
@@ -408,11 +408,11 @@ const startNow = () => {
 	100% {
 		opacity: 1;
 		transform: translate(180px, 0) rotate(-10deg) scale(1);
-		
+
 		@media (max-width: $br-tablet) {
 			transform: translate(170px, 0) rotate(-10deg) scale(1);
 		}
-		
+
 		@media (max-width: $br-mobile) {
 			transform: translate(130px, 0) rotate(-10deg) scale(1);
 		}

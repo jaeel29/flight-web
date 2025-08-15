@@ -609,11 +609,11 @@ defineExpose({
 .room-rates {
 	padding: 24px 0;
 	/* background-color: var(--bg-surface-secondary); */
-	
+
 	@media (min-width: $br-tablet-sm) {
 		padding: 32px 0;
 	}
-	
+
 	@media (min-width: $br-desktop) {
 		padding: 48px 0;
 	}
@@ -624,12 +624,12 @@ defineExpose({
 		color: var(--headline-color);
 		margin-bottom: 16px;
 		font-weight: 600;
-		
+
 		@media (min-width: $br-tablet-sm) {
 			font-size: 22px;
 			margin-bottom: 20px;
 		}
-		
+
 		@media (min-width: $br-desktop) {
 			font-size: 24px;
 			margin-bottom: 24px;
@@ -640,11 +640,11 @@ defineExpose({
 		max-width: 1000px;
 		margin: 0 auto;
 		padding: 0 16px;
-		
+
 		@media (min-width: $br-tablet-sm) {
 			padding: 0 24px;
 		}
-		
+
 		@media (min-width: $br-desktop) {
 			padding: 0;
 		}
@@ -680,7 +680,9 @@ defineExpose({
 		display: flex;
 		flex-direction: column;
 		gap: 24px;
-		
+		/* border: 1px solid red; */
+		overflow: hidden;
+
 		@media (min-width: $br-desktop) {
 			flex-direction: row;
 		}
@@ -691,16 +693,21 @@ defineExpose({
 			margin-bottom: 0;
 			max-width: 100%;
 			flex-direction: row;
-			
+
 			@media (min-width: $br-tablet-sm) {
 				gap: 20px;
 			}
-			
+
 			@media (min-width: $br-desktop) {
 				gap: 16px;
 				max-width: 240px;
 				flex-direction: column;
 				margin-bottom: 0;
+			}
+
+
+			@media (max-width: $br-mobile) {
+				flex-direction: column;
 			}
 
 			.room-type-image {
@@ -709,15 +716,20 @@ defineExpose({
 				height: 100px;
 				border-radius: 12px;
 				overflow: hidden;
-				
+
 				@media (min-width: $br-tablet-sm) {
 					width: 110px;
 					height: 110px;
 				}
-				
+
 				@media (min-width: $br-desktop) {
 					width: 120px;
 					height: 120px;
+				}
+
+				@media (max-width: $br-mobile) {
+					width: 100%;
+					height: 100%;
 				}
 
 				img {
@@ -736,11 +748,11 @@ defineExpose({
 					color: var(--headline-color);
 					margin-bottom: 12px;
 					line-height: 1.3;
-					
+
 					@media (min-width: $br-tablet-sm) {
 						font-size: 17px;
 					}
-					
+
 					@media (min-width: $br-desktop) {
 						font-size: 18px;
 						margin-bottom: 16px;
@@ -751,11 +763,11 @@ defineExpose({
 					display: flex;
 					flex-direction: column;
 					gap: 8px;
-					
+
 					@media (min-width: $br-tablet-sm) {
 						gap: 10px;
 					}
-					
+
 					@media (min-width: $br-desktop) {
 						flex-wrap: wrap;
 						flex-direction: row;
@@ -768,12 +780,12 @@ defineExpose({
 						gap: 6px;
 						color: var(--neutral-900);
 						font-size: 13px;
-						
+
 						@media (min-width: $br-tablet-sm) {
 							font-size: 13px;
 							gap: 8px;
 						}
-						
+
 						@media (min-width: $br-desktop) {
 							font-size: 14px;
 						}
@@ -809,12 +821,12 @@ defineExpose({
 			padding: 12px;
 			background: var(--neutral-100);
 			border-radius: 16px;
-			
+
 			@media (min-width: $br-tablet-sm) {
 				padding: 14px;
 				border-radius: 18px;
 			}
-			
+
 			@media (min-width: $br-desktop) {
 				padding: 16px;
 				border-radius: 20px;
@@ -842,11 +854,11 @@ defineExpose({
 					flex-direction: column;
 					gap: 16px;
 					padding: 16px;
-					
+
 					@media (min-width: $br-tablet-sm) {
 						padding: 18px;
 					}
-					
+
 					@media (min-width: $br-desktop) {
 						flex-direction: row;
 						justify-content: space-between;
@@ -881,7 +893,7 @@ defineExpose({
 						flex-direction: column;
 						align-items: stretch;
 						gap: 12px;
-						
+
 						@media (min-width: $br-desktop) {
 							align-items: flex-end;
 							gap: 8px;
@@ -903,7 +915,7 @@ defineExpose({
 							flex-direction: column;
 							align-items: stretch;
 							gap: 16px;
-							
+
 							@media (min-width: $br-desktop) {
 								flex-direction: row;
 								align-items: center;
@@ -913,7 +925,7 @@ defineExpose({
 
 						.price-details {
 							text-align: left;
-							
+
 							@media (min-width: $br-desktop) {
 								text-align: right;
 							}
@@ -955,7 +967,7 @@ defineExpose({
 						.book-button {
 							width: 100%;
 							transition: background-color 0.3s ease;
-							
+
 							@media (min-width: $br-desktop) {
 								width: 120px;
 							}
@@ -1060,13 +1072,13 @@ defineExpose({
 		.room-rates {
 			padding: 16px 0;
 		}
-		
+
 		.room-type-card {
 			padding: 16px;
 			border-radius: 16px;
 		}
 	}
-	
+
 	// Tablet responsive design adjustments
 	@media (min-width: $br-tablet-sm) and (max-width: $br-tablet) {
 		.room-type-card {

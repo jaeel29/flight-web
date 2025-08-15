@@ -15,43 +15,19 @@
 					<img v-else src="/images/hotels.png" :alt="hotel.data?.name" />
 				</div>
 			</div>
-			<!-- Grid Images - Remaining hotel images (2nd, 3rd, 5th) + Map Preview -->
+			<!-- Grid Images - Remaining hotel images (2nd, 3rd, 4th, 5th) -->
 			<div class="image-grid">
-				<!-- Second hotel image -->
+				<!-- Hotel images 2-5 -->
 				<div
-					v-if="(hotel.data?.hotelImages || []).length > 1"
-					class="grid-image"
-					@click="openImageCarousel(1)"
-				>
-					<div class="image-container">
-						<img
-							:src="hotel.data.hotelImages[1]?.url"
-							:alt="`${hotel.data?.name || 'Hotel'} 2`"
-							@error="handleImageError"
-							loading="lazy"
-						/>
-					</div>
-				</div>
-				
-				<!-- Map Preview (replaces top-right image) -->
-				<div class="grid-image map-preview-container">
-					<HotelMapPreview 
-						:hotel="hotel" 
-						@open-fullscreen="openMapModal" 
-					/>
-				</div>
-				
-				<!-- Third and fourth hotel images -->
-				<div
-					v-for="(photo, index) in (hotel.data?.hotelImages || []).slice(2, 4)"
+					v-for="(photo, index) in (hotel.data?.hotelImages || []).slice(1, 5)"
 					:key="`grid-${photo.url}-${index}`"
 					class="grid-image"
-					@click="openImageCarousel(index + 2)"
+					@click="openImageCarousel(index + 1)"
 				>
 					<div class="image-container">
 						<img
 							:src="photo.url"
-							:alt="`${hotel.data?.name || 'Hotel'} ${index + 3}`"
+							:alt="`${hotel.data?.name || 'Hotel'} ${index + 2}`"
 							@error="handleImageError"
 							loading="lazy"
 						/>
@@ -101,18 +77,10 @@
 		</div>
 	</div>
 
-	<!-- Fullscreen Map Modal -->
-	<HotelFullscreenMap 
-		:is-open="isMapModalOpen" 
-		:hotel="hotel" 
-		@close="closeMapModal" 
-	/>
 </template>
 
 <script lang="ts" setup>
 import Button from '~/components/ui/button.vue';
-import HotelMapPreview from '~/components/hotel/detail/HotelMapPreview.vue';
-import HotelFullscreenMap from '~/components/hotel/detail/HotelFullscreenMap.vue';
 import type { HotelDetailResponse } from '~/types/liteAPI/hotel-data/hotels/hotel-details';
 
 // Props
@@ -125,9 +93,6 @@ interface Props {
 }
 
 const props = defineProps<Props>();
-
-// Modal state
-const isMapModalOpen = ref(false);
 
 // Emits
 const emit = defineEmits<{
@@ -154,15 +119,6 @@ const openReviewsModal = () => {
 
 const scrollToRooms = () => {
 	emit('scrollToRooms');
-};
-
-// Map modal handlers
-const openMapModal = () => {
-	isMapModalOpen.value = true;
-};
-
-const closeMapModal = () => {
-	isMapModalOpen.value = false;
 };
 </script>
 
@@ -267,32 +223,6 @@ const closeMapModal = () => {
 				&:nth-child(4) {
 					grid-row: 2;
 					grid-column: 3;
-				}
-			}
-			
-			// Map preview container styling
-			.map-preview-container {
-				cursor: pointer;
-				overflow: hidden;
-				border-radius: 8px;
-
-				:deep(.hotel-map-preview) {
-					transition: all 0.3s ease;
-
-					&:hover {
-						transform: scale(1.05);
-					}
-				}
-
-				&:nth-child(2) {
-					grid-row: 1;
-					grid-column: 3;
-				}
-				
-				// Override image container styles for map
-				.image-container {
-					display: none; // Hide if it exists
-
 				}
 			}
 		}
@@ -470,9 +400,14 @@ const closeMapModal = () => {
 
 			.image-grid {
 				.grid-image {
-					&:first-child {
+					&:nth-child(1) {
 						grid-row: 2;
 						grid-column: 1;
+					}
+					
+					&:nth-child(2) {
+						grid-row: 2;
+						grid-column: 2;
 					}
 
 					&:nth-child(3),
@@ -483,12 +418,6 @@ const closeMapModal = () => {
 					.image-container {
 						border-radius: 6px;
 					}
-				}
-				
-				// Map preview in mobile - position in second column
-				.map-preview-container {
-					grid-row: 2;
-					grid-column: 2;
 				}
 			}
 		}
@@ -560,21 +489,20 @@ const closeMapModal = () => {
 
 			.image-grid {
 				.grid-image {
-					&:first-child {
+					&:nth-child(1) {
 						grid-row: 2;
 						grid-column: 1;
+					}
+					
+					&:nth-child(2) {
+						grid-row: 2;
+						grid-column: 2;
 					}
 
 					&:nth-child(3),
 					&:nth-child(4) {
 						display: none;
 					}
-				}
-				
-				// Map preview in small tablet - position in second column  
-				.map-preview-container {
-					grid-row: 2;
-					grid-column: 2;
 				}
 			}
 		}
@@ -614,8 +542,13 @@ const closeMapModal = () => {
 
 			.image-grid {
 				.grid-image {
-					&:first-child {
+					&:nth-child(1) {
 						grid-row: 1;
+						grid-column: 2;
+					}
+					
+					&:nth-child(2) {
+						grid-row: 2;
 						grid-column: 2;
 					}
 
@@ -623,12 +556,6 @@ const closeMapModal = () => {
 					&:nth-child(4) {
 						display: none;
 					}
-				}
-				
-				// Map preview in tablet - position at bottom right
-				.map-preview-container {
-					grid-row: 2;
-					grid-column: 2;
 				}
 			}
 		}

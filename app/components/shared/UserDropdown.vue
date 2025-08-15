@@ -12,25 +12,25 @@
 					</div>
 				</div>
 			</div>
-			
+
 			<div class="dropdown-items">
 				<NuxtLink to="/me/profile" class="dropdown-item" @click="closeDropdown">
 					<Icon name="lucide:user-round" size="20" mode="svg" />
 					<span>Profile</span>
 				</NuxtLink>
-				
+
 				<NuxtLink to="/me/bookings" class="dropdown-item" @click="closeDropdown">
 					<Icon name="lucide:calendar-check-2" size="20" mode="svg" />
 					<span>My Bookings</span>
 				</NuxtLink>
-				
+
 				<NuxtLink to="/me/wishlist" class="dropdown-item" @click="closeDropdown">
 					<Icon name="lucide:file-heart" size="20" mode="svg" />
 					<span>Wishlist</span>
 				</NuxtLink>
-				
+
 				<div class="dropdown-divider"></div>
-				
+
 				<button class="dropdown-item logout-item" @click="handleLogout">
 					<Icon name="lucide:log-out" size="18" mode="svg" />
 					<span>Logout</span>
@@ -78,7 +78,7 @@ onClickOutside(dropdownRef, (event) => {
 	if (target.closest('.user-button')) {
 		return;
 	}
-	
+
 	if (props.isOpen) {
 		closeDropdown();
 	}
@@ -90,6 +90,7 @@ onClickOutside(dropdownRef, (event) => {
     position: absolute;
     top:calc(100% + 8px);
     right: 0;
+
 }
 
 .dropdown-menu {
@@ -158,14 +159,17 @@ onClickOutside(dropdownRef, (event) => {
 
 .dropdown-items {
 	padding: 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
 }
 
 .dropdown-item {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	padding: 12px 16px;
-	border-radius: 12px;
+	padding: 8px 12px;
+	border-radius: 8px;
 	text-decoration: none;
 	color: var(--neutral-700);
 	font-size: 15px;
@@ -174,6 +178,7 @@ onClickOutside(dropdownRef, (event) => {
 	border: none;
 	background: none;
 	width: 100%;
+
 
 	&:hover {
 		background: var(--neutral-100);
@@ -219,4 +224,4 @@ onClickOutside(dropdownRef, (event) => {
 		font-size: 15px;
 	}
 }
-</style> 
+</style>
