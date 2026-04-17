@@ -19,36 +19,29 @@ yarn build
 yarn preview
 ```
 
-### Testing & Quality
-- **Playwright**: E2E testing framework configured with test files in `/playwright/`
-- **ESLint/Prettier**: Dependencies installed but no configuration files present yet
-- No lint/test commands in package.json scripts currently
+### No Test/Lint Commands
+This project currently has no test suite or lint commands configured in package.json.
 
 ## Architecture Overview
 
-This is a **Nuxt 4** travel booking platform with hotel search and booking capabilities, built with Vue 3 and TypeScript. The application integrates with **liteAPI** for hotel data and booking functionality, **Supabase** for authentication and database, and **Stripe** for payment processing.
+This is a **Nuxt 3** travel booking platform with hotel and flight search capabilities, built with Vue 3 and TypeScript. The application integrates with the **liteAPI** for hotel data and booking functionality.
 
 ### Key Technologies
-- **Nuxt 4** - Vue.js framework with SSR/SSG capabilities
+- **Nuxt 3** - Vue.js framework with SSR/SSG capabilities
 - **Vue 3** with Composition API and TypeScript
-- **Pinia** - State management with persistence
-- **Supabase** - Authentication, database, and user management
-- **Stripe** - Payment processing integration
-- **liteAPI** - Hotel booking API integration
-- **Mapbox** - Maps and location services
-- **Playwright** - E2E testing and browser automation
+- **Pinia** - State management
 - **SCSS** - Styling with custom breakpoints
+- **liteAPI** - Hotel booking API integration
+- **Mapbox** - Maps integration
 - **VueUse** - Utility composables
 
 ### Project Structure
 
 #### Pages & Routing
-- `/` - Homepage with search functionality
-- `/hotel/search` - Hotel search results
-- `/hotel/[name]` - Hotel details page
-- `/checkout` - Booking checkout flow
-- `/me/*` - User profile, bookings, and wishlist
-- Authentication: `/login`, `/signup`
+- `/stays` - Hotel search and results
+- `/stays/[id]` - Hotel details page
+- `/stays/checkout` - Booking checkout flow
+- `/flights` - Flight search functionality
 
 #### API Integration (liteAPI)
 The application uses a **two-step hotel booking process**:
@@ -67,48 +60,30 @@ The application uses a **two-step hotel booking process**:
 
 **Environment Variables Required:**
 ```env
-# LiteAPI (Hotel booking)
 LITEAPI_API_KEY=your_api_key_here
 LITEAPI_BASE_URL=https://api.liteapi.travel/v3.0
-
-# Mapbox (Maps)
 MAPBOX_ACCESS_TOKEN=your_mapbox_token
-
-# Supabase (Auth & Database)
-SUPABASE_URL=your_supabase_url
-SUPABASE_KEY=your_supabase_anon_key
-
-# Stripe (Payments)
-STRIPE_SECRET_KEY=your_stripe_secret_key
-NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
 ```
 
 **Key Nuxt Configuration:**
-- **Source Directory**: `app/` (configured with `srcDir`)
 - Runtime config handles API keys securely (server-side only)
 - Custom icon collections for airlines, illustrations, etc.
 - SCSS breakpoints auto-imported globally
 - Mapbox integration configured
 - Pinia auto-imports enabled
-- Supabase module with authentication routes configured
 
 #### Type Definitions
-- `types/liteAPI/` - Comprehensive liteAPI response types organized by feature
-  - `hotel-data/` - Hotel details, reviews, facilities
-  - `booking/` - Prebook and booking types
-  - `rates/` - Hotel rates and pricing types
-- `types/search.ts` - Search-related interfaces
-- Complex nested types for rates, pricing, and booking data flow
+- `types/hotels.ts` - Comprehensive liteAPI response types
+- `types/flights.ts` - Flight-related interfaces
+- Hotel booking flow uses complex nested types for rates, pricing, and booking data
 
 #### State Management
-- **Pinia stores** with persistence:
-  - `booking.ts` - Booking flow state
-  - `recentSearches.ts` - User search history
-- **Composables** organized by feature:
-  - `liteapi/` - LiteAPI integrations (hotels, rates, booking)
-  - `useAuth.ts` - Supabase authentication
-  - `useStripe.ts` - Payment processing
-  - `useTheme.ts` - Theme management
+- **Pinia stores** for global state
+- **Composables** for API interactions:
+  - `useHotels.ts` - Hotel search logic
+  - `useHotelDetails.ts` - Single hotel data with caching
+  - `useHotelRates.ts` - Rate fetching for hotels
+  - `useLiteAPI.ts` - Base API utilities
 
 #### Styling Architecture
 - **CSS Reset** applied globally
@@ -136,32 +111,18 @@ NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
 - Comprehensive error logging in server APIs
 - User-friendly error messages on frontend
 
-### Testing
-
-#### Playwright E2E Testing
-- **Test files**: Located in `/playwright/` directory
-- **Test categories**:
-  - `hotel-search-test.js` - Hotel search functionality
-  - `playwright-api-test.js` - API integration tests
-  - `run-all-tests.js` - Test suite runner
-- **Screenshots**: Automated test evidence stored in `/playwright/playwright-screenshots/`
-- **API Testing**: Includes booking flow and responsive design validation
-
 ### Development Notes
 
 #### Common Issues
 - **Port conflicts**: Dev server auto-increments from 3000 to 3001
 - **API timeouts**: liteAPI can be slow; server APIs have 30-second timeouts
 - **Missing offerId**: Booking fails if room data lacks required liteAPI fields
-- **Authentication**: Supabase redirects configured to exclude most public routes
 
 #### Key Files for Understanding
-- `nuxt.config.ts` - Complete app configuration with Supabase/Stripe setup
-- `app/pages/checkout.vue` - Complex booking flow implementation
-- `server/api/liteapi/` - All LiteAPI integrations organized by feature
-- `types/liteAPI/` - All liteAPI type definitions organized by feature
-- `app/composables/liteapi/` - API integration composables
-- `playwright/` - E2E test suite with comprehensive coverage
+- `nuxt.config.ts` - Complete app configuration
+- `pages/stays/checkout.vue` - Complex booking flow implementation
+- `server/api/hotels/[id].get.ts` - Hotel details with caching
+- `types/hotels.ts` - All liteAPI type definitions
 
 #### CSS/SCSS Setup
 - Breakpoints SCSS file auto-imported globally

@@ -1,0 +1,110 @@
+{
+  "data": [
+    {
+      "hotelId": "lp1897",
+      "roomTypes": [
+        {
+          "roomTypeId": "GYZTALJWGI4TK7CSIZHHYMRQGI2TANZRGYZDGMBQPQ2DO7CSGEZDEML4GI3TCMRU",
+          "offerId": "GE5ESNBSIZKVMQ2QJJNEERSPKIZEMR2OIRKVOVCTKNFVMRCWKNLUWVKKGVDVMRKWGJEEWRSOIVEVCS2PJRFEUVKPK5JVKSKSI5LFKVKTLBFFMSKWKVJEGUSKKZHEMRKSGJFEYRSDIU3FIU2DJRBEIVCJJUZEKS2OJBDESUSTJBFEMTKVJFKEWTSLJJGFKT2WJJKESUSFKUZFKUZSJNBESVSTKUZEQSSWJJDEGURSJJDUUS2FINKDEQ2LIZCFKTKOKNCUSVSHKVCVKMSIJNLE2VKJKVFU4SKKJJLECVKTKRFTIMSGKFGVGV2KJZEEITKSKNGEWVK2KREVGMSXJJFEWVKTJYZEGS2OIVKUWV2LIZETIM2VIVKTESCKIUZEKSKSLJMESTSMIVHVGU2NJFNESVCJKZBFKSJVINKEOVSDJRFFMSSGJVJUGRSHJZFUKNSUGJBUWUSEKREU2MSVJJDESVSJKJJUYTCKJNCUOURSJ5FUUSSVKFJEUU2LJZCFKNCVKNKUSNKBKZHVMQ2OJJLEURSVKIZFOR22IRCUWVKTKRFDKSKGINLVGRKJIZDVMRKWKNEESRK2KZEVCMSPJNFEUVKPKRFVUSKSIFKE6UKTKZETIMSUJVJFGRSKKZDEMR2SGJFEYRSNIZJVIS2TJRBEIVKLK5JUKSSGIVKEKVJSJNDVESSGJVJEWU2LJZEFKS2UJMZESUSBKUZFKU2XJFNEWVSTKJBVASSSIZDEKURSLJFUMQ2FJNKEWMSHJJCFKQ2XJNCESNJWIRCU6QSYIZMTEVCDG5BFGR2BLJCEWTCKKFDTIV2UIVHUUQKHIEZEIVKNIJIUQSKZIRATOQ2TJI2TMQL4GYZDSNL4GJ6GY4BRHA4TO7BSFV6FKU2EPRKVG7BSGAZDKLJQHAWTAML4GIYDENJNGA4C2MBSPR6DMLRQGA",
+          "supplier": "nuitee",
+          "supplierId": 2,
+          "rates": [
+            {
+              "rateId": "I42FUVCPJZBFOR2FGNDUWTSSKVDVSWKUJ5GVEV2HKFNEIQKOLJJUOWSUIRGVUUSXJVIVURCRJVNFER2JLFCE6TSCLBDTIM2EKNHFIRSHJFMUITKNKJLUOVJTIREU2US2KBIVSU2HJVJFCR2JGJKECT2CKFDUMNSEIVGUEU2HKVMUIUKNIJJVAUSTK42FQMSWJNHDMRSLKUZTIS2WJJKUSN2CKNEUKWKFI43UEU2HJE2EIRZXINLEOSSMIZITIVBUI5CTGVCLJVJFMSCFGNKE6T2CKRDTIM2UJFIVIRSLLJKEGR2OKJJUQRJSKNDU4USUI5AVOVCNJVJFUR2WGZDEKUSTJ5IFCWSEIFGVEVSHIEZVIQ2OKJJUOTKZIRATOQSVI42TMRSFJVFFGR2JLFMFSTKSLBDUKWSEJFETEU2KGRJFMRKSKNHUKTK2IRAU2USWIZKVSRCPJRFFER2ZKFCEKTK2GJDUCWKDI56DEOBXFY2TC7BSGAZDKLJQG4WTEOJAGA2DUMBQHIYDA7CSJ56A",
+              "occupancyNumber": 1,
+              "name": "Standard Room(1 Twin Bed)",
+              "maxOccupancy": 2,
+              "adultCount": 2,
+              "childCount": 0,
+              "boardType": "RO",
+              "boardName": "Room Only",
+              "remarks": "",
+              "priceType": "commission",
+              "commission": [
+                {
+                  "amount": 16.26,
+                  "currency": "USD"
+                }
+              ],
+              "retailRate": {
+                "total": [
+                  {
+                    "amount": 287.51,
+                    "currency": "USD"
+                  }
+                ],
+                "suggestedSellingPrice": [
+                  {
+                    "amount": 331.18,
+                    "currency": "USD",
+                    "source": "providerDirect"
+                  }
+                ],
+                "initialPrice": [
+                  {
+                    "amount": 287.51,
+                    "currency": "USD"
+                  }
+                ],
+                "taxesAndFees": [
+                  {
+                    "included": true,
+                    "description": "Taxes and Fees",
+                    "amount": 43.63,
+                    "currency": "USD"
+                  },
+                  {
+                    "included": false,
+                    "description": "Taxes and Fees",
+                    "amount": 45.93,
+                    "currency": "USD"
+                  }
+                ]
+              },
+              "cancellationPolicies": {
+                "cancelPolicyInfos": [
+                  {
+                    "cancelTime": "2025-07-29 04:00:00",
+                    "amount": 287.51,
+                    "currency": "USD",
+                    "type": "amount",
+                    "timezone": "GMT"
+                  }
+                ],
+                "hotelRemarks": [],
+                "refundableTag": "RFN"
+              },
+              "paymentTypes": [
+                "NUITEE_PAY"
+              ],
+              "providerCommission": {
+                "amount": 0,
+                "currency": ""
+              }
+            }
+          ],
+          "offerRetailRate": {
+            "amount": 287.51,
+            "currency": "USD"
+          },
+          "suggestedSellingPrice": {
+            "amount": 331.18,
+            "currency": "USD",
+            "source": "providerDirect"
+          },
+          "offerInitialPrice": {
+            "amount": 287.51,
+            "currency": "USD"
+          },
+          "priceType": "commission",
+          "rateType": "standard",
+          "paymentTypes": [
+            "NUITEE_PAY"
+          ]
+        }
+      ]
+    }
+  ],
+  "guestLevel": 0,
+  "sandbox": true
+}

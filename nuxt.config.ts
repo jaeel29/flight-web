@@ -1,34 +1,12 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
 	compatibilityDate: '2024-11-01',
-	future: {
-		compatibilityVersion: 4,
-	},
-	srcDir: 'app/',
 	devtools: { enabled: false },
-	modules: [
-		'@nuxt/icon',
-		'@vueuse/nuxt',
-		'@nuxt/image',
-		'@pinia/nuxt',
-		'@vueuse/motion/nuxt',
-		'nuxt-mapbox',
-		'@nuxtjs/supabase',
-	],
+	modules: ['@nuxt/icon', '@vueuse/nuxt', '@nuxt/image', '@pinia/nuxt', '@vueuse/motion/nuxt', 'nuxt-mapbox'],
 
-	supabase: {
-		// Disable automatic redirects for now
-		redirectOptions: {
-			login: '/login',
-			callback: '/dashboard',
-			exclude: ['/', '/login', '/signup', '/forgot-password', '/reset-password', '/stays', '/stays/**', '/flights', '/cars', '/experiences', '/hotel/**', '/checkout', '/confirmation', '/confirmation/**', '/confirming', '/date', '/logo-demo', '/[...slug]'],
-		},
-	},
 	// Mapbox configuration
 	mapbox: {
-		accessToken:
-			process.env.MAPBOX_ACCESS_TOKEN ||
-			'MAPBOX_TOKEN_REMOVED',
+		accessToken: process.env.MAPBOX_ACCESS_TOKEN || 'MAPBOX_TOKEN_REMOVED'
 	},
 
 	// Runtime configuration for API keys and environment variables
@@ -36,41 +14,32 @@ export default defineNuxtConfig({
 		// Private keys (only available on server-side)
 		liteApiKey: process.env.LITEAPI_API_KEY,
 		liteApiBaseUrl: process.env.LITEAPI_BASE_URL || 'https://api.liteapi.travel/v3.0',
-		stripeSecretKey: process.env.STRIPE_SECRET_KEY,
 
 		// Public keys (exposed to client-side)
 		public: {
-			stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
-			supabaseUrl: process.env.SUPABASE_URL,
-			supabaseKey: process.env.SUPABASE_KEY,
-		},
+			// Add public configs here if needed
+		}
 	},
 
 	app: {
-		pageTransition: {
-			name: 'page',
-			mode: 'out-in',
-		},
-		layoutTransition: {
-			name: 'layout',
-			mode: 'out-in',
-		},
+		layoutTransition: { name: 'fade', mode: 'out-in' },
+		pageTransition: { name: 'fade', mode: 'out-in' },
+		// pageTransition: { name: 'fade', mode: 'out-in' },
 
 		head: {
-			link: [{ rel: 'icon', type: 'image/png', href: '/favicon-3.png' }],
+			link: [
+				{ rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+				{ rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' },
+				{
+					rel: 'stylesheet',
+					href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap',
+				},
+			],
 		},
 	},
 
-	// Component auto-import configuration
-	components: [
-		{
-			path: '~/components',
-			pathPrefix: false,
-		},
-	],
-
 	pinia: {
-		storesDirs: ['./stores/**'],
+		autoImports: ['defineStore', 'storeToRefs'], // Optional: Enables auto-imports for Pinia
 	},
 	css: [
 		'~/assets/css/reset.css',
@@ -80,53 +49,38 @@ export default defineNuxtConfig({
 		'~/assets/css/typography.css',
 		'~/assets/css/layout.css',
 		'~/assets/css/input.css',
-		'~/assets/css/transition.css',
 	],
 	icon: {
 		customCollections: [
 			{
 				prefix: 'illus',
-				dir: './app/assets/illustrations',
+				dir: './assets/illustrations',
 			},
 			{
 				prefix: 'icons',
-				dir: './app/assets/icons',
+				dir: './assets/icons',
 			},
 			{
 				prefix: 'main',
-				dir: './app/assets/icons/main',
+				dir: './assets/icons/main',
 			},
 			{
 				prefix: 'airline',
-				dir: './app/assets/icons/airlines',
-			},
-			{
-				prefix: 'logo',
-				dir: './app/assets/icons/logo',
+				dir: './assets/icons/airlines',
 			},
 		],
 	},
 
 	vite: {
 		css: {
-			preprocessorOptions: {
-				scss: {
-					additionalData: '@use "~/assets/css/breakpoints.scss" as *;',
-				},
-			},
-		},
-	},
+		  preprocessorOptions: {
+			scss: {
+			  additionalData: '@import "~/assets/css/breakpoints.scss";'
+			}
+		  }
+		}
+	  }
 
-	ssr: true,
 
-	experimental: {
-		payloadExtraction: false, // Can help with hydration issues
-		viewTransition: true,
-	},
-
-	router: {
-		options: {
-			scrollBehaviorType: 'smooth',
-		},
-	},
 });
+

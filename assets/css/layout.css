@@ -1,0 +1,38 @@
+/* Layout System */
+:root {
+	/* Container Widths for Each Breakpoint */
+	--container-xxl: 1320px;
+	--container-xl: 1200px;
+	--container-lg: 960px;
+	--container-md: 720px;
+	--container-sm: 540px;
+}
+
+/* Responsive Container */
+.container {
+	width: 100%;
+	max-width: var(--container-xl);
+	margin: 0 auto;
+	/* border: 4px solid red; */
+}
+
+/* Apply Different Max Widths Based on Breakpoints */
+/* @media (max-width: 1400px) {
+    .container { max-width: var(--container-xl); }
+  }
+
+  @media (max-width: 1200px) {
+    .container { max-width: var(--container-lg); }
+  }
+
+  @media (max-width: 992px) {
+    .container { max-width: var(--container-md); }
+  }
+
+  @media (max-width: 768px) {
+    .container { max-width: var(--container-sm); }
+  }
+
+  @media (max-width: 576px) {
+    .container { max-width: 100%; padding-left: 0.5rem; padding-right: 0.5rem; }
+  } */
