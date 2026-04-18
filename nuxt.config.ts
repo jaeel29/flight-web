@@ -6,7 +6,7 @@ export default defineNuxtConfig({
 
 	// Mapbox configuration
 	mapbox: {
-		accessToken: process.env.MAPBOX_ACCESS_TOKEN || 'MAPBOX_TOKEN_REMOVED'
+		accessToken: process.env.MAPBOX_ACCESS_TOKEN
 	},
 
 	// Runtime configuration for API keys and environment variables
