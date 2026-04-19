@@ -26,7 +26,7 @@ useHead({
 <style>
 .fade-enter-active,
 .fade-leave-active {
-	transition: all 0.6s ease-out;
+	transition: all 0.1s ease-out;
 	/* transition:
 		opacity 0.8s ease-out,
 		filter 0.8s ease-out; */
